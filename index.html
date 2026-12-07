@@ -153,7 +153,7 @@
     body.fit #drvCard { grid-column: 3; grid-row: 5; overflow: auto; }
     body.fit #wxCard { grid-column: 3; grid-row: 6; overflow: auto; }
     body.fit #wearCard, body.fit #qCard { grid-column: 3; grid-row: 7; overflow: auto; }
-    body.fit #wearCard .body > .dim, body.fit #lossSrc, body.fit #ppLapNote { display: none; }
+    body.fit #wearCard .body > .dim, body.fit #ppLapNote { display: none; } body.fit #lossSrc { font-size: 11px !important; line-height: 1.25; }
     body.fit #wxCard h2 .legend { display: none; } body.fit #wxSel { font-size: 13px; margin: 0 4px; padding: 1px 6px; }
     body.fit .wxplot { height: 100px; margin: 0 8px 2px; } body.fit .wxplot span { font-size: 11px; }
     body.fit .wxg { padding: 2px 8px 0; } body.fit .wxcol i { font-size: 20px; line-height: 22px; } body.fit .wxcol b { font-size: 12px; } body.fit .wxcol small { font-size: 11px; }
@@ -489,7 +489,7 @@ function lossInfo(st, s) {
   lossKey = 'pitwall.loss.' + s.track;
   const manual = parseFloat(localStorage.getItem(lossKey)), tname = TRACKS[s.track] || '이 트랙';
   if (manual > 0) return { loss: manual, src: '직접 입력한 값' };
-  if (st.pitLoss > 0 && st.pitLossN >= 3) return { loss: st.pitLoss, src: '이번 레이스의 피트스톱 ' + st.pitLossN + '회에서 학습한 값' };
+  if (st.pitLoss > 0 && st.pitLossN >= 3) return { loss: st.pitLoss, src: (st.demo ? '데모 레이스의 가상 피트스톱 ' + st.pitLossN + '회에서 계산한 값 — 실제 ' + tname + ' 값이 아니며 저장되지 않습니다 (실제 기본값 ' + (PIT_TABLE[s.track] || DEFAULT_LOSS) + '초)' : '이번 레이스의 피트스톱 ' + st.pitLossN + '회에서 학습한 값 ((인랩 + 아웃랩) − 평소 랩 × 2 의 중앙값, 세이프티카 중 피트 제외)') };
   if (st.pitSaved > 0) return { loss: st.pitSaved, src: tname + ' 이전 레이스에서 학습해 저장한 값 (피트스톱 ' + st.pitSavedN + '회)' };
   if (PIT_TABLE[s.track]) return { loss: PIT_TABLE[s.track], src: tname + ' 기본값 — ' + (PIT_MEASURED[s.track] ? '내 레이스 기록에서 측정' : '실제 F1 기준 추정') + ' · 레이스 중 자동 보정' };
   return { loss: DEFAULT_LOSS, src: '공통 기본값 · 레이스 중 자동 보정' };
@@ -618,6 +618,7 @@ function ppOne(ref, x) {
   return (ref.pp.inPit
       ? '<div class="kv"><span>트랙 복귀까지</span><span class="big">' + Math.ceil(ref.pp.rem) + '<small style="font-size:13px"> 초</small></span></div>'
       : '<div class="kv"><span>' + (at ? '<b class="yellow">' + at + '랩 끝</b>에 피트인하면' : '지금 피트인하면') + '</span><span class="dim">레인 통과 약 ' + Math.round(p.lane) + '초</span></div>') +
+    (ppLap && !at && !ref.pp.inPit ? '<div class="dim" style="font-size:12px;margin:2px 0"><span class="yellow">피트할 랩 ' + ppLap + '</span> 은 ' + (ppLap < cur ? '이미 지난 랩' : '레이스 랩 수를 넘는 값') + '이라 지금 기준으로 표시합니다 (현재 ' + cur + '랩).</div>' : '') +
     strip +
     '<div class="kv"><span>예상 복귀 순위</span><span class="big">P' + p.pos + ' <small class="dim" style="font-size:12px">현재 P' + ref.pos + '</small></span></div>' +
     '<div class="kv"><span>복귀 시 앞차</span><span>' + (p.ahead ? esc(p.ahead.name) + ' <span class="red">+' + (p.ahead.d / 1000).toFixed(1) + '</span>' : '없음 (선두)') + '</span></div>' +
