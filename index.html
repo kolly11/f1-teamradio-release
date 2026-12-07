@@ -96,8 +96,9 @@
   table.mini td, table.mini th { padding: 5px 6px; text-align: right; } table.mini td:first-child, table.mini th:first-child { text-align: left; color: var(--dim); }
   a.btn { display: inline-block; text-decoration: none; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; font-size: 14px; font-weight: 400; }
   a.btn:hover { border-color: var(--accent); }
-  main { padding: 12px 16px 30px; display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 14px; align-items: start; }
-  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  main { padding: 12px 16px 30px; display: grid; grid-template-columns: minmax(0, 1fr) var(--aside, 430px); gap: 14px; align-items: start; position: relative; }
+  main > .rsz { left: -12px; top: 12px; bottom: 30px; } .rszFit { display: none; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } main > .rsz { display: none; } }
   aside { display: grid; gap: 14px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .card h2 { margin: 0; padding: 10px 12px; font-size: 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
@@ -132,12 +133,13 @@
   /* ---- 한 화면 보기: 넓은 화면에서 스크롤 없이 전부 보이게. 왼쪽 = 순위표, 가운데 = 트랙 맵 + 마모 예측, 오른쪽 = 드라이버 + 날씨 + 피트 예측 */
   @media (min-width: 1500px) and (min-height: 700px) {
     body.fit { height: 100vh; overflow: hidden; display: grid; padding: 0 10px 8px; box-sizing: border-box; gap: 8px 10px;
-      grid-template-columns: minmax(0, 1fr) clamp(290px, 16vw, 430px) clamp(380px, 21vw, 540px);
+      position: relative; grid-template-columns: minmax(0, 1fr) var(--c2, clamp(290px, 16vw, 430px)) var(--c3, clamp(380px, 21vw, 540px));
       grid-template-rows: auto auto auto auto minmax(0, 31fr) minmax(0, 30fr) minmax(0, 39fr); }
     body.fit > header { grid-column: 1 / 4; position: static; margin: 0 -10px; padding: 6px 12px; gap: 6px 18px; }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
     body.fit > #qBar { padding: 4px 16px; } body.fit #qbTime { font-size: 40px; }
     body.fit #topRow, body.fit main, body.fit aside { display: contents; }
+    body.fit > .rszFit { display: block; left: -10px; } body.fit main > .rsz { display: none; }
     body.fit .card { min-height: 0; } body.fit .card h2 { padding: 6px 10px; font-size: 14px; gap: 8px; }
     body.fit #engCard { grid-column: 1 / 4; margin: 0; display: flex; align-items: center; }
     body.fit #engCard h2 { border: 0; white-space: nowrap; flex: none; } body.fit #engCard h2 .legend + .legend { display: none; }
@@ -1143,6 +1145,44 @@ async function tick() {
   setTimeout(tick, 400);
 }
 tick();
+</script>
+<script>
+// ---- 좌우 폭 조절 손잡이 (모든 화면 공통 코드): 그리드의 칸 경계를 끌어 폭을 바꾸고 localStorage 에 기억한다. 더블클릭 = 원래대로.
+// o = { grid: 그리드 요소(또는 선택자), col: 폭을 정하는 칸 번호(1부터), edge: 그 칸의 어느 쪽 경계인지 'l' | 'r', v: CSS 변수 이름, key: 저장 이름,
+//       min, keep(반대쪽에 남길 최소 폭), rows: 손잡이가 걸칠 행(grid-row), cls, also: {col, v, key, min} 같이 반대로 움직일 칸, on(end): 바뀔 때 호출 }
+function colResizer(o) {
+  const g = typeof o.grid === 'string' ? document.querySelector(o.grid) : o.grid; if (!g) return;
+  const saved = localStorage.getItem(o.key); if (saved && !g.style.getPropertyValue(o.v)) g.style.setProperty(o.v, saved);
+  for (const c of g.children) if (c.classList && c.classList.contains('rsz') && c.dataset.k === o.key) return;   // 이미 있음
+  const h = document.createElement('div'), hc = o.edge === 'l' ? o.col : o.col + 1;
+  h.className = 'rsz' + (o.cls ? ' ' + o.cls : ''); h.dataset.k = o.key; h.title = '끌어서 좌우 폭 조절 · 더블클릭하면 원래대로';
+  h.style.gridColumn = hc + ' / ' + (hc + 1); if (o.rows) h.style.gridRow = o.rows;
+  g.appendChild(h);
+  new MutationObserver(() => { if (h.parentNode !== g) g.appendChild(h); }).observe(g, { childList: true });   // 화면을 다시 그리며 지워져도 손잡이를 되살린다
+  const widths = () => getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat);
+  h.addEventListener('mousedown', e => {
+    if (e.button) return; e.preventDefault();
+    const w0 = widths(), x0 = e.clientX, sg = o.edge === 'l' ? -1 : 1, min = o.min || 220; let raf = 0;
+    if (!(w0[o.col - 1] > 0)) return;
+    document.body.classList.add('rszing');
+    const mv = ev => {
+      const max = Math.max(min, g.clientWidth - (o.keep || 360));
+      let w = Math.round(Math.max(min, Math.min(max, w0[o.col - 1] + sg * (ev.clientX - x0))));
+      if (o.also) { const lim = w0[o.col - 1] + w0[o.also.col - 1] - (o.also.min || 220); w = Math.min(w, lim);   // 두 칸의 합은 그대로
+        const w2 = Math.round(w0[o.also.col - 1] - (w - w0[o.col - 1])); g.style.setProperty(o.also.v, w2 + 'px'); localStorage.setItem(o.also.key, w2 + 'px'); }
+      g.style.setProperty(o.v, w + 'px'); localStorage.setItem(o.key, w + 'px');
+      if (o.on && !raf) raf = requestAnimationFrame(() => { raf = 0; o.on(false); });
+    };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); document.body.classList.remove('rszing'); if (o.on) o.on(true); window.dispatchEvent(new Event('resize')); };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  });
+  h.addEventListener('dblclick', () => { g.style.removeProperty(o.v); localStorage.removeItem(o.key); if (o.on) o.on(true); window.dispatchEvent(new Event('resize')); });
+}
+// 전략 화면: 한 화면 배치 = 순위표 | 트랙 맵·피트 | 드라이버·날씨·마모 사이 두 군데, 일반 배치 = 순위표 | 오른쪽 카드 사이
+{ const redraw = () => { if (typeof last !== 'undefined' && last) render(last); };
+  colResizer({ grid: document.body, col: 2, edge: 'l', v: '--c2', key: 'rsz.idx.c2', rows: '5 / 8', cls: 'rszFit', min: 240, keep: 900, on: redraw });
+  colResizer({ grid: document.body, col: 3, edge: 'l', v: '--c3', key: 'rsz.idx.c3', rows: '5 / 8', cls: 'rszFit', min: 300, keep: 900, also: { col: 2, v: '--c2', key: 'rsz.idx.c2', min: 240 }, on: redraw });
+  colResizer({ grid: 'main', col: 2, edge: 'l', v: '--aside', key: 'rsz.idx.aside', min: 320, keep: 500, on: redraw }); }
 </script>
 </body>
 </html>
