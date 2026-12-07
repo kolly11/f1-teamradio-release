@@ -9,8 +9,9 @@
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 "Segoe UI", "Malgun Gothic", sans-serif; }
   header { position: sticky; top: 0; z-index: 5; }
-  .wrap { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; padding: 12px 16px 40px; align-items: start; }
-  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } }
+  .wrap { display: grid; grid-template-columns: var(--side, 320px) minmax(0, 1fr); gap: 14px; padding: 12px 16px 40px; align-items: start; position: relative; }
+  .wrap > .rsz { left: -12px; top: 12px; bottom: 40px; }
+  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } .wrap > .rsz { display: none; } }
   .side { position: sticky; top: 62px; max-height: calc(100vh - 74px); display: flex; flex-direction: column; overflow: hidden; }
   .side .pad { padding: 10px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
   .side select { width: 100%; padding: 6px 8px; }
@@ -390,6 +391,41 @@ window.addEventListener('resize', () => { if (S.M) { const M = S.M, F = M.cars.f
   setInterval(() => { if (!S.cur || S.cur.src !== 'live') loadList(); }, 30000);
 })();
 fetch('version.txt').then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (v) { document.querySelector('.brand').insertAdjacentHTML('beforeend', ' <small style="font-weight:400;letter-spacing:0;opacity:.6">v' + esc(v) + '</small>'); document.title += ' v' + v; } }).catch(() => {});
+</script>
+<script>
+// ---- 좌우 폭 조절 손잡이 (모든 화면 공통 코드): 그리드의 칸 경계를 끌어 폭을 바꾸고 localStorage 에 기억한다. 더블클릭 = 원래대로.
+// o = { grid: 그리드 요소(또는 선택자), col: 폭을 정하는 칸 번호(1부터), edge: 그 칸의 어느 쪽 경계인지 'l' | 'r', v: CSS 변수 이름, key: 저장 이름,
+//       min, keep(반대쪽에 남길 최소 폭), rows: 손잡이가 걸칠 행(grid-row), cls, also: {col, v, key, min} 같이 반대로 움직일 칸, on(end): 바뀔 때 호출 }
+function colResizer(o) {
+  const g = typeof o.grid === 'string' ? document.querySelector(o.grid) : o.grid; if (!g) return;
+  const saved = localStorage.getItem(o.key); if (saved && !g.style.getPropertyValue(o.v)) g.style.setProperty(o.v, saved);
+  for (const c of g.children) if (c.classList && c.classList.contains('rsz') && c.dataset.k === o.key) return;   // 이미 있음
+  const h = document.createElement('div'), hc = o.edge === 'l' ? o.col : o.col + 1;
+  h.className = 'rsz' + (o.cls ? ' ' + o.cls : ''); h.dataset.k = o.key; h.title = '끌어서 좌우 폭 조절 · 더블클릭하면 원래대로';
+  h.style.gridColumn = hc + ' / ' + (hc + 1); if (o.rows) h.style.gridRow = o.rows;
+  g.appendChild(h);
+  new MutationObserver(() => { if (h.parentNode !== g) g.appendChild(h); }).observe(g, { childList: true });   // 화면을 다시 그리며 지워져도 손잡이를 되살린다
+  const widths = () => getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat);
+  h.addEventListener('mousedown', e => {
+    if (e.button) return; e.preventDefault();
+    const w0 = widths(), x0 = e.clientX, sg = o.edge === 'l' ? -1 : 1, min = o.min || 220; let raf = 0;
+    if (!(w0[o.col - 1] > 0)) return;
+    document.body.classList.add('rszing');
+    const mv = ev => {
+      const max = Math.max(min, g.clientWidth - (o.keep || 360));
+      let w = Math.round(Math.max(min, Math.min(max, w0[o.col - 1] + sg * (ev.clientX - x0))));
+      if (o.also) { const lim = w0[o.col - 1] + w0[o.also.col - 1] - (o.also.min || 220); w = Math.min(w, lim);   // 두 칸의 합은 그대로
+        const w2 = Math.round(w0[o.also.col - 1] - (w - w0[o.col - 1])); g.style.setProperty(o.also.v, w2 + 'px'); localStorage.setItem(o.also.key, w2 + 'px'); }
+      g.style.setProperty(o.v, w + 'px'); localStorage.setItem(o.key, w + 'px');
+      if (o.on && !raf) raf = requestAnimationFrame(() => { raf = 0; o.on(false); });
+    };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); document.body.classList.remove('rszing'); if (o.on) o.on(true); window.dispatchEvent(new Event('resize')); };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  });
+  h.addEventListener('dblclick', () => { g.style.removeProperty(o.v); localStorage.removeItem(o.key); if (o.on) o.on(true); window.dispatchEvent(new Event('resize')); });
+}
+// 세션 요약: 세션 목록 | 내용 사이
+colResizer({ grid: '.wrap', col: 1, edge: 'r', v: '--side', key: 'rsz.sum.side', min: 220, keep: 500 });
 </script>
 </body>
 </html>

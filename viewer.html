@@ -13,7 +13,8 @@
   button{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--axis);border-radius:4px;padding:3px 9px;cursor:pointer}
   button:hover{border-color:var(--text2)}
   select{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--axis);border-radius:4px;padding:4px;width:100%}
-  #app{display:grid;grid-template-columns:470px 1fr;grid-template-rows:auto 1fr;height:100vh}
+  #app{display:grid;grid-template-columns:var(--side,470px) minmax(0,1fr);grid-template-rows:auto 1fr;height:100vh;position:relative}
+  #app>.rsz{left:-5px} .histgrid,.mid{position:relative} #liveBox>.rsz{display:none}
   aside.cmp{overflow-x:auto} #laps{width:100%} #laps td:last-child{white-space:nowrap}
   header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--grid)}
   header h1{font-size:15px;margin:0;font-weight:600}
@@ -48,7 +49,7 @@
   .hudrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
   .hbat{display:inline-block;width:90px;height:10px;background:var(--surface2);border-radius:5px;overflow:hidden}
   .hbat>span{display:block;height:100%;background:#f2a600}
-  .mid{display:grid;grid-template-columns:minmax(340px,1fr) minmax(480px,1.1fr);gap:12px}
+  .mid{display:grid;grid-template-columns:var(--mid,minmax(340px,1fr)) minmax(380px,1.1fr);gap:12px}
   .nowgrid{display:grid;grid-template-columns:132px minmax(0,1fr) minmax(0,1fr);gap:9px 14px;align-items:center;font-size:15px}
   .nowgrid .nlab{color:var(--text2)} .nowgrid .nhead{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nowgrid .ngrp{grid-column:1/-1;font-weight:700;border-top:1px solid var(--grid);padding-top:8px;margin-top:2px}
@@ -61,7 +62,7 @@
   #corners td.diag{text-align:left;white-space:normal;color:var(--text);min-width:260px}
   .barcell{position:relative;min-width:110px}
   .bar{position:absolute;top:50%;height:12px;margin-top:-6px;border-radius:2px;opacity:.6}
-  @media (max-width:1250px){ .mid{grid-template-columns:1fr} #app{grid-template-columns:400px 1fr} }
+  @media (max-width:1250px){ .mid{grid-template-columns:1fr} #app{grid-template-columns:var(--side,400px) minmax(0,1fr)} .mid>.rsz,.histgrid>.rsz{display:none} }
   .barval{position:relative}
   .chartwrap{position:relative}
   .chart{width:100%;display:block}
@@ -95,7 +96,7 @@
   .hmb{display:inline-flex;align-items:center;gap:6px} .hmb .nbar{flex:0 0 72px;width:72px;height:12px;min-width:0} .hmb b{min-width:42px;text-align:right}
   
   .page{grid-column:1/3;overflow:auto;padding:12px}
-  .histgrid{display:grid;grid-template-columns:380px 1fr;gap:12px;height:100%}
+  .histgrid{display:grid;grid-template-columns:var(--hist,380px) minmax(0,1fr);gap:12px;height:100%}
   .histgrid>div{min-height:0;overflow:auto}
   input[type=text],#hFilter{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--axis);border-radius:4px;padding:4px 6px}
   .hrow{padding:5px 8px;border-radius:4px;cursor:pointer;border-bottom:1px solid var(--grid)}
@@ -128,7 +129,8 @@
   /* one-screen layout of the live timing page on wide screens: timing table on the left, map / driver / weather / tyre wear in a 2 x 2 block on the right */
   @media (min-width:1500px) and (min-height:700px){
     body.fit #pgLive{overflow:hidden;padding:8px 10px;display:flex;flex-direction:column}
-    body.fit #liveBox{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(600px,36vw,920px);grid-template-rows:auto minmax(0,1fr);gap:8px 10px}
+    body.fit #liveBox{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--live,clamp(600px,36vw,920px));grid-template-rows:auto minmax(0,1fr);gap:8px 10px;position:relative}
+    body.fit #liveBox>.rsz{display:block;left:-10px}
     body.fit #liveBox>.card:first-child{grid-column:1/3;margin:0!important;padding:6px 12px}
     body.fit #liveBox>.livetop{grid-column:2;grid-row:2;margin:0;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px}
     body.fit .livetop>:nth-child(3){display:contents!important}
@@ -1403,7 +1405,7 @@ function renderLive(j){
     }
   }
   h+='</tbody></table><p class="sub"><span class="sb">보라</span> = 세션 최고 · <span class="pb">초록</span> = 개인 최고'+(isRace?' · 마모는 %, 내 기준 = 나와의 간격(초)':' · 현재 랩의 <span class="warn">노랑</span> = 자기 최고보다 느린 섹터 · 내 기준 = 내 최고 랩과의 차이')+' · <span class="mb" style="background:#f2a600;border-color:#f2a600;color:#000">BOOST</span> 색이 채워짐 = 작동 중 · <span class="mb" style="border-color:#b07af5;color:#b07af5">OT</span> 테두리만 색 = 사용 가능 · 회색 = 꺼짐</p></div>';
-  box.innerHTML=h; fitLive();
+  box.innerHTML=h; if(window.liveRsz) liveRsz(); fitLive();
   box.onclick=e=>{ const tr=e.target.closest('tr[data-n]'); if(!tr) return; H.liveDriver=tr.dataset.n; renderLive(j); };
   drawLiveMap(j,cars,d,ahead,behind,AB);
   drawWeather(j);
@@ -1739,5 +1741,45 @@ $('reloadAll').addEventListener('click', async ()=>{ const b=$('reloadAll'); b.d
   b.disabled=false; b.textContent='↻ 새로고침 ✓'; setTimeout(()=>{ b.textContent='↻ 새로고침'; },1500); });
 </script>
 <script>fetch('version.txt').then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); const b = document.querySelector('.brand'); if (v && b) { b.insertAdjacentHTML('beforeend', ' <small style="font-weight:400;letter-spacing:0;opacity:.6">v' + v.replace(/[<>&]/g, '') + '</small>'); document.title += ' v' + v; } }).catch(() => {});</script>
+<script>
+// ---- 좌우 폭 조절 손잡이 (모든 화면 공통 코드): 그리드의 칸 경계를 끌어 폭을 바꾸고 localStorage 에 기억한다. 더블클릭 = 원래대로.
+// o = { grid: 그리드 요소(또는 선택자), col: 폭을 정하는 칸 번호(1부터), edge: 그 칸의 어느 쪽 경계인지 'l' | 'r', v: CSS 변수 이름, key: 저장 이름,
+//       min, keep(반대쪽에 남길 최소 폭), rows: 손잡이가 걸칠 행(grid-row), cls, also: {col, v, key, min} 같이 반대로 움직일 칸, on(end): 바뀔 때 호출 }
+function colResizer(o) {
+  const g = typeof o.grid === 'string' ? document.querySelector(o.grid) : o.grid; if (!g) return;
+  const saved = localStorage.getItem(o.key); if (saved && !g.style.getPropertyValue(o.v)) g.style.setProperty(o.v, saved);
+  for (const c of g.children) if (c.classList && c.classList.contains('rsz') && c.dataset.k === o.key) return;   // 이미 있음
+  const h = document.createElement('div'), hc = o.edge === 'l' ? o.col : o.col + 1;
+  h.className = 'rsz' + (o.cls ? ' ' + o.cls : ''); h.dataset.k = o.key; h.title = '끌어서 좌우 폭 조절 · 더블클릭하면 원래대로';
+  h.style.gridColumn = hc + ' / ' + (hc + 1); if (o.rows) h.style.gridRow = o.rows;
+  g.appendChild(h);
+  new MutationObserver(() => { if (h.parentNode !== g) g.appendChild(h); }).observe(g, { childList: true });   // 화면을 다시 그리며 지워져도 손잡이를 되살린다
+  const widths = () => getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat);
+  h.addEventListener('mousedown', e => {
+    if (e.button) return; e.preventDefault();
+    const w0 = widths(), x0 = e.clientX, sg = o.edge === 'l' ? -1 : 1, min = o.min || 220; let raf = 0;
+    if (!(w0[o.col - 1] > 0)) return;
+    document.body.classList.add('rszing');
+    const mv = ev => {
+      const max = Math.max(min, g.clientWidth - (o.keep || 360));
+      let w = Math.round(Math.max(min, Math.min(max, w0[o.col - 1] + sg * (ev.clientX - x0))));
+      if (o.also) { const lim = w0[o.col - 1] + w0[o.also.col - 1] - (o.also.min || 220); w = Math.min(w, lim);   // 두 칸의 합은 그대로
+        const w2 = Math.round(w0[o.also.col - 1] - (w - w0[o.col - 1])); g.style.setProperty(o.also.v, w2 + 'px'); localStorage.setItem(o.also.key, w2 + 'px'); }
+      g.style.setProperty(o.v, w + 'px'); localStorage.setItem(o.key, w + 'px');
+      if (o.on && !raf) raf = requestAnimationFrame(() => { raf = 0; o.on(false); });
+    };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); document.body.classList.remove('rszing'); if (o.on) o.on(true); window.dispatchEvent(new Event('resize')); };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  });
+  h.addEventListener('dblclick', () => { g.style.removeProperty(o.v); localStorage.removeItem(o.key); if (o.on) o.on(true); window.dispatchEvent(new Event('resize')); });
+}
+// 기록 · 분석: 랩 목록 | 분석, 세션 목록 | 내용, 라이브 순위표 | 오른쪽 카드, 트랙 맵 | 지금 이 순간
+{ const cmpDraw = () => { try { schedule(); ovDraw('ov'); } catch (e) {} };
+  colResizer({ grid: '#app', col: 1, edge: 'r', v: '--side', key: 'rsz.vw.side', rows: '2', cls: 'cmp', min: 300, keep: 600, on: cmpDraw });
+  colResizer({ grid: '.histgrid', col: 1, edge: 'r', v: '--hist', key: 'rsz.vw.hist', min: 240, keep: 600 });
+  colResizer({ grid: '.mid:not([style])', col: 1, edge: 'r', v: '--mid', key: 'rsz.vw.mid', min: 300, keep: 400, on: cmpDraw });
+  window.liveRsz = () => colResizer({ grid: '#liveBox', col: 2, edge: 'l', v: '--live', key: 'rsz.vw.live', rows: '2', min: 480, keep: 700, on: end => { try { LF.key = ''; if (end) pollLive(); else fitLive(); } catch (e) {} } });
+  liveRsz(); if (H.page !== 'cmp') document.querySelectorAll('#app > .rsz.cmp').forEach(e => e.style.display = 'none'); }
+</script>
 </body>
 </html>
