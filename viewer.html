@@ -110,6 +110,9 @@
   .livetop{display:grid;grid-template-columns:minmax(400px,1.3fr) minmax(360px,1fr) minmax(340px,1fr);gap:12px;margin-bottom:12px;align-items:stretch}
   .livetop>.card{display:flex;flex-direction:column} .livetop .grow{flex:1 1 auto;position:relative;min-height:200px} .livetop .grow>*{position:absolute;inset:0;width:100%;height:100%;overflow:auto}
   .livetop>*{min-width:0}
+  .maplg{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12px;margin-bottom:4px;white-space:nowrap}
+  .maplg span{display:inline-flex;align-items:center;gap:5px} .maplg i{display:inline-block;width:9px;height:9px;border-radius:50%;border:2.5px solid #fff;background:#555}
+  .wearT{table-layout:fixed;width:100%} .wearT th,.wearT td{white-space:nowrap!important;text-align:right} .wearT th:first-child,.wearT td:first-child{text-align:left;white-space:normal!important;line-height:1.25}
   @media (max-width:1750px){ .livetop{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)} .livetop>:nth-child(3){grid-column:1/3;flex-direction:row!important} .livetop>:nth-child(3)>*{flex:1;min-width:0} }
   @media (max-width:900px){ .livetop{grid-template-columns:minmax(0,1fr)} .livetop>:nth-child(3){grid-column:auto;flex-direction:column!important} }
   .livetop table td,.livetop table th{padding:4px 5px}
@@ -134,6 +137,7 @@
     body.fit .livetop>:nth-child(3)>:nth-child(1){grid-column:1;grid-row:2} body.fit .livetop>:nth-child(3)>:nth-child(2){grid-column:2;grid-row:2;flex:none}
     body.fit .livetop table{font-size:12.5px} body.fit .livetop table td,body.fit .livetop table th{white-space:normal;padding:3px 4px} body.fit .livetop .card{overflow-x:hidden}
     body.fit .livetop .grow{min-height:0!important} body.fit .livetop h2{font-size:14px;margin:0 0 4px} body.fit .livetop p.sub{display:none}
+    body.fit #liveBox table.livet tbody td{padding-top:calc(6px + var(--rp,0px)/2);padding-bottom:calc(6px + var(--rp,0px)/2)}
     body.fit #liveBox>.card.sess{grid-column:1;grid-row:2;min-height:0;overflow:auto;margin:0;padding:6px 8px} body.fit #liveBox>.card.sess>p{display:none}
   }
   .livehead{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:center}
@@ -1152,14 +1156,17 @@ function compareCardHtml(sess,cars){
         ${row('최고 S1',bestSec(A,'s1'),bestSec(B,'s1'),fmtS)}${row('최고 S2',bestSec(A,'s2'),bestSec(B,'s2'),fmtS)}${row('최고 S3',bestSec(A,'s3'),bestSec(B,'s3'),fmtS)}
         ${row('이론상 베스트',ia,ib,fmtT)}</tbody></table>
         <p class="sub" id="hovNote">이 기록에는 랩·섹터 타임만 있어 코너 단위 분석은 안 됩니다. 코너별 비교는 이 프로그램이 직접 녹화한 랩으로 「랩 비교 분석」 탭에서 가능합니다.</p></div>
-      <div><div class="sub">베스트 랩 섹터별 손익 (빨강 = B가 느림, 초록 = B가 빠름)</div><canvas id="cmpMap" style="width:100%;height:340px;display:block"></canvas></div>
+      <div><div class="sub" id="cmpMapCap">베스트 랩 섹터별 손익 (빨강 = B가 느림, 초록 = B가 빠름)</div><canvas id="cmpMap" style="width:100%;height:340px;display:block"></canvas></div>
       <div><div class="sub">랩별 타임 추이 (유효 랩, 피트 랩 제외)</div><canvas id="cmpLaps" style="width:100%;height:260px;display:block"></canvas></div>
     </div>
     <div id="hovWrap" style="display:none;margin-top:16px;border-top:1px solid var(--grid);padding-top:12px"><h2 id="hovTitle"></h2><div id="hov"></div><div id="hovSec"></div></div></div>`;
 }
-async function drawCompare(sess,cars){
+async function drawCompare(sess,cars,noTel){
   const p=cmpPair(sess,cars); if(!p||!$('cmpMap')) return; const {A,B}=p, la=bestLapOf(A), lb=bestLapOf(B);
-  histTel(A,B);
+  if(!noTel) histTel(A,B,sess,cars);
+  // 텔레메트리 랩으로 계산한 코너별 손익이 있으면(이 프로그램이 직접 녹화한 세션) 맵을 코너 단위로 칠한다
+  const hc=(H.hovCmp&&H.sel&&H.hovCmp.tok===H.sel+'|'+A.name+'|'+B.name)?H.hovCmp.cmp:null;
+  if($('cmpMapCap')) $('cmpMapCap').innerHTML=hc?'<b style="color:var(--text)">코너별 손익</b> — <span class="gainT">초록 = B가 빠른 코너</span> · <span class="lossT">빨강 = B가 느린 코너</span> · 숫자 = 그 코너에서의 시간 차(초)':'베스트 랩 <b style="color:var(--text)">섹터별</b> 손익 (빨강 = B가 느림, 초록 = B가 빠름) <span class="sub">· 이 기록은 섹터 타임만 있어 코너별로는 칠할 수 없습니다</span>';
   // lap chart
   { const cv=$('cmpLaps'); const [g,W,Hh]=setup(cv); const P={l:52,r:10,t:8,b:20};
     const ser=[A,B].map(c=>c.laps.filter(l=>l.valid&&!l.pit&&l.ms>0)); const allv=ser.flat(); if(allv.length){
@@ -1181,17 +1188,27 @@ async function drawCompare(sess,cars){
   g.lineCap='round'; g.lineJoin='round';
   g.strokeStyle='#3a3d44'; g.lineWidth=11; strokeRange(g,m,T,0,0.99999,2);
   const colOf=v=>{ if(v==null||Math.abs(v)<0.0005) return '#7b7f88'; const t=Math.min(1,Math.abs(v)/0.3), base=[123,127,136], tgt=v>0?[235,98,99]:[10,172,35]; return 'rgb('+[0,1,2].map(i=>Math.round(base[i]+(tgt[i]-base[i])*(0.4+0.6*t))).join(',')+')'; };
-  g.lineWidth=7; for(let s=0;s<3;s++){ g.strokeStyle=colOf(ds[s]); strokeRange(g,m,T,fr[s],Math.min(0.99999,fr[s+1]),2); }
+  g.lineWidth=7;
+  if(hc){ g.strokeStyle='#7b7f88'; strokeRange(g,m,T,0,0.99999,2);
+    const cc=v=>Math.abs(v)<0.01?'#7b7f88':colOf(v*2);   // 코너 하나의 차이는 섹터보다 작으므로 색을 더 진하게
+    for(const sg of hc.segs){ const a=Math.max(0,sg.start/hc.L), b=Math.min(0.99999,sg.end/hc.L); if(b<=a) continue; g.strokeStyle=cc(sg.loss); strokeRange(g,m,T,a,b,2); }
+    g.textAlign='center';
+    for(const sg of hc.segs){ const f=Math.min(0.99999,(sg.apex!=null?sg.apex:(sg.start+sg.end)/2)/hc.L), q=T(mapPoint(m,f)), o=out(f,q), has=Math.abs(sg.loss)>=0.01;
+      const lx=Math.max(22,Math.min(W-22,q[0]+o[0]*22)), ly=Math.max(10,Math.min(Hh-18,q[1]+o[1]*17));
+      g.font='bold 10px '+F; g.fillStyle='#d6d6d6'; g.fillText(sg.name, lx, ly);
+      if(has){ g.font='bold 11px '+F; g.fillStyle=sg.loss>0?'#ff8f8f':'#4fd163'; g.fillText(sgn(sg.loss,2), lx, ly+12); } } }
+  else for(let s=0;s<3;s++){ g.strokeStyle=colOf(ds[s]); strokeRange(g,m,T,fr[s],Math.min(0.99999,fr[s+1]),2); }
   for(let s=0;s<3;s++){ const p=T(mapPoint(m,Math.min(0.99999,fr[s]))), [nx,ny]=nrm(fr[s]); g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(p[0]-nx*9,p[1]-ny*9); g.lineTo(p[0]+nx*9,p[1]+ny*9); g.stroke();
     const v=ds[s], fm=(fr[s]+fr[s+1])/2, q=T(mapPoint(m,fm)), o=out(fm,q), txt='SECTOR '+(s+1)+'  '+(v==null?'–':sgn(v)); g.font='bold 12px '+F; const w=g.measureText(txt).width+12, lx=Math.max(w/2+2,Math.min(W-w/2-2,q[0]-o[0]*38)), ly=Math.max(11,Math.min(Hh-11,q[1]-o[1]*24));
     g.fillStyle='rgba(0,0,0,.78)'; g.fillRect(lx-w/2,ly-10,w,20); g.strokeStyle=colOf(v); g.lineWidth=1.5; g.strokeRect(lx-w/2+.5,ly-9.5,w-1,19); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
-  g.font='bold 10px '+F; mapTurns(m,sess.track).forEach((t,i)=>{ const p=T(mapPoint(m,t.f)), o=out(t.f,p); g.fillStyle='#b9b9b9'; g.fillText('T'+(i+1), p[0]+o[0]*15, p[1]+o[1]*13); });
+  if(!hc){ g.font='bold 10px '+F; mapTurns(m,sess.track).forEach((t,i)=>{ const p=T(mapPoint(m,t.f)), o=out(t.f,p); g.fillStyle='#b9b9b9'; g.fillText('T'+(i+1), p[0]+o[0]*15, p[1]+o[1]*13); }); }
   const sf=T(mapPoint(m,0)), o0=out(0,sf); g.fillStyle=C.text2; g.font='10px '+F; g.fillText('S/F', sf[0]+o0[0]*18, sf[1]+o0[1]*14);
 }
 
 // 세션 기록: 이 세션에서 직접 녹화한 텔레메트리 랩이 있으면 실시간 랩 비교와 같은 코너별 맵 · 분석을 붙인다
-async function histTel(A,B){
+async function histTel(A,B,sess,cars){
   const note=$('hovNote'); if(!$('hovWrap')||!H.sel) return; const i=H.sel.indexOf(':'), src=H.sel.slice(0,i), f=H.sel.slice(i+1), tok=H.sel+'|'+A.name+'|'+B.name; H.hovTok=tok;
+  if(H.hovCmp&&H.hovCmp.tok!==tok) H.hovCmp=null;
   if(src!=='own') return;
   if(!S.index.length) await loadIndex();
   const laps=allMeta().filter(m=>m.session===f && m.lapTimeMs>0), of=c=>laps.filter(m=>m.driver===c.name).sort((x,y)=>(y.valid-x.valid)||x.lapTimeMs-y.lapTimeMs);
@@ -1203,6 +1220,7 @@ async function histTel(A,B){
     $('hovWrap').style.display='';
     $('hovTitle').innerHTML=`<button id="hovOpen" style="float:right;font-weight:400">랩 비교 분석에서 재생 · 그래프로 자세히 보기 →</button>코너별 분석 — 어디서 차이 났나 <span class="sub"><b style="color:var(--a)">A</b> ${esc(ma.driver)} L${ma.lap} ${fmtT(ma.lapTimeMs)} · <b style="color:var(--b)">B</b> ${esc(mb.driver)} L${mb.lap} ${fmtT(mb.lapTimeMs)} · B−A <b class="${mb.lapTimeMs>ma.lapTimeMs?'lossT':'gainT'}">${sgn((mb.lapTimeMs-ma.lapTimeMs)/1000)}초</b>${self}</span>`;
     ovMount('hov',cmp); $('hovSec').innerHTML=sectorHtml(cmp);
+    if(!self && sess && !(H.hovCmp&&H.hovCmp.tok===tok)){ H.hovCmp={tok,cmp}; drawCompare(sess,cars,true); }   // 위쪽 맵도 코너별 색으로 다시 그린다
     $('hovOpen').onclick=()=>{ S.A=ma.file; S.B=mb.file; location.hash='#cmp'; showPage('cmp'); setMode('tel'); for(const id of ['tTrack','tType','tDate']) $(id).value=''; renderSessions(); $('sess').value=f; $('drvF').value=''; select(); };
     if(note) note.textContent='아래 「코너별 분석」은 이 세션에서 녹화한 텔레메트리 랩으로 계산한 것입니다.';
   }catch(e){ if(note) note.textContent='텔레메트리 랩을 읽지 못해 섹터 비교만 표시합니다.'; }
@@ -1256,10 +1274,14 @@ const LF={key:'',zoom:1};
 function fitLive(){ const sc=document.querySelector('#liveBox>.card.sess'), t=sc&&sc.querySelector('table.livet'); if(!t) return;
   if(!document.body.classList.contains('fit')||getComputedStyle($('liveBox')).display!=='grid') return;
   const key=sc.clientWidth+'|'+Math.round(sc.clientHeight/24)+'|'+t.rows.length+'|'+t.tHead.textContent.length;
-  if(LF.key!==key){ LF.key=key; LF.zoom=1; }
+  if(LF.key!==key){ LF.key=key; LF.zoom=1; LF.rp=null; }
   if(LF.zoom<1) t.style.zoom=LF.zoom;
+  if(LF.rp) t.style.setProperty('--rp',LF.rp+'px');
   for(let k=0;k<5&&(sc.scrollWidth>sc.clientWidth+1||sc.scrollHeight>sc.clientHeight+1);k++){
-    const z=Math.max(0.6,Math.floor(LF.zoom*Math.min(sc.clientWidth/sc.scrollWidth,sc.clientHeight/sc.scrollHeight)*50-0.5)/50); if(z>=LF.zoom) break; LF.zoom=z; t.style.zoom=z; } }
+    const z=Math.max(0.6,Math.floor(LF.zoom*Math.min(sc.clientWidth/sc.scrollWidth,sc.clientHeight/sc.scrollHeight)*50-0.5)/50); if(z>=LF.zoom) break; LF.zoom=z; t.style.zoom=z; }
+  // 순위표 아래가 비면 그만큼 행 높이를 늘려 카드를 채운다 (크기가 정해질 때 한 번만 계산 → 숫자가 바뀌어도 그대로)
+  if(LF.rp==null){ const n=t.tBodies[0]?t.tBodies[0].rows.length:0, cs=getComputedStyle(sc), free=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-t.getBoundingClientRect().height-4;
+    LF.rp=n&&free>n*2?Math.min(16,Math.floor(free/n/(LF.zoom||1)*10)/10):0; if(LF.rp) t.style.setProperty('--rp',LF.rp+'px'); } }
 let fitOn=localStorage.getItem('pitwall.fit')!=='0';
 function applyFit(){ document.body.classList.toggle('fit',fitOn); $('fitBtn').textContent=fitOn?'▣ 한 화면 켜짐':'▤ 한 화면 꺼짐'; }
 $('fitBtn').addEventListener('click',()=>{ fitOn=!fitOn; localStorage.setItem('pitwall.fit',fitOn?'1':'0'); applyFit(); if(H.page==='live') pollLive(); });
@@ -1330,11 +1352,11 @@ function renderLive(j){
   const same=rated.filter(x=>x.c.tyre===d.tyre), cRate=same.length?same.reduce((s,x)=>s+x.r.rate,0)/same.length:null;
   const dA2=avgWear(d), dR=wearRate(d), lapsLeft=isRace&&j.totalLaps?Math.max(0,j.totalLaps-(d.curLap||0)+1):null;
   const f1=(v,u)=>v==null?'–':v.toFixed(1)+(u||''), wearCell=v=>v==null?'–':`<b class="${wc(v)}">${v.toFixed(1)}%</b>`;
-  let wearHtml=`<table><thead><tr><th style="text-align:left"></th><th>전체 평균</th><th>${esc(AB[d.name])} (선택)</th><th>차이</th></tr></thead><tbody>
-    <tr><td style="text-align:left">현재 평균 마모</td><td>${wearCell(fAvg)}</td><td>${wearCell(dA2)}</td><td>${fAvg!=null&&dA2!=null?sgn0r(dA2-fAvg,1)+'%p':'–'}</td></tr>
-    <tr><td style="text-align:left">랩당 마모율</td><td>${f1(fRate,'%/랩')}</td><td>${f1(dR&&dR.rate,'%/랩')}</td><td>${fRate!=null&&dR?sgn0r(dR.rate-fRate,2)+'%p':'–'}</td></tr>
-    <tr><td style="text-align:left">같은 타이어(${esc(d.tyre||'–')}) 평균 마모율</td><td>${f1(cRate,'%/랩')}</td><td colspan="2" class="sub">${same.length}대 기준</td></tr>`;
-  if(dA2!=null){ const w=d.wear; wearHtml+=`<tr><td style="text-align:left">선택 드라이버 바퀴별</td><td colspan="3">FL <b class="${wc(w[0])}">${Math.round(w[0])}</b> · FR <b class="${wc(w[1])}">${Math.round(w[1])}</b> · RL <b class="${wc(w[2])}">${Math.round(w[2])}</b> · RR <b class="${wc(w[3])}">${Math.round(w[3])}</b> %</td></tr>`; }
+  let wearHtml=`<table class="wearT"><colgroup><col style="width:34%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup><thead><tr><th></th><th>전체 평균</th><th>${esc(AB[d.name])} 선택</th><th>차이</th></tr></thead><tbody>
+    <tr><td>현재 마모</td><td>${wearCell(fAvg)}</td><td>${wearCell(dA2)}</td><td>${fAvg!=null&&dA2!=null?sgn0r(dA2-fAvg,1)+'%p':'–'}</td></tr>
+    <tr><td>랩당 마모율</td><td>${f1(fRate,'%')}</td><td>${f1(dR&&dR.rate,'%')}</td><td>${fRate!=null&&dR?sgn0r(dR.rate-fRate,2)+'%p':'–'}</td></tr>
+    <tr><td>같은 타이어(${esc(d.tyre||'–')}) 랩당</td><td>${f1(cRate,'%')}</td><td colspan="2" class="sub">${same.length}대 기준</td></tr>`;
+  if(dA2!=null){ const w=d.wear; wearHtml+=`<tr><td>바퀴별 마모</td><td colspan="3">FL <b class="${wc(w[0])}">${Math.round(w[0])}</b> · FR <b class="${wc(w[1])}">${Math.round(w[1])}</b> · RL <b class="${wc(w[2])}">${Math.round(w[2])}</b> · RR <b class="${wc(w[3])}">${Math.round(w[3])}</b> %</td></tr>`; }
   wearHtml+='</tbody></table>';
   if(isRace && dA2!=null && dR){ const end=dA2+dR.rate*lapsLeft, hit=dA2>=WEAR_LIMIT?0:(WEAR_LIMIT-dA2)/dR.rate, hitLap=Math.floor((d.curLap||0)+hit);
     wearHtml+=`<p style="margin:8px 0 4px">예측: 지금 타이어로 끝까지 가면 체커기에서 <b class="${wc(end)}">${Math.min(100,end).toFixed(0)}%</b> · ${WEAR_LIMIT}% 도달 ${hit<=0?'<b class="lossT">이미 넘음</b>':hitLap>j.totalLaps?'<b class="gainT">레이스 끝까지 안 넘음</b>':'<b class="warn">LAP '+hitLap+' 무렵</b> (약 '+Math.floor(hit)+'랩 뒤)'}</p>
@@ -1342,13 +1364,13 @@ function renderLive(j){
   wearHtml+=`<p class="sub" style="margin:6px 0 0">마모 = 네 바퀴 평균. 마모율은 이번 스틴트의 랩별 기록으로 계산하고, 기록이 2랩 미만이면 (현재 마모 ÷ 타이어 사용 랩)으로 추정합니다. 텔레메트리 비공개 차량은 평균에서 빠집니다 (집계 ${withW.length}/${cars.length}대).</p>`;
   // ---------------- top row: map | selected driver | weather + tyres
   h+=`<div class="livetop">
-    <div class="card"><h2>트랙 맵 <span class="sub">— 차량 색 = 팀 색 · 흰 테두리 = 선택 드라이버 · ${isRace?'빨강 테두리 = 앞 차량, 초록 테두리 = 뒤 차량':'빨강/초록 테두리 = 트랙에서 앞/뒤 차량'}</span></h2><div class="grow" style="min-height:430px"><canvas id="liveMap" style="display:block"></canvas></div></div>
+    <div class="card"><h2 style="margin-bottom:4px">트랙 맵</h2><div class="maplg"><span><i style="border-color:#fff"></i>선택</span><span><i style="border-color:#eb6263"></i>${isRace?'앞 차':'트랙 앞'}</span><span><i style="border-color:#0aac23"></i>${isRace?'뒤 차':'트랙 뒤'}</span><span class="sub">점 색 = 팀 · 숫자 = 순위</span></div><div class="grow" style="min-height:430px"><canvas id="liveMap" style="display:block"></canvas></div></div>
     <div class="card" style="overflow:auto"><h2>${tag(d)} ${esc(d.name)} <span class="sub">— ${isRace?'앞·뒤 차량':'트래픽 · 순위 앞뒤'}</span></h2>${nbHtml}
       <h2 style="margin-top:14px">랩 기록</h2><div class="grow"><div><table><thead><tr><th style="text-align:left">랩</th><th>타임</th><th>S1</th><th>S2</th><th>S3</th><th>타이어</th></tr></thead><tbody>`+
       (d.laps.length?d.laps.slice().reverse().map(l=>`<tr><td style="text-align:left">${l.n}</td><td class="${l.valid?(l.ms===sbMs?'sb':l.ms===d.best?'pb':''):'inv'}">${fmtT(l.ms)}</td><td>${fmtS(l.s1)}</td><td>${fmtS(l.s2)}</td><td>${fmtS(l.s3)}</td><td>${ty(l.tyre)}</td></tr>`).join(''):'<tr><td colspan="6" class="sub">완주한 랩이 없습니다</td></tr>')+
       `</tbody></table></div></div></div>
     <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
-      <div class="card"><h2>날씨 예보 <span class="sub">— 지금 · 5 · 10 · 15 · 30 · 60분 뒤</span></h2><canvas id="wxCv" style="width:100%;height:170px;display:block"></canvas></div>
+      <div class="card" style="display:flex;flex-direction:column"><h2>날씨 예보 <span class="sub"><b style="color:#ff9f43">노면</b> · <b style="color:#5ab0ff">기온</b> · <b style="color:#39c5cf">강수 확률</b></span></h2><div style="flex:1 1 auto;position:relative;min-height:220px"><canvas id="wxCv" style="position:absolute;inset:0;width:100%;height:100%;display:block"></canvas></div></div>
       <div class="card" style="overflow:auto;flex:1"><h2>타이어 마모 <span class="sub">— 전체 평균 vs 선택 드라이버</span></h2>${wearHtml}</div>
     </div></div>`;
   // ---------------- timing table (different columns for race and qualifying)
@@ -1399,8 +1421,9 @@ async function drawLiveMap(j,cars,d,ahead,behind,AB){
   for(let s=0;s<3;s++){ g.strokeStyle=SC[s]; strokeRange(g,m,T,fr[s],Math.min(0.99999,fr[s+1]),2); }
   // sector boundaries + labels (inside), corner numbers (outside)
   for(let s=0;s<3;s++){ const p=T(mapPoint(m,Math.min(0.99999,fr[s]))), [nx,ny]=nrm(fr[s]); g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(p[0]-nx*9,p[1]-ny*9); g.lineTo(p[0]+nx*9,p[1]+ny*9); g.stroke();
-    const fm=fr[s]+Math.min(0.03,(fr[s+1]-fr[s])/3), q=T(mapPoint(m,fm)), o=out(fm,q), txt='SECTOR '+(s+1); g.font='bold 11px '+F; const w=g.measureText(txt).width+10, lx=q[0]-o[0]*32, ly=q[1]-o[1]*20;
-    g.fillStyle='rgba(0,0,0,.72)'; g.fillRect(lx-w/2,ly-9,w,18); g.strokeStyle=SC[s]; g.lineWidth=1.5; g.strokeRect(lx-w/2+.5,ly-8.5,w-1,17); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
+    // 섹터 표시는 경계선 바깥쪽에 작은 딱지(S1 · S2 · S3)로만: 큰 상자가 차량 이름을 가리지 않게
+    const o=out(fr[s],p), txt='S'+(s+1); g.font='bold 10px '+F; const w=g.measureText(txt).width+8, lx=p[0]+o[0]*24, ly=p[1]+o[1]*20;
+    g.fillStyle=SC[s]; g.beginPath(); if(g.roundRect) g.roundRect(lx-w/2,ly-8,w,16,4); else g.rect(lx-w/2,ly-8,w,16); g.fill(); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
   g.font='bold 10px '+F; mapTurns(m,j.track).forEach((t,i)=>{ const p=T(mapPoint(m,t.f)), o=out(t.f,p); g.fillStyle='#b9b9b9'; g.fillText('T'+(i+1), p[0]+o[0]*15, p[1]+o[1]*13); });
   // cars: team colour, short name beside
   const order=cars.slice().sort((a,b)=>(a===d)-(b===d)||(b.pos||99)-(a.pos||99)), placed=[];
@@ -1417,21 +1440,29 @@ async function drawLiveMap(j,cars,d,ahead,behind,AB){
 // forecast: weather icon, rain chance bars, temperatures - at fixed look-ahead times
 function drawWeather(j){
   const cv=$('wxCv'); if(!cv) return; const [g,W,Hh]=setup(cv); const F='"Segoe UI","Malgun Gothic","Segoe UI Emoji",sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-  const fc=j.forecast||[]; if(!fc.length){ g.fillStyle=C.text2; g.font='12px '+F; g.fillText('예보 데이터가 없습니다', W/2, Hh/2); return; }
-  const want=[0,5,10,15,30,60], cols=want.map(t=>fc.find(f=>f.min===t)||null), P={l:44,r:8}, cw=(W-P.l-P.r)/want.length, X=i=>P.l+cw*(i+0.5);
-  const y0=62, y1=Hh-46;   // rain bar area
-  g.font='11px '+F; g.fillStyle=C.text2; g.textAlign='right'; g.fillText('강수 %',P.l-6,(y0+y1)/2); g.fillText('노면 °C',P.l-6,Hh-28); g.fillText('기온 °C',P.l-6,Hh-11); g.textAlign='center';
-  g.strokeStyle=C.grid; g.lineWidth=1; for(const v of [0,50,100]){ const y=y1-(y1-y0)*v/100; g.beginPath(); g.moveTo(P.l,y+.5); g.lineTo(W-P.r,y+.5); g.stroke(); }
-  cols.forEach((f,i)=>{ const x=X(i); g.fillStyle=C.text; g.font='bold 12px '+F; g.fillText(want[i]?'+'+want[i]+'분':'지금', x, 10);
-    if(!f){ g.fillStyle=C.text2; g.font='11px '+F; g.fillText('–', x, 34); return; }
-    g.font='20px '+F; g.fillStyle='#fff'; g.fillText(WX[f.weather]||'?', x, 32); g.font='10px '+F; g.fillStyle=C.text2; g.fillText(WXK[f.weather]||f.weather, x, 50);
-    g.font='11px '+F; g.fillStyle=C.text; g.fillText(f.track+'°', x, Hh-28); g.fillStyle=C.text2; g.fillText(f.air+'°', x, Hh-11); });
-  // 강수 확률: 꺾은선 (아래를 옅게 채움) + 점 + 숫자
-  const RY=v=>y1-(y1-y0-12)*v/100, pts=cols.map((f,i)=>f?[X(i),RY(f.rain),f.rain]:null).filter(Boolean);
-  if(pts.length){ g.beginPath(); g.moveTo(pts[0][0],y1); for(const p of pts) g.lineTo(p[0],p[1]); g.lineTo(pts[pts.length-1][0],y1); g.closePath(); g.fillStyle='rgba(51,140,237,.18)'; g.fill();
-    g.strokeStyle='#338ced'; g.lineWidth=2.5; g.lineJoin='round'; g.beginPath(); pts.forEach((p,k)=>k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke();
-    for(const p of pts){ const col=p[2]>=50?'#eb6263':p[2]>=20?'#e0b93b':'#338ced'; g.fillStyle=col; g.strokeStyle='#111'; g.lineWidth=1.5; g.beginPath(); g.arc(p[0],p[1],4.5,0,7); g.fill(); g.stroke();
-      g.fillStyle=p[2]>=20?col:C.text; g.font='bold 11px '+F; g.fillText(p[2]+'%', p[0], p[1]-11); } }
+  // 예보가 있는 시간대만 칸으로 만든다 (없는 시간대의 빈 칸 "–" 은 그리지 않는다)
+  const fc=(j.forecast||[]).filter(f=>[0,5,10,15,30,45,60].includes(f.min)).sort((a,b)=>a.min-b.min).slice(0,7);
+  if(!fc.length){ g.fillStyle=C.text2; g.font='12px '+F; g.fillText('예보 데이터가 없습니다', W/2, Hh/2); return; }
+  const P={l:40,r:10}, cw=(W-P.l-P.r)/fc.length, X=i=>P.l+cw*(i+0.5), TC='#ff9f43', AC='#5ab0ff', RC='#39c5cf';
+  // 세로 배치: 시간 · 아이콘 · 날씨 이름 | 온도 꺾은선(노면 · 기온) | 강수 확률 꺾은선
+  const top=62, free=Hh-top-8, tH=Math.max(30,free*0.36), t0=top+14, t1=t0+tH-28, r0=top+tH+22, r1=Hh-8;
+  fc.forEach((f,i)=>{ const x=X(i); if(i){ g.strokeStyle='rgba(255,255,255,.06)'; g.lineWidth=1; g.beginPath(); g.moveTo(Math.round(x-cw/2)+.5,4); g.lineTo(Math.round(x-cw/2)+.5,Hh-4); g.stroke(); }
+    g.fillStyle=f.min?C.text2:C.text; g.font='bold 12px '+F; g.fillText(f.min?'+'+f.min+'분':'지금', x, 10);
+    g.font='22px '+F; g.fillStyle='#fff'; g.fillText(WX[f.weather]||'?', x, 33); g.font='11px '+F; g.fillStyle=C.text; g.fillText(WXK[f.weather]||f.weather, x, 53); });
+  g.font='11px '+F; g.textAlign='right'; g.fillStyle=TC; g.fillText('노면',P.l-8,(t0+t1)/2-7); g.fillStyle=AC; g.fillText('기온',P.l-8,(t0+t1)/2+7); g.fillStyle=RC; g.fillText('강수',P.l-8,(r0+r1)/2); g.textAlign='center';
+  // 온도
+  let lo=1e9, hi=-1e9; for(const f of fc){ lo=Math.min(lo,f.track,f.air); hi=Math.max(hi,f.track,f.air); } if(hi-lo<4){ hi+=2; lo-=2; }
+  const TY=v=>t1-(t1-t0)*(v-lo)/(hi-lo), line=(ys,col)=>{ g.strokeStyle=col; g.lineWidth=2.5; g.lineJoin='round'; g.beginPath(); ys.forEach((y,i)=>i?g.lineTo(X(i),y):g.moveTo(X(i),y)); g.stroke(); };
+  line(fc.map(f=>TY(f.track)),TC); line(fc.map(f=>TY(f.air)),AC);
+  fc.forEach((f,i)=>{ const x=X(i), yt=TY(f.track), ya=TY(f.air), up=yt<=ya;
+    for(const [y,col,v,d] of [[yt,TC,f.track,up?-11:11],[ya,AC,f.air,up?11:-11]]){ g.fillStyle=col; g.strokeStyle='#111'; g.lineWidth=1.5; g.beginPath(); g.arc(x,y,4,0,7); g.fill(); g.stroke(); g.font='bold 12px '+F; g.fillText(v+'°',x,y+d); } });
+  // 강수 확률: 꺾은선 (아래를 옅게 채움) + 점 + 숫자, 20% 이상 노랑 · 50% 이상 빨강
+  g.strokeStyle='rgba(255,255,255,.14)'; g.lineWidth=1; g.beginPath(); g.moveTo(P.l,Math.round(r1)+.5); g.lineTo(W-P.r,Math.round(r1)+.5); g.stroke();
+  const RY=v=>r1-(r1-r0-14)*v/100, pts=fc.map((f,i)=>[X(i),RY(f.rain),f.rain]);
+  g.beginPath(); g.moveTo(pts[0][0],r1); for(const p of pts) g.lineTo(p[0],p[1]); g.lineTo(pts[pts.length-1][0],r1); g.closePath(); g.fillStyle='rgba(57,197,207,.16)'; g.fill();
+  line(pts.map(p=>p[1]),RC);
+  for(const p of pts){ const col=p[2]>=50?'#eb6263':p[2]>=20?'#e0b93b':RC; g.fillStyle=col; g.strokeStyle='#111'; g.lineWidth=1.5; g.beginPath(); g.arc(p[0],p[1],4.5,0,7); g.fill(); g.stroke();
+    g.font='bold 12px '+F; g.fillText(p[2]+'%', p[0], p[1]-12); }
 }
 // selected driver's wear this stint + projection to the flag, against what an average car wears at the same tyre age
 function drawWearChart(j,d,dR,fRate,cRate){
