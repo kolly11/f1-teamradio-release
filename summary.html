@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeamRadio — 세션 요약</title>
+<style>
+  :root { --us: #4cc9f0; --them: #fb923c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", "Malgun Gothic", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; }
+  .wrap { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; padding: 12px 16px 40px; align-items: start; }
+  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } }
+  .side { position: sticky; top: 62px; max-height: calc(100vh - 74px); display: flex; flex-direction: column; overflow: hidden; }
+  .side .pad { padding: 10px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+  .side select { width: 100%; padding: 6px 8px; }
+  .seg { display: flex; gap: 4px; } .seg button { flex: 1; padding: 5px 4px; font-size: 14px; }
+  button.on { border-color: var(--accent); background: var(--accent); color: #111; font-weight: 700; }
+  #list { overflow-y: auto; }
+  .it { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+  .it:hover { background: var(--panel2); } .it.on { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+  .it b { font-size: 15px; } .it small { color: var(--dim); font-size: 13px; }
+  .tagk { font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--dim); align-self: center; white-space: nowrap; }
+  .tagk.r { color: var(--red); border-color: var(--red); } .tagk.q { color: var(--purple); border-color: var(--purple); } .tagk.live { color: #111; background: var(--green); border-color: var(--green); font-weight: 700; }
+  main { display: grid; gap: 14px; min-width: 0; }
+  .card { overflow: hidden; }
+  .card h2 { margin: 0; padding: 11px 14px; font-size: 17px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .card h2 span { color: var(--dim); font-weight: 400; font-size: 13px; }
+  .body { padding: 12px 14px; }
+  .top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 14px; }
+  .top h1 { margin: 0; font-size: 26px; } .top .chip { color: var(--dim); font-size: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; }
+  .top select { padding: 7px 10px; font-size: 15px; min-width: 220px; }
+  .top label { color: var(--dim); font-size: 13px; display: grid; gap: 3px; }
+  .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; padding: 14px; }
+  .k { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-height: 128px; background: var(--panel2); }
+  .k .lb { font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--dim); display: flex; justify-content: space-between; }
+  .k .v { font-size: 30px; font-weight: 700; margin: 6px 0 4px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .k .d { color: var(--dim); font-size: 14px; } .k .d b { color: var(--text); }
+  .k .ev { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; font-size: 14px; }
+  .red { color: var(--red); } .green { color: var(--green); } .yellow { color: var(--yellow); } .purple { color: var(--purple); font-weight: 700; } .dim { color: var(--dim); } .us { color: var(--us); } .them { color: var(--them); }
+  .stbar { display: flex; height: 40px; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+  .stbar div { display: flex; align-items: center; justify-content: center; font-weight: 700; color: #111; border-right: 2px solid var(--bg); font-size: 14px; white-space: nowrap; overflow: hidden; }
+  .sgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+  .sc { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .sc h4 { margin: 0 0 6px; font-size: 16px; display: flex; justify-content: space-between; } .sc h4 small { color: var(--dim); font-weight: 400; font-size: 13px; }
+  .sc .bl { font-size: 28px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; } .sc .bls { text-align: center; color: var(--dim); font-size: 13px; margin-bottom: 6px; }
+  .kv { display: flex; justify-content: space-between; padding: 3px 0; } .kv span:first-child { color: var(--dim); } .kv span:last-child { font-variant-numeric: tabular-nums; }
+  .life { height: 8px; background: var(--bg); border-radius: 4px; position: relative; margin-top: 8px; } .life i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; } .life u { position: absolute; left: 75%; top: -2px; bottom: -2px; width: 2px; background: var(--red); }
+  .dotc { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  td { text-align: right; padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  th.l, td.l { text-align: left; }
+  tr.sth td { text-align: left; font-weight: 700; background: var(--panel2); }
+  tr.inv td { color: var(--dim); } tr.inv td.t { text-decoration: line-through; }
+  tr.foc td { background: rgba(76, 201, 240, .10); } tr.cmp td { background: rgba(251, 146, 60, .10); }
+  tbody.click tr { cursor: pointer; } tbody.click tr:hover td { background: var(--panel2); }
+  .badge { font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: var(--red); color: #111; margin-left: 6px; }
+  canvas { width: 100%; display: block; }
+  .read { min-height: 22px; color: var(--dim); font-size: 14px; padding: 4px 14px 10px; font-variant-numeric: tabular-nums; } .read b { color: var(--text); }
+  .scroll { overflow-x: auto; }
+  .note { color: var(--dim); font-size: 13px; padding: 8px 14px; }
+  .empty { padding: 60px 20px; text-align: center; color: var(--dim); line-height: 2; }
+  .tog { margin-left: auto; font-size: 14px; color: var(--dim); font-weight: 400; display: flex; gap: 14px; } .tog label { cursor: pointer; }
+  .small { font-size: 13px; color: var(--dim); display: block; }
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header>
+  <span class="brand">TEAMRADIO</span>
+  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav" href="/compare">실시간 랩 비교</a><a class="nav on" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a></nav>
+  <div class="hitem"><small>보는 세션</small><b id="hSess">—</b></div>
+</header>
+<div class="wrap">
+  <aside class="card side">
+    <div class="pad">
+      <div class="seg" id="kindSeg"><button data-k="">전체</button><button data-k="r">레이스</button><button data-k="q">퀄리파잉</button><button data-k="p">연습</button></div>
+      <select id="selDate"></select>
+      <div class="small" id="listInfo"></div>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <main id="main"><div class="card empty">세션 목록을 불러오는 중입니다…</div></main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { us: css('--us'), them: css('--them'), line: css('--line'), dim: css('--dim'), text: css('--text'), red: css('--red'), green: css('--green'), yellow: css('--yellow'), purple: css('--purple'), orange: css('--orange') };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtT = ms => { if (!ms || ms <= 0) return '–'; const m = Math.floor(ms / 60000), s = (ms % 60000) / 1000; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); };
+const fmtS = ms => ms > 0 ? (ms >= 60000 ? fmtT(ms) : (ms / 1000).toFixed(3)) : '–';
+const sgn = (v, d = 3) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const TY = { S: ['Soft', '#f87171'], M: ['Medium', '#facc15'], H: ['Hard', '#e5e7eb'], I: ['Inter', '#4ade80'], W: ['Wet', '#60a5fa'], SS: ['Super Soft', '#c084fc'], '': ['?', '#94a3b8'] };
+const tyc = t => (TY[t] || TY[''])[1], tyn = t => (TY[t] || [t || '?'])[0];
+const DMG = ['프론트 윙(좌)', '프론트 윙(우)', '리어 윙', '플로어', '디퓨저', '사이드포드', '기어박스', '엔진'];
+const DMGC = ['#fb923c', '#facc15', '#f87171', '#c084fc', '#60a5fa', '#4ade80', '#94a3b8', '#f472b6'];
+const RS_OWN = ['', '미출전', '주행 중', 'FINISHED', 'DNF', 'DSQ', '순위 없음', 'RETIRED'];
+const SESSTYPES = ['One_Shot_Sprint_Shootout', 'Short_Sprint_Shootout', 'Sprint_Shootout_1', 'Sprint_Shootout_2', 'Sprint_Shootout_3', 'One_Shot_Qualifying', 'Short_Qualifying', 'Qualifying_1', 'Qualifying_2', 'Qualifying_3', 'Short_Practice', 'Practice_1', 'Practice_2', 'Practice_3', 'Time_Trial', 'Race_2', 'Race_3', 'Race'];
+const kindOf = t => /^Race/i.test(t) ? 'r' : /Qualifying|Shootout/i.test(t) ? 'q' : 'p';
+const KIND = { r: '레이스', q: '퀄리파잉', p: '연습' };
+
+const S = { list: [], kind: localStorage.getItem('tr.sum.kind') || '', date: '', cur: null, M: null, focus: null, cmp: null, clean: false, timer: 0 };
+
+// ------------------------------------------------------------------ 세션 목록
+function splitLabel(label) { for (const t of SESSTYPES) if (label === t || label.startsWith(t + '_')) return [t, label.slice(t.length + 1)]; for (const t of SESSTYPES) if (label.endsWith('_' + t)) return [t, label.slice(0, -t.length - 1)]; return ['', label]; }
+async function loadList() {
+  const out = [];
+  try {
+    const j = await (await fetch('/api/sessions', { cache: 'no-store' })).json();
+    for (const f of j.own || []) { const m = /^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)_(.+)$/.exec(f); if (!m) continue; const [type, track] = splitLabel(m[6]);
+      out.push({ id: 'own:' + f, src: 'own', f, date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, type, track, kind: kindOf(type) }); }
+    for (const p of j.png || []) { const m = /([^\/]+)_(\d{4})_(\d\d)_(\d\d)_(\d\d)_(\d\d)_(\d\d)\.json$/.exec(p.f); if (!m) continue; const [type, rest] = splitLabel(m[1]); if (!type) continue;
+      out.push({ id: 'png:' + p.f, src: 'png', f: p.f, date: `${m[2]}-${m[3]}-${m[4]}`, time: `${m[5]}:${m[6]}`, type, track: rest.replace(/_Just_in_case$/i, ''), auto: /Just_in_case/i.test(rest), kind: kindOf(type) }); }
+  } catch (e) {}
+  out.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time) || (a.src === 'own' ? -1 : 1));
+  try { const l = await (await fetch('/api/live', { cache: 'no-store' })).json(); if (l && l.cars && l.cars.length && l.track) out.unshift({ id: 'live', src: 'live', date: (l.date || '').slice(0, 10), time: (l.date || '').slice(11, 16), type: l.sessionType, track: l.track, kind: kindOf(l.sessionType || '') }); } catch (e) {}
+  S.list = out; renderList();
+}
+function renderList() {
+  document.querySelectorAll('#kindSeg button').forEach(b => { b.className = b.dataset.k === S.kind ? 'on' : ''; const n = S.list.filter(x => !b.dataset.k || x.kind === b.dataset.k).length;
+    b.textContent = (b.dataset.k ? KIND[b.dataset.k] : '전체') + ' ' + n; b.title = n ? '' : '저장된 세션이 없습니다'; b.style.opacity = n ? '' : '.5'; });
+  const byKind = S.list.filter(x => !S.kind || x.kind === S.kind);
+  const dates = [...new Set(byKind.map(x => x.date))].sort().reverse();
+  if (S.date && !dates.includes(S.date)) S.date = '';
+  $('selDate').innerHTML = '<option value="">전체 날짜 (' + byKind.length + '개)</option>' + dates.map(d => `<option value="${d}" ${d === S.date ? 'selected' : ''}>${d} (${byKind.filter(x => x.date === d).length}개)</option>`).join('');
+  const rows = byKind.filter(x => !S.date || x.date === S.date).slice(0, 400);
+  $('listInfo').textContent = rows.length ? 'TeamRadio = 이 프로그램이 저장한 기록 · PnG = 가져온 과거 기록' : '';
+  $('list').innerHTML = rows.length ? rows.map(x => `<div class="it ${S.cur && S.cur.id === x.id ? 'on' : ''}" data-id="${esc(x.id)}"><b>${esc(String(x.track).replace(/_/g, ' '))}</b><span class="tagk ${x.src === 'live' ? 'live' : x.kind}">${x.src === 'live' ? '지금 세션' : KIND[x.kind]}</span><small>${x.date} ${x.time} · ${esc(String(x.type || '').replace(/_/g, ' '))}${x.auto ? ' · 자동 저장' : ''}</small><small>${x.src === 'own' ? 'TeamRadio' : x.src === 'png' ? 'PnG' : ''}</small></div>`).join('')
+    : '<div class="note">저장된 세션이 없습니다. 레이스나 퀄리파잉을 한 번 끝내면 여기에 나타납니다.</div>';
+}
+$('kindSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.kind = b.dataset.k; localStorage.setItem('tr.sum.kind', S.kind); renderList(); };
+$('selDate').onchange = e => { S.date = e.target.value; renderList(); };
+$('list').onclick = e => { const el = e.target.closest('.it'); if (el) openSession(S.list.find(x => x.id === el.dataset.id)); };
+
+// ------------------------------------------------------------------ 기록을 공통 형태로 바꾸기
+function stintsFromLaps(laps) { const st = []; let cur = null;
+  for (const l of laps) { if (!cur || l.tyre !== cur.tyre || (l.age != null && cur.lastAge != null && l.age < cur.lastAge)) { cur = { from: l.n, to: l.n, tyre: l.tyre }; st.push(cur); } cur.to = l.n; cur.lastAge = l.age; }
+  return st; }
+function fromOwn(j) {
+  const cars = (j.cars || []).map(c => {
+    const laps = (c.laps || []).filter(l => l.ms > 0).map(l => ({ n: l.n, ms: l.ms, s1: l.s1, s2: l.s2, s3: l.s3, valid: l.valid, pit: l.pit, tyre: l.tyre || '', age: l.age,
+      wr: l.wr || null, wmax: l.wr ? Math.max(...l.wr) : (l.w != null ? l.w : null), fuel: l.fuel != null ? l.fuel : null, fl: l.fl != null ? l.fl : null, pk: l.pk || null, pos: l.pos || null, dm: l.dm || null,
+      dep: l.ers ? l.ers.dep : null, harv: l.ers ? l.ers.harv : null, sc: l.sc || 0 }));
+    const f = c.fin, rs = f ? f.rs : c.result;
+    const posHist = []; const grid = (f && f.grid) || c.grid || 0; if (grid) posHist.push({ lap: 0, pos: grid }); laps.forEach(l => { if (l.pos) posHist.push({ lap: l.n, pos: l.pos }); });
+    const ev = []; const pen = f ? f.penT : c.penalties; if (pen) ev.push({ t: '+' + pen + '초 페널티', k: 'pen' }); if (c.warnings) ev.push({ t: '경고 ' + c.warnings + '회' + (c.ccWarn ? ' (코너 컷 ' + c.ccWarn + ')' : ''), k: 'warn' });
+    return { idx: c.idx, name: c.name, team: c.team, isPlayer: !!c.isPlayer, pos: (f && f.pos) || c.pos, grid, status: RS_OWN[rs] || '', best: (f && f.best) || c.best || 0, total: f ? f.total : 0, penT: pen || 0, penN: f ? f.penN : 0,
+      pits: f ? f.pits : c.numPit, trap: c.topSpeed || 0, lapsDone: f ? f.laps : laps.length, laps, stints: stintsFromLaps(laps), posHist, events: ev, fuel0: null, fuelEnd: c.fuelLaps != null ? c.fuelLaps : null, harvLimit: null };
+  });
+  return { src: 'own', track: j.track, type: j.sessionType, kind: kindOf(j.sessionType || ''), date: j.date, totalLaps: j.totalLaps, weather: j.weather, trackTemp: j.trackTemp, airTemp: j.airTemp, ai: null, cars };
+}
+function fromPng(o) {
+  const si = o['session-info'] || {}, ph = {}; for (const p of o['position-history'] || []) ph[p.name] = (p['driver-position-history'] || []).map(x => ({ lap: x['lap-number'], pos: x.position }));
+  const let1 = v => { v = String(v || ''); return /^inter/i.test(v) ? 'I' : /^super/i.test(v) ? 'SS' : v.charAt(0).toUpperCase(); };
+  const secMs = (h, k) => (h['sector-' + k + '-time-in-ms'] || 0) + (h['sector-' + k + '-time-minutes'] || 0) * 60000;
+  const cars = (o['classification-data'] || []).map(c => {
+    const fc = c['final-classification'] || {}, ld = c['lap-data'] || {}, hist = (c['session-history'] || {})['lap-history-data'] || [], pli = c['per-lap-info'] || [], tsh = c['tyre-set-history'] || [], lth = (c['lap-time-history'] || {})['lap-history-data'] || [];
+    const info = n => pli.find(p => p['lap-number'] === n);
+    const laps = []; hist.forEach((h, k) => { const n = k + 1, ms = h['lap-time-in-ms']; if (!(ms > 0)) return;
+      const st = tsh.find(s => n >= s['start-lap'] && n <= s['end-lap']), wh = st && (st['tyre-wear-history'] || []).find(w => w['lap-number'] === n), pi = info(n) || {}, cs = pi['car-status-data'] || {}, cd = pi['car-damage-data'] || {}, es = pi['ers-stats'] || {};
+      const wr = wh ? [wh['front-left-wear'], wh['front-right-wear'], wh['rear-left-wear'], wh['rear-right-wear']] : (cd['tyres-wear'] ? [cd['tyres-wear'][2], cd['tyres-wear'][3], cd['tyres-wear'][0], cd['tyres-wear'][1]] : null);
+      const dm = cd['front-left-wing-damage'] != null ? [cd['front-left-wing-damage'], cd['front-right-wing-damage'], cd['rear-wing-damage'], cd['floor-damage'], cd['diffuser-damage'], cd['sidepod-damage'], cd['gear-box-damage'], cd['engine-damage']] : null;
+      const flags = h['lap-valid-bit-flags'];
+      laps.push({ n, ms, s1: secMs(h, 1), s2: secMs(h, 2), s3: secMs(h, 3), valid: flags == null ? true : (flags & 1) !== 0, pit: false, tyre: st ? let1((st['tyre-set-data'] || {})['visual-tyre-compound']) : let1(cs['visual-tyre-compound']), age: cs['tyres-age-laps'],
+        wr, wmax: wr ? Math.max(...wr) : null, fuel: cs['fuel-in-tank'] != null ? cs['fuel-in-tank'] : null, fl: cs['fuel-remaining-laps'] != null ? cs['fuel-remaining-laps'] : null, pk: (lth[k] && lth[k]['top-speed-kmph']) || pi['top-speed-kmph'] || null,
+        pos: pi['track-position'] || null, dm, dep: es['ers-deployed-j'] != null ? es['ers-deployed-j'] / 1e6 : null, harv: es['ers-harv-mguk-j'] != null ? (es['ers-harv-mguk-j'] + (es['ers-harv-mguh-j'] || 0)) / 1e6 : null,
+        sc: /SAFETY|VIRTUAL/i.test(pi['max-safety-car-status'] || '') && !/^NO_/i.test(pi['max-safety-car-status'] || '') ? 1 : 0, hl: es['ers-harv-limit-mguk-j'] ? es['ers-harv-limit-mguk-j'] / 1e6 : null }); });
+    let stints = tsh.map(s => ({ from: s['start-lap'], to: Math.min(s['end-lap'], laps.length ? laps[laps.length - 1].n : s['end-lap']), tyre: let1((s['tyre-set-data'] || {})['visual-tyre-compound']) })).filter(s => s.to >= s.from);
+    if (!stints.length) stints = stintsFromLaps(laps);
+    for (const s of stints.slice(1)) { const l = laps.find(x => x.n === s.from - 1); if (l) l.pit = true; }
+    const ev = []; let pen = 0, warn = 0; for (const w of c['warning-penalty-history'] || []) { const dv = (w['new-value'] || 0) - (w['old-value'] || 0); if (/Time Penalty/i.test(w['entry-type']) && dv > 0) pen += dv; else if (/Warning/i.test(w['entry-type']) && dv > 0) warn++; }
+    if (fc['penalties-time']) ev.push({ t: '+' + fc['penalties-time'] + '초 페널티' + (fc['num-penalties'] ? ' (' + fc['num-penalties'] + '건)' : ''), k: 'pen' }); else if (pen) ev.push({ t: '+' + pen + '초 페널티', k: 'pen' });
+    if (warn) ev.push({ t: '경고 ' + warn + '회', k: 'warn' });
+    const st0 = (info(0) || {})['car-status-data'] || {}, rs = String(fc['result-status'] || ld['result-status'] || '');
+    return { idx: c.index, name: c['driver-name'], team: String(c.team || '').replace(/ '\d\d$/, ''), isPlayer: !!c['is-player'], pos: fc.position || c['track-position'], grid: fc['grid-position'] || ld['grid-position'] || 0,
+      status: rs === 'DID_NOT_FINISH' ? 'DNF' : rs === 'DISQUALIFIED' ? 'DSQ' : rs === 'NOT_CLASSIFIED' ? '순위 없음' : rs, best: fc['best-lap-time-ms'] || 0, total: fc['total-race-time'] || 0, penT: fc['penalties-time'] || 0, penN: fc['num-penalties'] || 0,
+      pits: fc['num-pit-stops'] != null ? fc['num-pit-stops'] : ld['num-pit-stops'], trap: ld['speed-trap-fastest-speed'] || 0, lapsDone: fc['num-laps'] != null ? fc['num-laps'] : laps.length, laps, stints, posHist: ph[c['driver-name']] || [], events: ev,
+      fuel0: st0['fuel-in-tank'] != null ? st0['fuel-in-tank'] : null, fuelEnd: (c['car-status'] || {})['fuel-remaining-laps'], harvLimit: (c['car-status'] || {})['ers-harvested-limit-per-lap'] ? c['car-status']['ers-harvested-limit-per-lap'] / 1e6 : null };
+  });
+  const type = String(si['session-type'] || '').replace(/ /g, '_');
+  return { src: 'png', track: String(si['track-id'] || ''), type, kind: kindOf(type), date: (o.debug && o.debug.timestamp) || '', totalLaps: si['total-laps'], weather: si.weather, trackTemp: si['track-temperature'], airTemp: si['air-temperature'], ai: si['ai-difficulty'], cars };
+}
+// 차량마다 요약 수치를 계산해 둔다
+function enrich(M) {
+  for (const c of M.cars) {
+    // 레이스: 피트로 들어간 랩과, 정지 시간이 들어 있는 바로 다음 랩(아웃 랩)은 평균 · 페이스 계산에서 뺀다
+    if (M.kind === 'r') for (const s of c.stints.slice(1)) { const a = c.laps.find(x => x.n === s.from - 1), b = c.laps.find(x => x.n === s.from); if (a) a.pit = true; if (b) b.out = true; }
+    const clean = c.laps.filter(l => l.valid && !l.pit && !l.out && !l.sc && l.n > 1); c.clean = clean; c.pace = clean.length ? median(clean.map(l => l.ms)) : 0;
+    if (!c.best) c.best = c.laps.filter(l => l.valid).reduce((m, l) => (!m || l.ms < m) ? l.ms : m, 0);
+    c.peak = c.laps.reduce((m, l) => Math.max(m, l.pk || 0), 0);
+    const e = c.laps.filter(l => l.dep > 0); c.dep = e.length ? e.reduce((s, l) => s + l.dep, 0) / e.length : null; c.harv = e.length ? e.reduce((s, l) => s + (l.harv || 0), 0) / e.length : null;
+    const hl = c.harvLimit || (c.laps.find(l => l.hl) || {}).hl; c.harvPct = (c.harv != null && hl) ? c.harv / hl * 100 : null;
+    c.bs = [1, 2, 3].map(k => c.laps.filter(l => l.valid && l['s' + k] > 0).reduce((m, l) => (!m || l['s' + k] < m) ? l['s' + k] : m, 0));
+    for (const s of c.stints) { const ls = c.laps.filter(l => l.n >= s.from && l.n <= s.to); s.laps = ls; s.n = s.to - s.from + 1;
+      { let pw = null; for (const l of ls) if (l.wmax != null) { l.wd = pw != null ? l.wmax - pw : ((l.age == null || l.age <= 1) ? l.wmax : null); pw = l.wmax; } }   // 이 랩에서 닳은 양
+      const cl = ls.filter(l => l.valid && !l.pit && !l.out && !l.sc), tm = (cl.length ? cl : ls).map(l => l.ms); s.best = tm.length ? Math.min(...tm) : 0; s.med = cl.length ? median(cl.map(l => l.ms)) : 0; s.avg = tm.length ? tm.reduce((a, b) => a + b, 0) / tm.length : 0;
+      s.cons = tm.length > 1 ? Math.sqrt(tm.reduce((a, b) => a + (b - s.avg) * (b - s.avg), 0) / tm.length) : null;
+      const w = ls.filter(l => l.wmax != null); s.peakW = w.length ? Math.max(...w.map(l => l.wmax)) : null;
+      s.rate = w.length >= 2 ? (w[w.length - 1].wmax - w[0].wmax) / (w[w.length - 1].n - w[0].n) : (w.length === 1 && s.n ? w[0].wmax / Math.max(1, w[0].n - s.from + 1) : null);
+      s.life = s.rate > 0.05 ? Math.round(75 / s.rate) : null;
+      const third = Math.max(1, Math.floor(cl.length / 3)); s.drop = cl.length >= 4 ? median(cl.slice(-third).map(l => l.ms)) - median(cl.slice(0, third).map(l => l.ms)) : null; }
+    const rs = c.stints.filter(s => s.rate != null && s.n >= 2); c.wearRate = rs.length ? rs.reduce((a, s) => a + s.rate * s.n, 0) / rs.reduce((a, s) => a + s.n, 0) : null;
+    const fu = c.laps.filter(l => l.fuel != null); const burns = []; for (let i = 1; i < fu.length; i++) if (fu[i].n === fu[i - 1].n + 1 && fu[i - 1].fuel > fu[i].fuel) burns.push(fu[i - 1].fuel - fu[i].fuel);
+    if (c.fuel0 != null && fu.length && fu[0].n === 1 && c.fuel0 > fu[0].fuel) burns.unshift(c.fuel0 - fu[0].fuel);
+    c.burn = burns.length ? median(burns) : null; c.fuelLast = fu.length ? fu[fu.length - 1] : null;
+    c.maxDmg = c.laps.reduce((m, l) => { if (l.dm) l.dm.forEach((v, k) => { if (v > m.v) { m.v = v; m.k = k; } }); return m; }, { v: 0, k: -1 });
+  }
+  M.cars.sort((a, b) => (a.pos || 99) - (b.pos || 99));
+  M.fastest = M.cars.filter(c => c.best > 0).sort((a, b) => a.best - b.best)[0] || null;
+  M.bs = [0, 1, 2].map(k => M.cars.reduce((m, c) => (c.bs[k] && (!m || c.bs[k] < m)) ? c.bs[k] : m, 0));
+  M.maxLap = M.cars.reduce((m, c) => Math.max(m, c.laps.length ? c.laps[c.laps.length - 1].n : 0), 0);
+  return M;
+}
+const rankOf = (M, c, f, desc) => { const v = f(c); if (v == null || !(v > 0)) return null; const all = M.cars.map(f).filter(x => x != null && x > 0).sort((a, b) => desc ? b - a : a - b); return all.indexOf(v) + 1; };
+
+async function openSession(x, keep) {
+  if (!x) return; clearTimeout(S.timer);
+  if (!keep) { S.cur = x; renderList(); $('main').innerHTML = '<div class="card empty">불러오는 중…</div>'; }
+  try {
+    const url = x.src === 'live' ? '/api/live' : x.src === 'own' ? '/api/session?f=' + encodeURIComponent(x.f) : '/api/png?f=' + encodeURIComponent(x.f);
+    const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(); const M = enrich(x.src === 'png' ? fromPng(j) : fromOwn(j));
+    if (!M.track) M.track = x.track; if (!M.type) M.type = x.type; if (!M.date) M.date = x.date + ' ' + x.time;
+    if (S.cur !== x) return;
+    const prevF = keep && S.M && S.focus != null ? S.focus : null, prevC = keep ? S.cmp : null;
+    S.M = M;
+    const me = M.cars.find(c => c.isPlayer) || M.cars[0];
+    S.focus = (prevF != null && M.cars.some(c => c.idx === prevF)) ? prevF : (me ? me.idx : null);
+    S.cmp = (prevC != null && M.cars.some(c => c.idx === prevC)) ? prevC : null;
+    render();
+    if (x.src === 'live') S.timer = setTimeout(() => openSession(x, true), 6000);
+  } catch (e) { if (!keep) $('main').innerHTML = '<div class="card empty">이 기록을 읽지 못했습니다. (' + esc(e.message) + ')</div>'; }
+}
+
+// ------------------------------------------------------------------ 화면
+function render() {
+  const M = S.M, F = M.cars.find(c => c.idx === S.focus), K = M.cars.find(c => c.idx === S.cmp) || null;
+  if (!F) { $('main').innerHTML = '<div class="card empty">이 세션에는 차량 기록이 없습니다.</div>'; return; }
+  const race = M.kind === 'r', nCars = M.cars.length;
+  $('hSess').textContent = String(M.track).replace(/_/g, ' ') + ' · ' + String(M.type).replace(/_/g, ' ');
+  const opt = (sel, none) => (none ? '<option value="">비교할 드라이버 선택…</option>' : '') + M.cars.map(c => `<option value="${c.idx}" ${c.idx === sel ? 'selected' : ''}>P${c.pos || '–'} ${esc(c.name)} — ${esc(c.team)}${c.isPlayer ? ' (나)' : ''}</option>`).join('');
+  let h = `<section class="card"><div class="top"><h1>${esc(String(M.track).replace(/_/g, ' '))}</h1><span class="chip">${esc(String(M.type).replace(/_/g, ' '))}</span><span class="chip">${esc(String(M.date).slice(0, 16))}</span>
+    ${M.weather ? `<span class="chip">${esc(M.weather)}${M.trackTemp != null ? ' · 노면 ' + M.trackTemp + '°C' : ''}</span>` : ''}${M.ai ? `<span class="chip">AI ${M.ai}</span>` : ''}${race && M.totalLaps ? `<span class="chip">${M.totalLaps}랩</span>` : ''}
+    <label style="margin-left:auto"><span><i class="dotc" style="background:var(--us)"></i>분석할 드라이버</span><select id="selF">${opt(F.idx)}</select></label>
+    <label><span><i class="dotc" style="background:var(--them)"></i>비교 대상</span><select id="selK">${opt(K ? K.idx : null, true)}</select></label></div></section>`;
+
+  // ---- 핵심 요약
+  const fst = M.fastest, bestLap = F.laps.find(l => l.ms === F.best), flow = (F.grid && F.pos) ? F.grid - F.pos : null;
+  const wr = rankOf(M, F, c => c.wearRate), bestWear = Math.min(...M.cars.map(c => c.wearRate).filter(v => v > 0));
+  const pr = rankOf(M, F, c => c.peak, true), tr = rankOf(M, F, c => c.trap, true), dr = rankOf(M, F, c => c.dep, true), hr = rankOf(M, F, c => c.harv, true);
+  const evs = F.events.slice(); if (F.maxDmg.v > 0) evs.push({ t: DMG[F.maxDmg.k] + ' 대미지 ' + F.maxDmg.v + '%', k: 'dmg' });
+  const done = F.status && F.status !== 'FINISHED' && F.status !== '주행 중';
+  const k = (lb, v, d, cls, extra) => `<div class="k"><div class="lb"><span>${lb}</span>${extra || ''}</div><div class="v ${cls || ''}">${v}</div><div class="d">${d}</div></div>`;
+  h += '<section class="card"><h2>핵심 요약 <span>' + esc(F.name) + ' · ' + esc(F.team) + '</span></h2><div class="kgrid">';
+  h += k('결과', 'P' + (F.pos || '–'), (F.status ? `<b class="${done ? 'red' : ''}">${esc(F.status)}</b> · ` : '') + (race ? `<b>${F.lapsDone}/${M.totalLaps || M.maxLap}</b>랩` : `<b>${F.laps.length}</b>랩 주행`) + `<br>${nCars}대 중 ${F.pos || '–'}위`, done ? 'red' : '');
+  h += k('베스트 랩', fmtT(F.best), fst && F.best ? (fst.idx === F.idx ? '<b class="purple">세션 최고 기록</b>' : `<b>${sgn((F.best - fst.best) / 1000)}</b> vs ${esc(fst.name)}`) + (K && K.best && F.best ? `<br><b class="${F.best - K.best > 0 ? 'red' : 'green'}">${sgn((F.best - K.best) / 1000)}</b> vs ${esc(K.name)}` : '') : '기록 없음', '', bestLap && bestLap.tyre ? `<span><i class="dotc" style="background:${tyc(bestLap.tyre)}"></i>${tyn(bestLap.tyre)}</span>` : '');
+  if (race) h += k('레이스 흐름', flow == null ? '–' : (flow > 0 ? '+' : flow < 0 ? '−' : '±') + Math.abs(flow) + ' 순위', flow == null ? '출발 순위 기록 없음' : `<b>P${F.grid}</b> 출발 → <b>P${F.pos}</b> 도착 · 피트 ${F.pits != null ? F.pits : '–'}회`, flow > 0 ? 'green' : flow < 0 ? 'red' : '');
+  else h += k('이상 랩', F.bs.every(v => v > 0) ? fmtT(F.bs[0] + F.bs[1] + F.bs[2]) : '–', `최고 구간 합계<br>S1 <b>${fmtS(F.bs[0])}</b> · S2 <b>${fmtS(F.bs[1])}</b> · S3 <b>${fmtS(F.bs[2])}</b>`);
+  h += k('세션 이벤트', evs.length ? evs.length + '건' : '없음', evs.length ? evs.map(e => `<div class="ev"><span class="${e.k === 'warn' ? 'yellow' : 'red'}">●</span><span><b>${esc(e.t)}</b></span></div>`).join('') : '페널티 · 경고 · 대미지 없음', evs.length ? 'red' : 'green');
+  h += k('타이어 관리', wr ? wr + '위' : '–', F.wearRate != null ? `${nCars}대 중 · 랩당 마모 <b>${F.wearRate.toFixed(1)}%</b>` + (bestWear > 0 && isFinite(bestWear) ? `<br>가장 적은 차 대비 <b>${sgn(F.wearRate - bestWear, 1)}%</b>/랩` : '') : '마모 기록 없음', wr && wr <= nCars / 3 ? 'green' : wr && wr > nCars * 2 / 3 ? 'red' : '');
+  h += k('연료', F.fuelLast && F.fuelLast.fl != null ? sgn(F.fuelLast.fl, 1) + '랩' : (F.fuelEnd != null ? sgn(F.fuelEnd, 1) + '랩' : '–'), F.fuelLast ? `${F.fuelLast.n}랩 종료 시점 게임 예측 여유<br>탱크 <b>${F.fuelLast.fuel.toFixed(1)} kg</b>` + (F.fuel0 != null ? ` · 출발 <b>${F.fuel0.toFixed(1)} kg</b>` : '') + (F.burn ? `<br>랩당 소모(중앙값) <b>${F.burn.toFixed(2)} kg</b>` : '') : '연료 기록 없음', F.fuelLast && F.fuelLast.fl < 0 ? 'red' : '');
+  h += k('속도', F.peak ? F.peak + ' km/h' : '–', (F.peak ? `세션 최고속도 · <b>${pr}위/${nCars}</b><br>` : '') + (F.trap ? `스피드 트랩 <b>${F.trap.toFixed(1)} km/h</b> · ${tr}위/${nCars}` : '스피드 트랩 기록 없음'), pr === 1 ? 'purple' : '');
+  h += k('ERS 사용', F.dep != null ? F.dep.toFixed(1) + ' MJ' : '–', F.dep != null ? `랩당 평균 사용 · <b>${dr}위/${nCars}</b><br>회수 <b>${F.harv.toFixed(1)} MJ</b>/랩 · ${hr}위` + (F.harvPct != null ? ` (한도의 ${F.harvPct.toFixed(0)}%)` : '') : '배터리 기록 없음');
+  h += '</div></section>';
+
+  // ---- 스틴트
+  const tot = F.stints.reduce((a, s) => a + s.n, 0) || 1, hasWear = F.laps.some(l => l.wmax != null);
+  h += `<section class="card"><h2>스틴트 분석 <span>타이어별 주행 구간과 마모</span></h2><div class="body">
+    <div class="stbar">${F.stints.map(s => `<div style="flex:${s.n};background:${tyc(s.tyre)}">${s.tyre || '?'} · L${s.from}${s.to > s.from ? '–' + s.to : ''}</div>`).join('')}</div>
+    <div class="dim" style="font-size:14px">${F.stints.map(s => `<span style="margin-right:14px"><i class="dotc" style="background:${tyc(s.tyre)}"></i>${tyn(s.tyre)} (${s.n}랩)</span>`).join('')}</div></div>
+    ${hasWear ? '<div class="body" style="padding-top:0"><b>타이어 마모</b> <span class="dim">가장 많이 닳은 바퀴 기준 (%) · 빨간 선 = 75% 펑크 위험</span></div><canvas id="cWear" style="height:260px"></canvas><div class="read" id="rWear"></div>' : '<div class="note">이 기록에는 랩별 타이어 마모가 없습니다.</div>'}
+    <div class="body" style="padding-top:0"><div class="sgrid">${F.stints.map((s, i) => `<div class="sc"><h4><span><i class="dotc" style="background:${tyc(s.tyre)}"></i>스틴트 ${i + 1} · ${tyn(s.tyre)}</span><small>L${s.from}–${s.to} · ${s.n}랩</small></h4>
+      <div class="bl">${fmtT(s.best)}</div><div class="bls">스틴트 베스트 랩</div>
+      <div class="kv"><span>평균</span><span>${fmtT(Math.round(s.avg))}</span></div><div class="kv"><span>일관성 (표준편차)</span><span>${s.cons != null ? '±' + (s.cons / 1000).toFixed(3) + '초' : '–'}</span></div>
+      <div class="kv"><span>최대 마모</span><span>${s.peakW != null ? s.peakW.toFixed(1) + '%' : '–'}</span></div><div class="kv"><span>랩당 마모</span><span>${s.rate != null ? s.rate.toFixed(1) + '%' : '–'}</span></div>
+      <div class="kv"><span>예상 수명 (75%까지)</span><span>${s.life ? '약 ' + s.life + '랩' : '–'}</span></div>
+      ${s.peakW != null ? `<div class="life"><i style="width:${Math.min(100, s.peakW)}%;background:${tyc(s.tyre)}"></i><u></u></div>` : ''}</div>`).join('')}</div></div>
+    <div class="scroll"><table><thead><tr><th class="l">스틴트</th><th class="l">타이어</th><th>랩 수</th><th>페이스 (중앙값)</th><th>랩당 마모</th><th>페이스 저하</th><th>같은 타이어 최고 대비</th></tr></thead><tbody>
+    ${F.stints.map((s, i) => { const bestMed = Math.min(...M.cars.flatMap(c => c.stints.filter(t => t.tyre === s.tyre && t.med > 0).map(t => t.med)));
+      return `<tr><td class="l">${i + 1}</td><td class="l"><i class="dotc" style="background:${tyc(s.tyre)}"></i>${tyn(s.tyre)}</td><td>${s.n}</td><td>${s.med ? fmtT(Math.round(s.med)) : '–'}</td><td>${s.rate != null ? s.rate.toFixed(1) + '%' : '–'}</td><td class="${s.drop > 0 ? 'red' : s.drop < 0 ? 'green' : ''}">${s.drop != null ? sgn(s.drop / 1000) : '–'}</td><td>${s.med && isFinite(bestMed) ? (s.med === bestMed ? '<span class="purple">최고</span>' : sgn((s.med - bestMed) / 1000)) : '–'}</td></tr>`; }).join('')}
+    </tbody></table></div><div class="note">페이스 저하 = 스틴트 마지막 1/3 구간과 처음 1/3 구간의 랩타임 차이 (피트인 · 아웃 · 무효 · 세이프티카 랩 제외).</div></section>`;
+
+  // ---- 랩 타임
+  const lapRows = c => c.stints.map((s, i) => `<tr class="sth"><td colspan="11"><i class="dotc" style="background:${tyc(s.tyre)}"></i>스틴트 ${i + 1} — ${tyn(s.tyre)} <span class="dim" style="font-weight:400">L${s.from}–${s.to} (${s.n}랩)</span></td></tr>` +
+    s.laps.map((l, q) => { const prev = c.laps[c.laps.indexOf(l) - 1], burn = (l.fuel != null && prev && prev.fuel != null && prev.fuel > l.fuel) ? prev.fuel - l.fuel : (l.n === 1 && c.fuel0 != null && l.fuel != null ? c.fuel0 - l.fuel : null);
+      const sc = kk => { const v = l['s' + kk]; return `<td class="${!l.valid ? '' : v > 0 && v <= M.bs[kk - 1] ? 'purple' : v > 0 && v <= c.bs[kk - 1] ? 'green' : ''}">${fmtS(v)}</td>`; };
+      return `<tr class="${l.valid ? '' : 'inv'}"><td class="l">${l.n}${l.valid ? '' : '<span class="badge">INVALID</span>'}${l.pit ? '<span class="badge" style="background:var(--accent)" title="피트로 들어간 랩 — 평균에서 제외">PIT</span>' : ''}${l.out && !l.pit ? '<span class="badge" style="background:var(--accent)" title="피트에서 나온 랩(정지 시간 포함) — 평균에서 제외">OUT</span>' : ''}${l.sc ? '<span class="badge" style="background:var(--yellow)">SC</span>' : ''}</td>
+        <td class="t ${l.valid && l.ms === (M.fastest || {}).best ? 'purple' : l.valid && l.ms === c.best ? 'green' : ''}">${fmtT(l.ms)}</td>${sc(1)}${sc(2)}${sc(3)}<td class="${l.pk && l.pk === c.peak ? 'purple' : ''}">${l.pk || '–'}</td><td>${l.wd != null ? sgn(l.wd, 1) + '%' : '–'}</td><td title="${l.wr ? 'FL ' + l.wr[0].toFixed(1) + '% · FR ' + l.wr[1].toFixed(1) + '% · RL ' + l.wr[2].toFixed(1) + '% · RR ' + l.wr[3].toFixed(1) + '%' : ''}">${l.wmax != null ? l.wmax.toFixed(1) + '%' : '–'}</td><td>${burn != null ? burn.toFixed(2) : '–'}</td><td>${l.dep != null ? l.dep.toFixed(1) : '–'}</td><td>${l.harv != null ? l.harv.toFixed(1) : '–'}</td></tr>`; }).join('')).join('');
+  h += `<section class="card"><h2>랩 타임 <span><b class="us">●</b> ${esc(F.name)}${K ? ` · <b class="them">●</b> ${esc(K.name)}` : ''}</span><span class="tog"><label><input type="checkbox" id="chkClean" ${S.clean ? 'checked' : ''}> 클린 랩만</label></span></h2>
+    <canvas id="cLaps" style="height:300px"></canvas><div class="read" id="rLaps"></div>
+    <div class="note">그래프에 마우스를 올리면 나오는 「평균 대비」는 클린 랩 평균과의 차이입니다. <b>피트인 랩 · 아웃 랩 미포함</b> (무효 · 세이프티카 · 1랩도 제외). 표에서 <span class="badge" style="background:var(--accent)">PIT</span> <span class="badge" style="background:var(--accent)">OUT</span> 이 붙은 랩입니다.</div>
+    <div class="scroll"><table><thead><tr><th class="l">랩</th><th>기록</th><th>S1</th><th>S2</th><th>S3</th><th>최고속도 (km/h)</th><th>랩당 마모</th><th>누적 마모</th><th>연료 소모 (kg)</th><th>ERS 사용 (MJ)</th><th>ERS 회수 (MJ)</th></tr></thead><tbody>${lapRows(F)}</tbody></table></div>
+    <div class="note"><span class="purple">보라</span> = 세션 전체 최고 · <span class="green">초록</span> = 본인 최고 · 줄 그어진 기록 = 무효 랩 · 랩당 마모 = 그 랩에서 닳은 양 · 누적 마모 = 랩이 끝났을 때 가장 많이 닳은 바퀴 (칸에 마우스를 올리면 네 바퀴 값) · 그래프에 마우스를 올리면 랩별 상세</div></section>`;
+
+  // ---- 최종 순위
+  const lead = M.cars[0], b0 = fst ? fst.best : 0;
+  const best = f => { const v = M.cars.map(f).filter(x => x > 0); return v.length ? v : [0]; };
+  const mxPeak = Math.max(...best(c => c.peak)), mxTrap = Math.max(...best(c => c.trap)), mxDep = Math.max(...best(c => c.dep)), mxHarv = Math.max(...best(c => c.harv)), mnPace = Math.min(...best(c => c.pace));
+  const gapOf = c => { if (!race) return c.best && b0 ? (c.best === b0 ? '<span class="dim">최고</span>' : sgn((c.best - b0) / 1000)) : '–';
+    if (c.status && c.status !== 'FINISHED' && c.status !== '주행 중') return `<span class="red">${esc(c.status)}</span>`;
+    if (c === lead) return '<span class="dim">리더</span>'; if (lead.lapsDone - c.lapsDone > 0) return '+' + (lead.lapsDone - c.lapsDone) + ' LAP';
+    return (c.total > 0 && lead.total > 0) ? sgn(c.total - lead.total) + '초' : '–'; };
+  h += `<section class="card"><h2>최종 순위 <span>행을 누르면 그 드라이버를 분석합니다 · <span class="purple">보라</span> = 항목 최고</span></h2><div class="scroll"><table><thead><tr><th>P</th><th class="l">드라이버</th><th class="l">팀</th><th>${race ? '차이' : '1위와 차'}</th><th>베스트 랩</th>${race ? '<th>레이스 페이스</th>' : ''}<th>최고속도</th><th>트랩</th><th>ERS 사용</th><th>ERS 회수</th>${race ? '<th>출발</th><th>페널티</th><th class="l">타이어 전략</th>' : '<th>랩 수</th>'}</tr></thead><tbody class="click" id="cls">
+    ${M.cars.map(c => `<tr data-i="${c.idx}" class="${c.idx === F.idx ? 'foc' : K && c.idx === K.idx ? 'cmp' : ''}"><td><b>${c.pos || '–'}</b></td><td class="l"><b>${esc(c.name)}</b>${c.isPlayer ? ' <span class="dim">(나)</span>' : ''}</td><td class="l dim">${esc(c.team)}</td><td>${gapOf(c)}</td>
+      <td class="${c.best && c.best === b0 ? 'purple' : ''}">${fmtT(c.best)}</td>${race ? `<td class="${c.pace && c.pace === mnPace ? 'purple' : ''}">${c.pace ? fmtT(Math.round(c.pace)) : '–'}<span class="small">클린 ${c.clean.length}랩</span></td>` : ''}
+      <td class="${c.peak && c.peak === mxPeak ? 'purple' : ''}">${c.peak || '–'}</td><td class="${c.trap && c.trap === mxTrap ? 'purple' : ''}">${c.trap ? c.trap.toFixed(1) : '–'}</td>
+      <td class="${c.dep && c.dep === mxDep ? 'purple' : ''}">${c.dep != null ? c.dep.toFixed(1) : '–'}</td><td class="${c.harv && c.harv === mxHarv ? 'purple' : ''}">${c.harv != null ? c.harv.toFixed(1) : '–'}</td>
+      ${race ? `<td>${c.grid || '–'}</td><td>${c.penT ? '<span class="red">+' + c.penT + '초</span>' : '<span class="dim">–</span>'}</td><td class="l">${c.stints.map(s => `<b style="color:${tyc(s.tyre)}">${s.tyre || '?'}</b>`).join('<span class="dim">-</span>')}</td>` : `<td>${c.laps.length}</td>`}</tr>`).join('')}
+    </tbody></table></div><div class="note">레이스 페이스 = 피트인 · 아웃 · 무효 · 세이프티카 · 1랩을 뺀 클린 랩의 중앙값. ERS = 랩당 평균 (MJ). 속도 = km/h.</div></section>`;
+
+  // ---- 대미지 · 순위 변화
+  const dmgK = DMG.map((_, kk) => kk).filter(kk => F.laps.some(l => l.dm && l.dm[kk] > 0));
+  h += `<section class="card"><h2>대미지 <span>${esc(F.name)} · 랩이 끝난 시점의 값 (%)</span></h2>${dmgK.length ? `<canvas id="cDmg" style="height:230px"></canvas><div class="read" id="rDmg"></div><div class="note">${dmgK.map(kk => `<span style="margin-right:14px"><i class="dotc" style="background:${DMGC[kk]}"></i>${DMG[kk]}</span>`).join('')}</div>` : `<div class="note">${F.laps.some(l => l.dm) || M.src === 'png' ? '이 세션에서 대미지가 없었습니다.' : '이 기록에는 랩별 대미지가 없습니다. (v1.7 이후에 저장한 세션부터 기록됩니다)'}</div>`}</section>`;
+  const hasPos = M.cars.some(c => c.posHist.length > 1);
+  if (race) h += `<section class="card"><h2>순위 변화 <span><b class="us">●</b> ${esc(F.name)}${K ? ` · <b class="them">●</b> ${esc(K.name)}` : ''} · 회색 = 다른 차</span></h2>${hasPos ? '<canvas id="cPos" style="height:360px"></canvas><div class="read" id="rPos"></div>' : '<div class="note">이 기록에는 랩별 순위가 없습니다. (v1.7 이후에 저장한 세션부터 기록됩니다)</div>'}</section>`;
+  if (M.src === 'own' && !F.laps.some(l => l.pos)) h += '<div class="note">이 세션은 이전 버전으로 저장되어 랩별 순위 · 연료 · 최고속도 · 대미지가 없습니다. 새로 주행하는 세션부터 모든 항목이 채워집니다.</div>';
+  $('main').innerHTML = h;
+
+  $('selF').onchange = e => { S.focus = +e.target.value; if (S.cmp === S.focus) S.cmp = null; render(); };
+  $('selK').onchange = e => { S.cmp = e.target.value === '' ? null : +e.target.value; if (S.cmp === S.focus) S.cmp = null; render(); };
+  $('chkClean').onchange = e => { S.clean = e.target.checked; render(); };
+  $('cls').onclick = e => { const trEl = e.target.closest('tr[data-i]'); if (trEl) { S.focus = +trEl.dataset.i; if (S.cmp === S.focus) S.cmp = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+  drawCharts(M, F, K, dmgK);
+}
+
+// ------------------------------------------------------------------ 차트
+function chart(id, o) {
+  const cv = $(id); if (!cv) return;
+  const paint = hover => {
+    const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const W = r.width, H = r.height, P = { l: o.padL || 64, r: 18, t: 14, b: 34 };
+    g.font = '13px "Segoe UI","Malgun Gothic",sans-serif';
+    const xs = o.series.flatMap(s => s.pts.map(p => p[0])), ys = o.series.flatMap(s => s.pts.map(p => p[1]));
+    if (!xs.length) { g.fillStyle = C.dim; g.fillText('표시할 기록이 없습니다.', P.l, H / 2); return; }
+    const x0 = o.x0 != null ? o.x0 : Math.min(...xs), x1 = Math.max(o.x1 != null ? o.x1 : Math.max(...xs), x0 + 1);
+    let y0 = o.y0 != null ? o.y0 : Math.min(...ys), y1 = o.y1 != null ? o.y1 : Math.max(...ys); if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; } if (o.y0 == null) y0 -= (y1 - y0) * 0.06; if (o.y1 == null) y1 += (y1 - y0) * 0.06;
+    const X = v => P.l + (v - x0) / (x1 - x0) * (W - P.l - P.r), Y = v => o.inv ? P.t + (v - y0) / (y1 - y0) * (H - P.t - P.b) : H - P.b - (v - y0) / (y1 - y0) * (H - P.t - P.b);
+    g.textBaseline = 'middle'; g.textAlign = 'right';
+    const ticks = o.yTicks || [0, 1, 2, 3, 4].map(i => y0 + (y1 - y0) * i / 4);
+    for (const v of ticks) { const y = Y(v); g.strokeStyle = C.line; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(P.l, y); g.lineTo(W - P.r, y); g.stroke(); g.setLineDash([]); g.fillStyle = C.dim; g.fillText(o.yFmt ? o.yFmt(v) : String(Math.round(v)), P.l - 8, y); }
+    g.textAlign = 'center'; g.textBaseline = 'top'; const st = Math.max(1, Math.ceil((x1 - x0) / 16)); for (let v = Math.ceil(x0); v <= x1; v += st) g.fillText(String(v), X(v), H - P.b + 8);
+    g.fillText(o.xLabel || '랩', (P.l + W - P.r) / 2, H - 16);
+    for (const hl of o.hlines || []) { g.strokeStyle = hl.color; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(P.l, Y(hl.y)); g.lineTo(W - P.r, Y(hl.y)); g.stroke(); g.setLineDash([]); }
+    for (const s of o.series) { if (!s.pts.length) continue; g.strokeStyle = g.fillStyle = s.color; g.lineWidth = s.w || 2; g.globalAlpha = s.a || 1; g.beginPath();
+      s.pts.forEach((p, i) => { const x = X(p[0]), y = Y(p[1]); if (!i) g.moveTo(x, y); else if (o.step) { g.lineTo(x, Y(s.pts[i - 1][1])); g.lineTo(x, y); } else g.lineTo(x, y); }); g.stroke();
+      if (s.dots) for (const p of s.pts) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), p[2] ? 5 : 3.5, 0, 7); g.fill(); if (p[2]) { g.strokeStyle = C.red; g.lineWidth = 2; g.stroke(); g.strokeStyle = s.color; g.lineWidth = s.w || 2; } }
+      g.globalAlpha = 1; }
+    if (hover != null) { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(hover), P.t); g.lineTo(X(hover), H - P.b); g.stroke(); }
+    cv._X = { x0, x1, P, W };
+  };
+  paint(null);
+  cv.onmousemove = e => { const m = cv._X; if (!m) return; const r = cv.getBoundingClientRect(); const v = Math.round(m.x0 + (e.clientX - r.left - m.P.l) / (m.W - m.P.l - m.P.r) * (m.x1 - m.x0)); if (v < m.x0 || v > m.x1) return; paint(v);
+    if (o.read) $(o.read).innerHTML = `<b>${o.xLabel || '랩'} ${v}</b> · ` + (o.series.filter(s => s.name).map(s => { const p = s.pts.find(q => q[0] === v); return p ? `<span style="color:${s.color}">●</span> ${esc(s.name)} <b>${o.yFmt ? o.yFmt(p[1]) : p[1]}</b>` : null; }).filter(Boolean).join(' · ') || '기록 없음'); };
+  if (o.tip) { const mv = cv.onmousemove; cv.onmousemove = e => { mv(e); const m = cv._X; if (!m) return; const r = cv.getBoundingClientRect(), v = Math.round(m.x0 + (e.clientX - r.left - m.P.l) / (m.W - m.P.l - m.P.r) * (m.x1 - m.x0)), t = tipEl(), h = v < m.x0 || v > m.x1 ? '' : o.tip(v);
+      if (!h) { t.style.display = 'none'; return; } t.innerHTML = h; t.style.display = 'block'; const tw = t.offsetWidth, th = t.offsetHeight;
+      t.style.left = Math.max(8, e.clientX + 18 + tw > window.innerWidth ? e.clientX - tw - 18 : e.clientX + 18) + 'px'; t.style.top = Math.max(8, Math.min(window.innerHeight - th - 8, e.clientY - th / 2)) + 'px'; }; }
+  cv.onmouseleave = () => { paint(null); if (o.read) $(o.read).innerHTML = ''; if (o.tip) tipEl().style.display = 'none'; };
+}
+// 그래프 위에 뜨는 설명 상자
+function tipEl() { let t = document.getElementById('tip'); if (!t) { t = document.createElement('div'); t.id = 'tip'; t.style.cssText = 'position:fixed;z-index:50;display:none;pointer-events:none;background:#16181d;border:1px solid #3a3f4a;border-radius:8px;padding:10px 14px;font-size:14px;line-height:1.65;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;font-variant-numeric:tabular-nums'; document.body.appendChild(t); } return t; }
+function drawCharts(M, F, K, dmgK) {
+  // 랩 타임 그래프에 마우스를 올렸을 때: 몇 랩 · 랩타임 · 평균 대비 · 타이어 마모
+  const avgOf = c => c.clean.length ? c.clean.reduce((a, l) => a + l.ms, 0) / c.clean.length : 0;
+  const lapTip = v => { const rows = [F, K].filter(Boolean).map((c, k) => { const l = c.laps.find(q => q.n === v); if (!l) return ''; const av = avgOf(c), d = av ? (l.ms - av) / 1000 : null;
+      return `<div style="margin-top:7px;padding-top:6px;border-top:1px solid #2c3038"><span style="color:${k ? C.them : C.us}">●</span> <b>${esc(c.name)}</b>${l.tyre ? ` <b style="color:${tyc(l.tyre)}">${l.tyre}</b>` : ''}${l.valid ? '' : ' <span class="red">무효 랩</span>'}${l.pit ? ' <span class="yellow">피트인 랩</span>' : ''}${l.out && !l.pit ? ' <span class="yellow">아웃 랩</span>' : ''}${l.sc ? ' <span class="dim">SC</span>' : ''}</div>` +
+        `<div><span class="dim">랩타임</span> <b>${fmtT(l.ms)}</b></div>` +
+        `<div><span class="dim">평균 대비</span> ${d != null ? `<b class="${d > 0 ? 'red' : 'green'}">${sgn(d)}초</b> <span class="dim">(클린 랩 평균 ${fmtT(Math.round(av))})</span>` : '–'}</div>` +
+        `<div class="dim" style="font-size:12.5px">평균에 피트인 · 아웃 랩 미포함${l.pit || l.out ? ' — 이 랩도 평균에서 빠져 있습니다' : ''}</div>` +
+        `<div><span class="dim">타이어 마모</span> ${l.wmax != null ? `<b>${l.wmax.toFixed(1)}%</b>` + (l.wd != null ? ` <span class="dim">(이 랩 ${sgn(l.wd, 1)}%)</span>` : '') : '–'}</div>`; }).join('');
+    return rows ? `<b style="font-size:16px">${v}랩</b>` + rows : ''; };
+  const lapsOf = c => (S.clean ? c.clean : c.laps), cap = c => { const v = lapsOf(c).map(l => l.ms); return v.length ? Math.min(...v) : 0; };
+  const ser = [[F, C.us], [K, C.them]].filter(x => x[0]).map(([c, col]) => ({ name: c.name, color: col, dots: true, w: 2.2, pts: lapsOf(c).map(l => [l.n, l.ms, !l.valid]) }));
+  const mn = Math.min(...[F, K].filter(Boolean).map(cap).filter(v => v > 0));
+  chart('cLaps', { series: ser, yFmt: v => fmtT(Math.round(v)), read: 'rLaps', tip: lapTip, padL: 78, x0: 1, x1: M.maxLap, hlines: isFinite(mn) ? [{ y: mn, color: C.purple }] : [] });
+  chart('cWear', { series: [[F, C.us], [K, C.them]].filter(x => x[0]).map(([c, col]) => ({ name: c.name, color: col, dots: true, w: 2.2, pts: c.laps.filter(l => l.wmax != null).map(l => [l.n, l.wmax]) })), y0: 0, yFmt: v => v.toFixed(1) + '%', read: 'rWear', x0: 1, x1: M.maxLap, hlines: F.laps.some(l => l.wmax > 50) ? [{ y: 75, color: C.red }] : [] });
+  if (dmgK.length) chart('cDmg', { series: dmgK.map(kk => ({ name: DMG[kk], color: DMGC[kk], w: 2.2, dots: true, pts: F.laps.filter(l => l.dm).map(l => [l.n, l.dm[kk]]) })), y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yFmt: v => Math.round(v) + '%', read: 'rDmg', x0: 1, x1: M.maxLap });
+  const n = M.cars.length, ph = c => c.posHist.map(p => [p.lap, p.pos]);
+  chart('cPos', { step: true, inv: true, y0: 1, y1: Math.max(2, n), yTicks: [1, ...[5, 10, 15, 20].filter(v => v < n), n], yFmt: v => 'P' + Math.round(v), read: 'rPos', x0: 0, x1: M.maxLap,
+    series: M.cars.filter(c => c !== F && c !== K).map(c => ({ color: '#6b7280', w: 1, a: .55, pts: ph(c) })).concat(K ? [{ name: K.name, color: C.them, w: 3, pts: ph(K) }] : [], [{ name: F.name, color: C.us, w: 3.5, pts: ph(F) }]) });
+}
+window.addEventListener('resize', () => { if (S.M) { const M = S.M, F = M.cars.find(c => c.idx === S.focus), K = M.cars.find(c => c.idx === S.cmp) || null; if (F) drawCharts(M, F, K, DMG.map((_, kk) => kk).filter(kk => F.laps.some(l => l.dm && l.dm[kk] > 0))); } });
+
+(async () => {
+  await loadList();
+  const want = new URLSearchParams(location.search).get('s');
+  const first = (want && S.list.find(x => x.id === want)) || S.list.find(x => x.src === 'live') || S.list.find(x => x.kind === 'r') || S.list[0];
+  if (first) openSession(first); else $('main').innerHTML = '<div class="card empty"><b>저장된 세션이 없습니다</b><br>레이스나 퀄리파잉을 주행하면 자동으로 저장되고, 끝난 뒤 여기에서 요약을 볼 수 있습니다.<br>Pits n\' Giggles 로 저장해 둔 과거 기록(바탕화면 data 폴더)도 이 목록에 함께 나타납니다.</div>';
+  setInterval(() => { if (!S.cur || S.cur.src !== 'live') loadList(); }, 30000);
+})();
+fetch('version.txt').then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (v) { document.querySelector('.brand').insertAdjacentHTML('beforeend', ' <small style="font-weight:400;letter-spacing:0;opacity:.6">v' + esc(v) + '</small>'); document.title += ' v' + v; } }).catch(() => {});
+</script>
+</body>
+</html>
