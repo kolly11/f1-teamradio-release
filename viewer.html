@@ -231,7 +231,7 @@
             <input type="range" id="tpT" min="0" max="1000" value="0" style="flex:1;min-width:90px"><span id="tpInfo" class="sub" style="font-variant-numeric:tabular-nums"></span></div>
           <div class="row" style="margin-top:6px"><button id="mapFit">전체 보기</button><label class="sub"><input type="checkbox" id="mapFollow"> 차량 따라가기 (확대)</label></div>
 
-          <p class="sub" style="margin:6px 0 0">마우스 휠: 확대/축소 · 드래그: 이동. 맵이나 차트에 마우스를 올리면 <b style="color:var(--a)">A</b> 차량과, 같은 시각의 <b style="color:var(--b)">B</b> 차량 위치가 함께 표시됩니다. 확대하면 두 랩의 실제 주행 라인이 보입니다.</p></div>
+          <p class="sub" style="margin:6px 0 0">마우스 휠: 확대/축소 · 드래그: 이동. <b>움직이는 A · B 차량에 마우스를 올리면 그 순간의 시간 차가 표시됩니다(재생 중에도 계속 갱신).</b> 맵이나 차트에 마우스를 올리면 <b style="color:var(--a)">A</b> 차량과, 같은 시각의 <b style="color:var(--b)">B</b> 차량 위치가 함께 표시됩니다. 확대하면 두 랩의 실제 주행 라인이 보입니다.</p></div>
         <div class="card"><h2>지금 이 순간 <span class="sub">— 재생 시점의 ERS · 스로틀 · 브레이크 (A / B 같은 시각)</span></h2><div id="hud"></div></div>
       </div>
       <div class="card">
@@ -681,7 +681,14 @@ function drawMap(){
     const near=Math.hypot(pA[0]-pB[0],pA[1]-pB[1])<20, i2=Math.min(n-1,i+6), i1=Math.max(0,i-6), q0=XY(A.x[i1],A.z[i1]), q1=XY(A.x[i2],A.z[i2]), dx=q1[0]-q0[0], dy=q1[1]-q0[1], l=Math.hypot(dx,dy)||1;
     for(const [p,col,lab,side] of [[pA,C.a,'A',1],[pB,C.b,'B',-1]]){ let x=p[0], y=p[1];
       if(near){ x+=-dy/l*15*side; y+=dx/l*15*side; g.strokeStyle=col; g.lineWidth=2; g.beginPath(); g.moveTo(p[0],p[1]); g.lineTo(x,y); g.stroke(); g.fillStyle=col; g.beginPath(); g.arc(p[0],p[1],3,0,7); g.fill(); }
-      g.fillStyle=col; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.arc(x,y,8,0,7); g.fill(); g.stroke(); g.fillStyle='#fff'; g.font='bold 10px "Segoe UI",sans-serif'; g.fillText(lab,x,y+0.5); } }
+      g.fillStyle=col; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.arc(x,y,8,0,7); g.fill(); g.stroke(); g.fillStyle='#fff'; g.font='bold 10px "Segoe UI",sans-serif'; g.fillText(lab,x,y+0.5); }
+    // 움직이는 차량(A · B) 위에 마우스를 올리면 그 순간의 시간 차를 말풍선으로 보여 준다 (재생 중에도 계속 갱신)
+    const mm=S.mapMouse; if(mm && Math.min(Math.hypot(mm.x-pA[0],mm.y-pA[1]),Math.hypot(mm.x-pB[0],mm.y-pB[1]))<34){
+      const v=cmp.delta[i], F='"Segoe UI","Malgun Gothic",sans-serif', t1=(v>0?'A':'B')+'가 '+Math.abs(v).toFixed(3)+'초 앞', dm=i-j, t2=(dm?(dm>0?'A':'B')+'가 '+Math.abs(dm)+' m 앞':'같은 위치')+' · '+fmtClock(curIdx().t);
+      g.font='bold 14px '+F; const w1=g.measureText(t1).width; g.font='11px '+F; const w2=g.measureText(t2).width, bw=Math.max(w1,w2)+18, bh=44;
+      const mx=(pA[0]+pB[0])/2, my=Math.min(pA[1],pB[1]); let tx=Math.max(4,Math.min(W-bw-4,mx-bw/2)), ty2=my-bh-22; if(ty2<4) ty2=Math.max(pA[1],pB[1])+22;
+      g.fillStyle='rgba(12,13,16,.94)'; g.strokeStyle=v>0?C.a:C.b; g.lineWidth=1.5; g.beginPath(); if(g.roundRect) g.roundRect(tx,ty2,bw,bh,6); else g.rect(tx,ty2,bw,bh); g.fill(); g.stroke();
+      g.textAlign='left'; g.fillStyle=v>0?C.a:C.b; g.font='bold 14px '+F; g.fillText(t1,tx+9,ty2+15); g.fillStyle=C.text2; g.font='11px '+F; g.fillText(t2,tx+9,ty2+32); g.textAlign='center'; } }
 }
 function drawReadout(){
   const cmp=S.cmp; if(S.cursor==null){ $('readout').innerHTML='<span>차트나 트랙 맵 위에 마우스를 올리면 해당 지점의 값이 표시됩니다.</span>'; return; }
@@ -934,8 +941,9 @@ S.mapZ={k:1,ox:0,oy:0}; S.mapFollow=false;
 attachZoom($('map'), S.mapZ, ()=>schedule(), ()=>{ S.mapFollow=false; $('mapFollow').checked=false; });
 $('mapFollow').addEventListener('change', e=>{ S.mapFollow=e.target.checked; if(S.mapFollow&&S.mapZ.k<6) S.mapZ.k=10; schedule(); });
 $('mapFit').addEventListener('click', ()=>{ S.mapZ.k=1; S.mapZ.ox=S.mapZ.oy=0; S.mapFollow=false; $('mapFollow').checked=false; schedule(); });
-$('map').addEventListener('mousemove', e=>{ if(!S.cmp||!S.mapPts||e.buttons||S.mapFollow||S.play.playing) return; const r=$('map').getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top; let bi=0,bd=Infinity; for(let i=0;i<S.cmp.n;i+=3){ const dx=S.mapPts.PX(i)-mx, dy=S.mapPts.PZ(i)-my, d=dx*dx+dy*dy; if(d<bd){bd=d;bi=i;} } S.cursor = bd<900 ? bi : null; schedule(); });
-$('map').addEventListener('mouseleave', ()=>{ if(S.mapFollow||S.play.playing||(S.tNow!=null&&S.cursor===S.tCur)) return; S.cursor=null; schedule(); });
+$('map').addEventListener('mousemove', e=>{ const r=$('map').getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top; S.mapMouse={x:mx,y:my};
+  if(!S.cmp||!S.mapPts||e.buttons||S.mapFollow||S.play.playing){ if(S.cmp&&!S.play.playing) schedule(); return; } let bi=0,bd=Infinity; for(let i=0;i<S.cmp.n;i+=3){ const dx=S.mapPts.PX(i)-mx, dy=S.mapPts.PZ(i)-my, d=dx*dx+dy*dy; if(d<bd){bd=d;bi=i;} } S.cursor = bd<900 ? bi : null; schedule(); });
+$('map').addEventListener('mouseleave', ()=>{ S.mapMouse=null; if(S.cmp) schedule(); if(S.mapFollow||S.play.playing||(S.tNow!=null&&S.cursor===S.tCur)) return; S.cursor=null; schedule(); });
 $('imp').addEventListener('change', async e=>{
   for(const f of e.target.files){ try{ const lap=JSON.parse(await f.text()); if(!lap.meta||!lap.d) throw 0; lap.meta.file='import:'+f.name; lap.meta.session='가져온 랩'; lap.meta.isPlayer=false; lap.meta.date=lap.meta.date||''; S.imported=S.imported.filter(l=>l.meta.file!==lap.meta.file); S.imported.push(lap); }catch(err){ alert(f.name+': 랩 파일 형식이 아닙니다.'); } }
   e.target.value=''; renderSessions();
@@ -1288,28 +1296,31 @@ function renderLive(j){
   // ---------------- neighbours of the selected driver
   const onTrack=cars.filter(c=>c.driverStatus!==0&&c.dist>=0), L=j.trackLength||0;
   let ahead=null, behind=null, nbHtml='';
-  const nbRow=(lab,c,gapTxt,extra)=> c ? `<tr><td style="text-align:left"><span class="mb" style="color:var(--text);border-color:#666">${lab}</span></td><td style="text-align:left">P${c.pos} ${drv(c)}</td><td><b>${gapTxt}</b></td><td>${ty(c.tyre)} <span class="sub">${c.tyreAge}L</span></td><td>${extra}</td></tr>` : `<tr><td style="text-align:left"><span class="mb">${lab}</span></td><td colspan="4" class="sub" style="text-align:left">없음</td></tr>`;
+  // 좁은 카드에서도 줄이 흐트러지지 않게: 차량 칸은 [표시 · 순위] / [이름] 두 줄로 고정하고 나머지 칸은 줄바꿈하지 않는다
+  const NW='white-space:nowrap', nbCar=(badge,c)=>`<td style="text-align:left;${NW}"><div>${badge} <span class="sub">P${c.pos}</span></div><div style="margin-top:3px">${drv(c)}</div></td>`;
+  const nbTy=c=>{ const a=isRace?avgWear(c):null; return `<td style="${NW}">${ty(c.tyre)} <span class="sub">${c.tyreAge}L</span>${a==null?'':'<div class="sub" style="margin-top:3px">마모 '+a.toFixed(0)+'%</div>'}</td>`; }, selBadge='<span class="mb" style="background:#fff;border-color:#fff;color:#000">선택</span>';
+  const nbRow=(lab,c,gapTxt,extra)=> c ? `<tr>${nbCar(`<span class="mb" style="color:var(--text);border-color:#666">${lab}</span>`,c)}<td style="${NW}"><b>${gapTxt}</b></td>${nbTy(c)}<td style="${NW}">${extra}</td></tr>` : `<tr><td style="text-align:left"><span class="mb">${lab}</span></td><td colspan="3" class="sub" style="text-align:left">없음</td></tr>`;
   if(isRace){
     ahead=cars.find(c=>c.pos===d.pos-1)||null; behind=cars.find(c=>c.pos===d.pos+1)||null;
-    const pace=c=>{ const a=lastLap(c), b=lastLap(d); if(!a||!b||!a.valid||!b.valid||a.pit||b.pit) return '<span class="sub">지난 랩 –</span>'; const df=(b.ms-a.ms)/1000; return `지난 랩 ${fmtT(a.ms)} <span class="${df>0?'lossT':'gainT'}" title="선택 드라이버의 지난 랩이 이 차량보다 ${Math.abs(df).toFixed(3)}초 ${df>0?'느림':'빠름'}">(${sgn(df)})</span>`; };
-    const w=c=>{ const a=avgWear(c); return a==null?'':' · 마모 '+a.toFixed(0)+'%'; };
-    nbHtml=`<table><thead><tr><th style="text-align:left"></th><th style="text-align:left">차량</th><th>간격</th><th>타이어</th><th>페이스</th></tr></thead><tbody>
-      ${nbRow('앞',ahead,ahead?'+'+g3(d.gapFront)+'초':'',ahead?pace(ahead)+w(ahead):'')}
-      <tr class="pl"><td style="text-align:left"><span class="mb" style="background:#fff;border-color:#fff;color:#000">선택</span></td><td style="text-align:left">P${d.pos} ${drv(d)}</td><td class="sub">리더 +${g3(d.gapLeader)}</td><td>${ty(d.tyre)} <span class="sub">${d.tyreAge}L</span></td><td>${lastLap(d)?'지난 랩 '+fmtT(lastLap(d).ms):'–'}${w(d)}</td></tr>
-      ${nbRow('뒤',behind,behind?'+'+g3(behind.gapFront)+'초':'',behind?pace(behind)+w(behind):'')}</tbody></table>
-      <p class="sub" style="margin:6px 0 0">순위 기준 앞·뒤 차량. 페이스의 (±) = 선택 드라이버 지난 랩 − 그 차량 지난 랩 (초록 = 선택 드라이버가 더 빠름).</p>`;
+    const pace=c=>{ const a=lastLap(c), b=lastLap(d); if(!a||!b||!a.valid||!b.valid||a.pit||b.pit) return '<span class="sub">–</span>'; const df=(b.ms-a.ms)/1000; return `${fmtT(a.ms)}<br><span style="display:inline-block;margin-top:3px" class="${df>0?'lossT':'gainT'}" title="선택 드라이버의 지난 랩이 이 차량보다 ${Math.abs(df).toFixed(3)}초 ${df>0?'느림':'빠름'}">(${sgn(df)})</span>`; };
+    const w=c=>{ const a=avgWear(c); return a==null?'':'<div class="sub" style="margin-top:3px">마모 '+a.toFixed(0)+'%</div>'; };
+    nbHtml=`<table><thead><tr><th style="text-align:left">차량</th><th>간격</th><th>타이어 · 마모</th><th>지난 랩</th></tr></thead><tbody>
+      ${nbRow('앞',ahead,ahead?'+'+g3(d.gapFront)+'초':'',ahead?pace(ahead):'')}
+      <tr class="pl">${nbCar(selBadge,d)}<td class="sub" style="${NW}">리더<br>+${g3(d.gapLeader)}</td>${nbTy(d)}<td style="${NW}">${lastLap(d)?fmtT(lastLap(d).ms):'–'}</td></tr>
+      ${nbRow('뒤',behind,behind?'+'+g3(behind.gapFront)+'초':'',behind?pace(behind):'')}</tbody></table>
+      <p class="sub" style="margin:6px 0 0">순위 기준 앞·뒤 차량. 지난 랩의 (±) = 선택 드라이버 지난 랩 − 그 차량 지난 랩 (초록 = 선택 드라이버가 더 빠름).</p>`;
   } else {
     // qualifying / practice: who is physically ahead / behind on the track (traffic), and the neighbours on the timing sheet
     if(L>0 && d.driverStatus!==0 && d.dist>=0){ let ba=1e9, bb=1e9; for(const c of onTrack){ if(c===d) continue; const fw=((c.dist-d.dist)%L+L)%L, bw=L-fw; if(fw<ba){ ba=fw; ahead=c; } if(bw<bb){ bb=bw; behind=c; } }
       var dA=ba, dB=bb; }
     const stt=c=>c.pitStatus?'피트':c.driverStatus===3?'아웃랩':c.driverStatus===2?'인랩':c.driverStatus===4?'트랙':'플라잉 랩';
     const tA=cars.find(c=>c.pos===d.pos-1)||null, tB=cars.find(c=>c.pos===d.pos+1)||null, gp=c=>c&&c.best&&d.best?sgn((c.best-d.best)/1000)+'초':'–';
-    nbHtml=`<table><thead><tr><th style="text-align:left"></th><th style="text-align:left">차량</th><th>거리</th><th>타이어</th><th>상태</th></tr></thead><tbody>
+    nbHtml=`<table><thead><tr><th style="text-align:left">차량</th><th>거리</th><th>타이어</th><th>상태</th></tr></thead><tbody>
       ${nbRow('트랙 앞',ahead,ahead?Math.round(dA)+' m':'',ahead?stt(ahead):'')}
       ${nbRow('트랙 뒤',behind,behind?Math.round(dB)+' m':'',behind?stt(behind):'')}</tbody></table>
-      <table style="margin-top:8px"><thead><tr><th style="text-align:left"></th><th style="text-align:left">차량</th><th>기록 차이</th><th>타이어</th><th>최고 랩</th></tr></thead><tbody>
+      <table style="margin-top:8px"><thead><tr><th style="text-align:left">차량</th><th>기록 차이</th><th>타이어</th><th>최고 랩</th></tr></thead><tbody>
       ${nbRow('순위 위',tA,gp(tA),tA?fmtT(tA.best):'')}
-      <tr class="pl"><td style="text-align:left"><span class="mb" style="background:#fff;border-color:#fff;color:#000">선택</span></td><td style="text-align:left">P${d.pos} ${drv(d)}</td><td class="sub">1위와 ${d.best?sgn((d.best-leadBest)/1000):'–'}</td><td>${ty(d.tyre)} <span class="sub">${d.tyreAge}L</span></td><td>${fmtT(d.best)}</td></tr>
+      <tr class="pl">${nbCar(selBadge,d)}<td class="sub" style="${NW}">1위와<br>${d.best?sgn((d.best-leadBest)/1000):'–'}</td>${nbTy(d)}<td style="${NW}">${fmtT(d.best)}</td></tr>
       ${nbRow('순위 아래',tB,gp(tB),tB?fmtT(tB.best):'')}</tbody></table>
       <p class="sub" style="margin:6px 0 0">위 표 = 지금 트랙에서 실제로 앞·뒤에 있는 차량(트래픽), 아래 표 = 기록 순위에서 바로 위·아래.</p>`;
   }
@@ -1414,9 +1425,13 @@ function drawWeather(j){
   cols.forEach((f,i)=>{ const x=X(i); g.fillStyle=C.text; g.font='bold 12px '+F; g.fillText(want[i]?'+'+want[i]+'분':'지금', x, 10);
     if(!f){ g.fillStyle=C.text2; g.font='11px '+F; g.fillText('–', x, 34); return; }
     g.font='20px '+F; g.fillStyle='#fff'; g.fillText(WX[f.weather]||'?', x, 32); g.font='10px '+F; g.fillStyle=C.text2; g.fillText(WXK[f.weather]||f.weather, x, 50);
-    const bh=Math.max(2,(y1-y0)*f.rain/100), bw=Math.min(34,cw*0.5); g.fillStyle=f.rain>=50?'#338ced':f.rain>=20?'#5d9fe0':'#3d5d7d'; g.beginPath(); if(g.roundRect) g.roundRect(x-bw/2,y1-bh,bw,bh,[4,4,0,0]); else g.rect(x-bw/2,y1-bh,bw,bh); g.fill();
-    g.fillStyle=C.text; g.font='bold 11px '+F; g.fillText(f.rain+'%', x, Math.max(y0+8,y1-bh-9));
     g.font='11px '+F; g.fillStyle=C.text; g.fillText(f.track+'°', x, Hh-28); g.fillStyle=C.text2; g.fillText(f.air+'°', x, Hh-11); });
+  // 강수 확률: 꺾은선 (아래를 옅게 채움) + 점 + 숫자
+  const RY=v=>y1-(y1-y0-12)*v/100, pts=cols.map((f,i)=>f?[X(i),RY(f.rain),f.rain]:null).filter(Boolean);
+  if(pts.length){ g.beginPath(); g.moveTo(pts[0][0],y1); for(const p of pts) g.lineTo(p[0],p[1]); g.lineTo(pts[pts.length-1][0],y1); g.closePath(); g.fillStyle='rgba(51,140,237,.18)'; g.fill();
+    g.strokeStyle='#338ced'; g.lineWidth=2.5; g.lineJoin='round'; g.beginPath(); pts.forEach((p,k)=>k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke();
+    for(const p of pts){ const col=p[2]>=50?'#eb6263':p[2]>=20?'#e0b93b':'#338ced'; g.fillStyle=col; g.strokeStyle='#111'; g.lineWidth=1.5; g.beginPath(); g.arc(p[0],p[1],4.5,0,7); g.fill(); g.stroke();
+      g.fillStyle=p[2]>=20?col:C.text; g.font='bold 11px '+F; g.fillText(p[2]+'%', p[0], p[1]-11); } }
 }
 // selected driver's wear this stint + projection to the flag, against what an average car wears at the same tyre age
 function drawWearChart(j,d,dR,fRate,cRate){
