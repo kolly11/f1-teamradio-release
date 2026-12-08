@@ -987,7 +987,7 @@ function fitStandings() {
   const fixedH = document.body.classList.contains('fit') && matchMedia('(min-width:1500px) and (min-height:700px)').matches;
   for (const t of document.querySelectorAll('.left .scroll > table')) { const sc = t.parentElement; if (!sc.clientWidth) continue;
     const ov0 = sc.style.overflow; sc.style.overflow = 'hidden';   // 스크롤바가 떠 있으면 폭 · 높이가 15px 작게 재어진다 → 재는 동안은 숨긴다
-    const w = sc.clientWidth, hgt = sc.clientHeight, nRow = t.tBodies[0] ? t.tBodies[0].rows.length : 0, key = w + '|' + (fixedH ? hgt : 0) + '|' + nRow + '|' + (t.tHead ? t.tHead.textContent : '');
+    const w = sc.clientWidth, hgt = sc.clientHeight, nRow = t.tBodies[0] ? t.tBodies[0].rows.length : 0, card = t.closest('.card'), side = document.querySelector('main > aside'), key = w + '|' + (fixedH ? hgt : 'a' + (side ? side.offsetHeight : 0) + '/' + innerWidth) + '|' + nRow + '|' + (t.tHead ? t.tHead.textContent : '');
     const st = FIT.get(t);
     if (st && st.key === key && !(sc.scrollWidth > w + 1 || (fixedH && sc.scrollHeight > hgt + 1))) { sc.style.overflow = ov0; continue; }   // 같은 배치이고 넘치지 않으면 그대로 (숫자가 바뀔 때마다 크기가 흔들리지 않게)
     FIT.set(t, { key });
@@ -998,9 +998,16 @@ function fitStandings() {
     if (fixedH && th * z > hgt) z = Math.min(z, hgt / th);
     z = Math.max(0.55, Math.floor(z * 100 - 0.3) / 100);
     if (z < 1) { t.style.zoom = z; t.style.width = Math.floor(w / z) + 'px'; }
-    if (fixedH && nRow) { const room = hgt / z - headH - 2, natRow = (th - headH) / nRow, rh = Math.min(natRow + 22, room / nRow);   // 남는 높이를 행에 고르게 나눈다 (행당 최대 +22px)
+    if (fixedH && nRow) { const room = hgt / z - headH - 2, natRow = (th - headH) / nRow, rh = Math.min(natRow * 2, room / nRow);   // 남는 높이를 행에 고르게 나눈다 (행 높이는 원래의 2배까지)
       if (rh > natRow + 0.5) { let v = Math.floor(rh * 10) / 10; t.style.setProperty('--rh', v + 'px');
         for (let k = 0; k < 6 && sc.scrollHeight > hgt + 1; k++) { v -= 0.5; t.style.setProperty('--rh', v > natRow ? v + 'px' : 'auto'); } } }
+    // 크게 보기(페이지가 스크롤되는 배치): 카드가 오른쪽 칸 높이까지 늘어나 있으면, 남는 높이를 행에 나눠 아래가 비지 않게 한다
+    if (!fixedH && nRow && card && card.parentElement && card.parentElement.classList.contains('left') && matchMedia('(min-width:1101px)').matches) {
+      let used = 0; for (const ch of card.children) used += ch.offsetHeight; const spare = card.clientHeight - used - 4, natRow = (th - headH) / nRow;
+      if (spare > nRow) { const cap = natRow * 2.4; let v = Math.min(cap, natRow + spare / z / nRow); t.style.setProperty('--rh', (Math.floor(v * 10) / 10) + 'px');
+        // 실제로 남은 틈을 다시 재서 맞춘다 (행 테두리 · 반올림 때문에 계산과 몇 px 씩 어긋난다)
+        for (let k = 0; k < 3 && v < cap; k++) { let last = null; for (const ch of card.children) if (ch.offsetHeight && getComputedStyle(ch).position !== 'absolute') last = ch; if (!last) break;
+          const left = card.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom - 4; if (left < 3) break; v = Math.min(cap, v + left / z / nRow); t.style.setProperty('--rh', (Math.floor(v * 10) / 10) + 'px'); } } }
     for (let k = 0; k < 6 && z > 0.55 && (sc.scrollWidth > w + 1 || (fixedH && sc.scrollHeight > hgt + 1)); k++) { z = Math.round((z - 0.01) * 100) / 100; t.style.zoom = z; t.style.width = Math.floor(w / z) + 'px'; }
     sc.style.overflow = ov0;
   }
