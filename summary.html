@@ -281,7 +281,7 @@ function render() {
       <div class="kv"><span>최대 마모</span><span>${s.peakW != null ? s.peakW.toFixed(1) + '%' : '–'}</span></div><div class="kv"><span>랩당 마모</span><span>${s.rate != null ? s.rate.toFixed(1) + '%' : '–'}</span></div>
       <div class="kv"><span>예상 수명 (75%까지)</span><span>${s.life ? '약 ' + s.life + '랩' : '–'}</span></div>
       ${s.peakW != null ? `<div class="life"><i style="width:${Math.min(100, s.peakW)}%;background:${tyc(s.tyre)}"></i><u></u></div>` : ''}</div>`).join('')}</div></div>
-    <div class="scroll"><table><thead><tr><th class="l">스틴트</th><th class="l">타이어</th><th>랩 수</th><th>페이스 (중앙값)</th><th>랩당 마모</th><th>페이스 저하</th><th>같은 타이어 최고 대비</th></tr></thead><tbody>
+    <div class="scroll"><table><thead><tr><th class="l">스틴트</th><th class="l">타이어</th><th title="그 마모 구간에서 달린 모든 랩 (무효 · 아웃 랩 포함)">랩 수</th><th>페이스 (중앙값)</th><th>랩당 마모</th><th>페이스 저하</th><th>같은 타이어 최고 대비</th></tr></thead><tbody>
     ${F.stints.map((s, i) => { const bestMed = Math.min(...M.cars.flatMap(c => c.stints.filter(t => t.tyre === s.tyre && t.med > 0).map(t => t.med)));
       return `<tr><td class="l">${i + 1}</td><td class="l"><i class="dotc" style="background:${tyc(s.tyre)}"></i>${tyn(s.tyre)}</td><td>${s.n}</td><td>${s.med ? fmtT(Math.round(s.med)) : '–'}</td><td>${s.rate != null ? s.rate.toFixed(1) + '%' : '–'}</td><td class="${s.drop > 0 ? 'red' : s.drop < 0 ? 'green' : ''}">${s.drop != null ? sgn(s.drop / 1000) : '–'}</td><td>${s.med && isFinite(bestMed) ? (s.med === bestMed ? '<span class="purple">최고</span>' : sgn((s.med - bestMed) / 1000)) : '–'}</td></tr>`; }).join('')}
     </tbody></table></div><div class="note">페이스 저하 = 스틴트 마지막 1/3 구간과 처음 1/3 구간의 랩타임 차이 (피트인 · 아웃 · 무효 · 세이프티카 랩 제외).</div></section>`;
@@ -309,7 +309,7 @@ function render() {
     if (c.status && c.status !== 'FINISHED' && c.status !== '주행 중') return `<span class="red">${esc(c.status)}</span>`;
     if (c === lead) return '<span class="dim">리더</span>'; if (lead.lapsDone - c.lapsDone > 0) return '+' + (lead.lapsDone - c.lapsDone) + ' LAP';
     return (c.total > 0 && lead.total > 0) ? sgn(c.total - lead.total) + '초' : '–'; };
-  h += `<section class="card"><h2>최종 순위 <span>행을 누르면 그 드라이버를 분석합니다 · <span class="purple">보라</span> = 항목 최고</span></h2><div class="scroll"><table><thead><tr><th>P</th><th class="l">드라이버</th><th class="l">팀</th><th>${race ? '차이' : '1위와 차'}</th><th>베스트 랩</th>${race ? '<th>레이스 페이스</th>' : ''}<th>최고속도</th><th>트랩</th><th>ERS 사용</th><th>ERS 회수</th>${race ? '<th>출발</th><th>페널티</th><th class="l">타이어 전략</th>' : '<th>랩 수</th>'}</tr></thead><tbody class="click" id="cls">
+  h += `<section class="card"><h2>최종 순위 <span>행을 누르면 그 드라이버를 분석합니다 · <span class="purple">보라</span> = 항목 최고</span></h2><div class="scroll"><table><thead><tr><th>P</th><th class="l">드라이버</th><th class="l">팀</th><th>${race ? '차이' : '1위와 차'}</th><th>베스트 랩</th>${race ? '<th>레이스 페이스</th>' : ''}<th>최고속도</th><th>트랩</th><th>ERS 사용</th><th>ERS 회수</th>${race ? '<th>출발</th><th>페널티</th><th class="l">타이어 전략</th>' : '<th title="그 마모 구간에서 달린 모든 랩 (무효 · 아웃 랩 포함)">랩 수</th>'}</tr></thead><tbody class="click" id="cls">
     ${M.cars.map(c => `<tr data-i="${c.idx}" class="${c.idx === F.idx ? 'foc' : K && c.idx === K.idx ? 'cmp' : ''}"><td><b>${c.pos || '–'}</b></td><td class="l"><b>${esc(c.name)}</b>${c.isPlayer ? ' <span class="dim">(나)</span>' : ''}</td><td class="l dim">${esc(c.team)}</td><td>${gapOf(c)}</td>
       <td class="${c.best && c.best === b0 ? 'purple' : ''}">${fmtT(c.best)}</td>${race ? `<td class="${c.pace && c.pace === mnPace ? 'purple' : ''}">${c.pace ? fmtT(Math.round(c.pace)) : '–'}<span class="small">클린 ${c.clean.length}랩</span></td>` : ''}
       <td class="${c.peak && c.peak === mxPeak ? 'purple' : ''}">${c.peak || '–'}</td><td class="${c.trap && c.trap === mxTrap ? 'purple' : ''}">${c.trap ? c.trap.toFixed(1) : '–'}</td>
@@ -343,32 +343,38 @@ function wearConsHtml(F) {
   const SN = ['섹터 1', '섹터 2', '섹터 3'];
   let h = '', any = false; const heads = [];
   F.stints.forEach((s, i) => {
-    const cl = s.laps.filter(l => l.valid && !l.pit && !l.out && !l.sc && l.n > 1 && l.wmax != null && l.ms > 0); if (cl.length < 3) return;
+    // 구간의 랩 수 = 그 마모 구간에서 달린 모든 랩(무효 · 아웃 랩 포함 — 마모는 어떤 랩에서든 쌓인다).
+    // 페이스 계산에는 무효 랩도 넣되, 피트인 · 아웃 · SC · 1랩과 사고 랩(스틴트 최고 랩보다 7% 넘게 느림)은 평균을 망가뜨리므로 뺀다.
+    const allW = s.laps.filter(l => l.wmax != null && l.ms > 0);
+    const run = allW.filter(l => !l.pit && !l.out && !l.sc && l.n > 1), med = run.length ? Math.min(...run.map(l => l.ms)) : 0;   // 기준 = 스틴트 최고 랩 (107% 규정과 같은 잣대)
+    const why = l => l.pit ? '피트인' : l.out ? '아웃 랩' : l.sc ? 'SC' : l.n <= 1 ? '1랩' : l.ms > med * 1.07 ? '최고 랩보다 7% 넘게 느림(사고 · 큰 실수)' : '';
+    const cl = run.filter(l => l.ms <= med * 1.07); if (!cl.length) return;
     const refMs = Math.min(...cl.map(l => l.ms)), refS = [1, 2, 3].map(k => { const v = cl.map(l => l['s' + k]).filter(x => x > 0); return v.length ? Math.min(...v) : 0; });
-    const rows = cl.map(l => ({ w: l.wmax, n: l.n, d: (l.ms - refMs) / 1000, s: [1, 2, 3].map(k => l['s' + k] > 0 && refS[k - 1] ? (l['s' + k] - refS[k - 1]) / 1000 : null) }));
-    const bks = BK.map(b => { const r = rows.filter(q => q.w >= b[0] && q.w < b[1]); return r.length ? { b, n: r.length, laps: r.map(q => q.n), d: mean(r.map(q => q.d)), sd: sdv(r.map(q => q.d)), s: [0, 1, 2].map(k => { const v = r.map(q => q.s[k]).filter(x => x != null); return v.length ? mean(v) : null; }) } : null; }).filter(Boolean);
+    const rows = cl.map(l => ({ w: l.wmax, n: l.n, inv: !l.valid, d: (l.ms - refMs) / 1000, s: [1, 2, 3].map(k => l['s' + k] > 0 && refS[k - 1] ? (l['s' + k] - refS[k - 1]) / 1000 : null) }));
+    const bks = BK.map(b => { const r = rows.filter(q => q.w >= b[0] && q.w < b[1]), aw = allW.filter(l => l.wmax >= b[0] && l.wmax < b[1]); return aw.length ? { b, n: r.length, tot: aw.length, laps: aw.map(l => l.n + (l.valid ? '' : '(무효)') + (cl.includes(l) ? '' : ' — ' + why(l) + ', 페이스 계산 제외')), inv: r.filter(q => q.inv).length, d: r.length ? mean(r.map(q => q.d)) : null, sd: sdv(r.map(q => q.d)), s: [0, 1, 2].map(k => { const v = r.map(q => q.s[k]).filter(x => x != null); return v.length ? mean(v) : null; }) } : null; }).filter(Boolean);
     if (!bks.length) return; any = true;
     const sl = slope(rows.map(q => q.w), rows.map(q => q.d)), slS = [0, 1, 2].map(k => { const r = rows.filter(q => q.s[k] != null); return slope(r.map(q => q.w), r.map(q => q.s[k])); });
     // 한 줄 결론: 처음 구간 → 마지막 구간
     let msg = '';
-    if (bks.length >= 2) { const a = bks[0], z = bks[bks.length - 1], dd = z.d - a.d, ds = [0, 1, 2].map(k => a.s[k] != null && z.s[k] != null ? z.s[k] - a.s[k] : null), wk = ds.indexOf(Math.max(...ds.map(v => v == null ? -9 : v)));
-      const first = bks.find(q => q.d - a.d >= 0.3);
+    const bp = bks.filter(q => q.n);
+    if (bp.length >= 2) { const a = bp[0], z = bp[bp.length - 1], dd = z.d - a.d, ds = [0, 1, 2].map(k => a.s[k] != null && z.s[k] != null ? z.s[k] - a.s[k] : null), wk = ds.indexOf(Math.max(...ds.map(v => v == null ? -9 : v)));
+      const first = bp.find(q => q.d - a.d >= 0.3);
       msg = `마모 <b>${lab(a.b)}</b> → <b>${lab(z.b)}</b> 구간에서 랩타임 <b class="${dd > 0.05 ? 'red' : dd < -0.05 ? 'green' : ''}">${pm(dd)}초</b>` +
         (a.sd != null && z.sd != null ? ` · 편차 ±${a.sd.toFixed(2)} → <b class="${z.sd - a.sd > 0.05 ? 'red' : ''}">±${z.sd.toFixed(2)}초</b>` : '') +
         (ds[wk] != null && ds[wk] > 0.03 ? ` · 가장 많이 떨어지는 곳: <b>${SN[wk]}</b> (${pm(ds[wk])}초)` : '') +
         (first ? ` · <b>${lab(first.b)}</b> 부터 +0.3초 이상 느려짐` : ' · 끝까지 +0.3초 이상 느려진 구간 없음');
       if (dd > 0.05 && ds[wk] > 0.03) heads.push(`스틴트 ${i + 1}(${tyn(s.tyre)}): ${SN[wk]}에서 ${pm(ds[wk])}초`); }
-    else msg = '이 스틴트는 마모 구간이 하나뿐이라 구간끼리 비교할 수 없습니다.';
-    h += `<div class="sc" style="margin-top:12px"><h4><span><i class="dotc" style="background:${tyc(s.tyre)}"></i>스틴트 ${i + 1} · ${tyn(s.tyre)}</span><small>L${s.from}–${s.to} · 클린 ${cl.length}랩 · 기준 = 이 스틴트 최고 랩 ${fmtT(refMs)}</small></h4>
+    else msg = cl.length < 3 ? '이 스틴트는 최고 랩의 107% 안에 든 랩이 ' + cl.length + '개뿐이라 페이스를 비교할 수 없습니다 (세이프티카 · 사고 · 날씨 등으로 대부분 느린 랩). 마모 구간별 랩 수만 표시합니다.' : '페이스를 계산할 수 있는 마모 구간이 하나뿐이라 구간끼리 비교할 수 없습니다.';
+    h += `<div class="sc" style="margin-top:12px"><h4><span><i class="dotc" style="background:${tyc(s.tyre)}"></i>스틴트 ${i + 1} · ${tyn(s.tyre)}</span><small>L${s.from}–${s.to} · 페이스 계산 ${cl.length}랩 / 전체 ${s.laps.length}랩 · 기준 = 이 스틴트 최고 랩 ${fmtT(refMs)}</small></h4>
       <div style="margin:2px 0 8px">${msg}</div>
-      <div class="scroll"><table class="wc"><thead><tr><th class="l">타이어 마모</th><th>랩 수</th><th>평균 랩타임 손해</th><th>일관성 (편차)</th><th>섹터 1</th><th>섹터 2</th><th>섹터 3</th></tr></thead><tbody>` +
-      bks.map(q => `<tr title="L${q.laps.join(', L')}"><td class="l"><b>${lab(q.b)}</b></td><td>${q.n}</td><td${bg(q.d, 1.2)}><b>${pm(q.d)}</b></td><td>${q.sd != null ? '±' + q.sd.toFixed(2) : '–'}</td>${q.s.map(v => `<td${bg(v, 0.5)}>${pm(v)}</td>`).join('')}</tr>`).join('') +
+      <div class="scroll"><table class="wc"><thead><tr><th class="l">타이어 마모</th><th title="그 마모 구간에서 달린 모든 랩 (무효 · 아웃 랩 포함)">랩 수</th><th>평균 랩타임 손해</th><th>일관성 (편차)</th><th>섹터 1</th><th>섹터 2</th><th>섹터 3</th></tr></thead><tbody>` +
+      bks.map(q => `<tr title="L${q.laps.join(' · L')}"><td class="l"><b>${lab(q.b)}</b></td><td><b>${q.tot}</b>${q.tot !== q.n ? ` <span class="dim" style="font-size:.85em">(계산 ${q.n})</span>` : ''}</td><td${bg(q.d, 1.2)}><b>${pm(q.d)}</b></td><td>${q.sd != null ? '±' + q.sd.toFixed(2) : '–'}</td>${q.s.map(v => `<td${bg(v, 0.5)}>${pm(v)}</td>`).join('')}</tr>`).join('') +
       `<tr class="sth"><td class="l" colspan="2" style="text-align:left">마모 10%p 늘 때마다</td><td style="text-align:right">${sl != null ? pm(sl * 10) + '초' : '–'}</td><td></td>${slS.map(v => `<td style="text-align:right">${v != null ? pm(v * 10) + '초' : '–'}</td>`).join('')}</tr></tbody></table></div></div>`;
   });
   if (!any) return '';
   return `<section class="card"><h2>마모도에 따른 페이스 · 일관성 <span>${esc(F.name)} · 타이어가 닳을수록 어디서 얼마나 느려지고 들쭉날쭉해지나</span></h2><div class="body">` +
     (heads.length ? `<div style="font-size:16px"><b>가장 많이 잃는 곳</b> — ${heads.join(' · ')}</div>` : '') + h +
-    `</div><div class="note">숫자 = 그 스틴트의 최고 랩 · 최고 섹터 대비 평균 손해(초), 색이 진할수록 손해가 큼 · 편차 = 그 구간 랩타임의 표준편차(작을수록 일정) · 피트인 · 아웃 · 무효 · 세이프티카 · 1랩 제외 · 줄에 마우스를 올리면 해당 랩 번호. 연료가 줄어 차가 빨라지는 효과는 보정하지 않았으므로 실제 타이어로 인한 손해는 표보다 조금 더 큽니다. 섹터 단위까지만 나오며, 코너 단위는 「랩 비교 분석」의 내 랩 일관성에서 볼 수 있습니다.</div></section>`;
+    `</div><div class="note">숫자 = 그 스틴트의 최고 랩 · 최고 섹터 대비 평균 손해(초), 색이 진할수록 손해가 큼 · 편차 = 그 구간 랩타임의 표준편차(작을수록 일정) · 마모 값 = 그 랩을 마쳤을 때 가장 많이 닳은 바퀴 · 랩 수 = 그 구간의 모든 랩(무효 랩 포함), 괄호 안 = 페이스 계산에 쓴 랩 수 · 페이스 계산에서는 피트인 · 아웃 · 세이프티카 · 1랩과 사고 랩(스틴트 최고 랩보다 7% 넘게 느린 랩)만 제외 · 줄에 마우스를 올리면 해당 랩 번호와 제외 사유. 연료가 줄어 차가 빨라지는 효과는 보정하지 않았으므로 실제 타이어로 인한 손해는 표보다 조금 더 큽니다. 섹터 단위까지만 나오며, 코너 단위는 「랩 비교 분석」의 내 랩 일관성에서 볼 수 있습니다.</div></section>`;
 }
 
 // ------------------------------------------------------------------ 차트

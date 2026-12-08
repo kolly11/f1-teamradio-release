@@ -79,7 +79,7 @@
   .mx{width:auto;min-width:60%;margin:4px 0 6px} .mx th,.mx td{font-size:14px;padding:6px 12px;text-align:center;border:1px solid rgba(255,255,255,.09)} .mx th.l,.mx td.l{text-align:left}
   .mx thead th{background:rgba(255,255,255,.05);color:var(--text)} .mx th.sg{font-size:13px;letter-spacing:.06em;border-bottom:2px solid} .mx .se{border-left:2px solid rgba(255,255,255,.28)}
   .mx td.tm{text-align:left;font-weight:600} .mx tr.fastRow td.l,.mx tr.fastRow td.tm{background:rgba(22,163,74,.16)} .mx td.cb{background:rgba(22,163,74,.13)}
-  .mx tr.ft td{background:rgba(255,255,255,.04);color:var(--text2)} .mx tr.ft td.bt{color:#4fd163;font-weight:700} .mx tr.ft td.worst{color:#ff8f8f;font-weight:700}
+  .mx tr.ft td{background:rgba(255,255,255,.04);color:var(--text2)} .mx tr.ft td.bt{color:#4fd163;font-weight:700} .mx tr.ft td.worst{color:#ff8f8f;font-weight:700} .mx tr.sum td{border-top:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);font-size:1.06em;color:var(--text)} .mx tr.sum b.bt{color:#4fd163}
   .bestB{display:inline-block;background:#16a34a;color:#fff;font-weight:800;font-size:11.5px;letter-spacing:.05em;padding:1px 7px;border-radius:4px;vertical-align:1px}
   .mxh{margin:14px 0 4px;font-size:15px}
   details summary{cursor:pointer;font-weight:600}
@@ -957,7 +957,9 @@ async function renderConsistency(){
   h+='<tr><th class="l">랩</th><th class="l">타임</th>'+cmp.segs.map((s,k)=>`<th class="${edge(k)}">${nm(s)}</th>`).join('')+'</tr></thead><tbody>';
   for(const r of rows) h+=`<tr class="${r.m.lapTimeMs===myBest?'fastRow':''}"><td class="l">${lapLab(r)}</td>${timeTd(r)}`+r.seg.map((v,k)=>cell(v,best[k],0.3,edge(k))).join('')+'</tr>';
   h+='<tr class="ft"><td class="l" colspan="2">평균 손해</td>'+spread.map((v,k)=>`<td class="${edge(k)}${k===worstK?' worst':''}">+${v.toFixed(2)}</td>`).join('')+'</tr>';
-  h+='<tr class="ft"><td class="l" colspan="2">내 최고 기록 (초)</td>'+best.map((v,k)=>`<td class="bt${edge(k)}">${v.toFixed(2)}</td>`).join('')+'</tr></tbody></table>';
+  h+='<tr class="ft"><td class="l" colspan="2">내 최고 기록 (초)</td>'+best.map((v,k)=>`<td class="bt${edge(k)}">${v.toFixed(2)}</td>`).join('')+'</tr>';
+  // 코너 최고 기록을 섹터별로 합친 값과, 전부 합친 이론상 베스트
+  h+=`<tr class="ft sum"><td class="l">최고 기록 합계</td><td class="tm" title="코너별 최고 기록을 모두 합친 이론상 베스트 · 실제 베스트 ${fmtT(myBest)}"><b class="bt">${fmtT(Math.round(theo))}</b></td>`+(secs?[0,1,2].map(s=>{ const ks=sIdx.map((x,k)=>x===s?k:-1).filter(k=>k>=0); return ks.length?`<td colspan="${ks.length}" class="se" style="color:${SC[s]}"><span class="sub">S${s+1}</span> <b>${ks.reduce((a,k)=>a+best[k],0).toFixed(3)}</b></td>`:''; }).join(''):`<td colspan="${best.length}"><b>${(theo/1000).toFixed(3)}</b></td>`)+'</tr></tbody></table>';
   // ② 섹터별: 어느 섹터가 약한지 → 그 섹터 안에서 줄일 코너
   if(secs){ const sb=[0,1,2].map(s=>Math.min(...rows.map(r=>r.sec[s]))), sAvg=[0,1,2].map(s=>rows.reduce((a,r)=>a+r.sec[s]-sb[s],0)/rows.length), ws=sAvg.indexOf(Math.max(...sAvg));
     const fix=[0,1,2].map(s=>{ const ks=cmp.segs.map((_,k)=>k).filter(k=>sIdx[k]===s).sort((a,b)=>spread[b]-spread[a]); return ks.slice(0,2).filter(k=>spread[k]>=0.01); });
