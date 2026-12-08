@@ -1883,7 +1883,7 @@ function colResizer(o) {
     }
   }
   let raf = 0; const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; try { fitTables(); } catch (e) {} }); };
-  window.fitTables = later;
+  window.fitAllTables = later;
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', later); window.addEventListener('load', later); later();
 })();
