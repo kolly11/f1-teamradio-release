@@ -109,6 +109,8 @@
   .ty{display:inline-block;min-width:18px;text-align:center;border-radius:9px;border:1.5px solid var(--text2);font-size:13px;line-height:15px;padding:0 3px}
   .ty.S{border-color:#eb6263}.ty.M{border-color:#f2a600}.ty.H{border-color:#efefef}.ty.I{border-color:#0aac23}.ty.W{border-color:#338ced}
   .sessgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:12px}
+  /* 세션 기록: 랩 기록 카드는 순위표 높이에 맞추고 안에서 스크롤 → 여는 순간 한 화면에 순위표 · 랩 기록이 함께 보인다 */
+  @media (min-width:1251px){ #hDetail .sessgrid.sess>.card:nth-child(2){contain:size;min-height:360px} }
   @media (max-width:1250px){ .sessgrid,.histgrid{grid-template-columns:1fr} }
   /* live timing: table gets the full width unless the screen is wide enough for the map beside it */
   .livetop{display:grid;grid-template-columns:minmax(400px,1.3fr) minmax(360px,1fr) minmax(340px,1fr);gap:12px;margin-bottom:12px;align-items:stretch}
@@ -1197,7 +1199,8 @@ async function drawCompare(sess,cars,noTel){
     g.font='11px "Segoe UI",sans-serif'; g.textBaseline='middle'; g.textAlign='right';
     for(let i=0;i<=3;i++){ const v=mn+(mx-mn)*i/3, y=Y(v); g.strokeStyle=C.grid; g.beginPath(); g.moveTo(P.l,y); g.lineTo(W-P.r,y); g.stroke(); g.fillStyle=C.text2; g.fillText(fmtT(Math.round(v)),P.l-5,y); }
     g.textAlign='center'; const st=Math.max(1,Math.ceil((n1-n0)/10)); for(let n=n0;n<=n1;n+=st) g.fillText('L'+n,X(n),Hh-8);
-    ser.forEach((s,k)=>{ g.strokeStyle=g.fillStyle=k?C.b:C.a; g.lineWidth=2; g.beginPath(); s.forEach((l,i)=>{ i?g.lineTo(X(l.n),Y(l.ms)):g.moveTo(X(l.n),Y(l.ms)); }); g.stroke(); for(const l of s){ g.beginPath(); g.arc(X(l.n),Y(l.ms),3.5,0,7); g.fill(); } }); } }
+    ser.forEach((s,k)=>{ g.strokeStyle=g.fillStyle=k?C.b:C.a; g.lineWidth=2; g.beginPath(); s.forEach((l,i)=>{ i?g.lineTo(X(l.n),Y(l.ms)):g.moveTo(X(l.n),Y(l.ms)); }); g.stroke(); for(const l of s){ g.beginPath(); g.arc(X(l.n),Y(l.ms),3.5,0,7); g.fill(); } });
+    if(window.hoverPts) hoverPts(cv, ser.flatMap((s,k)=>s.map(l=>({x:X(l.n),h:'L'+l.n,t:hvDot(k?C.b:C.a,esc((k?B:A).name),fmtT(l.ms))})))); } }
   // sector map
   const cv=$('cmpMap'); const [g,W,Hh]=setup(cv); const m=await loadTrackMap(sess.track);
   g.font='12px "Segoe UI","Malgun Gothic",sans-serif'; g.textAlign='center'; g.textBaseline='middle';
@@ -1493,6 +1496,7 @@ function drawWeather(j){
   line(pts.map(p=>p[1]),RC);
   for(const p of pts){ const col=p[2]>=50?'#eb6263':p[2]>=20?'#e0b93b':RC; g.fillStyle=col; g.strokeStyle='#111'; g.lineWidth=1.5; g.beginPath(); g.arc(p[0],p[1],4.5,0,7); g.fill(); g.stroke();
     g.font='bold 12px '+F; g.fillText(p[2]+'%', p[0], p[1]-12); }
+  if(window.hoverPts) hoverPts(cv, fc.flatMap((f,i)=>[{x:X(i),h:(f.min?'+'+f.min+'분':'지금')+' · '+(WXK[f.weather]||f.weather),t:hvDot(TC,'노면',f.track+'°C')},{x:X(i),t:hvDot(AC,'기온',f.air+'°C')},{x:X(i),t:hvDot(RC,'비 확률',f.rain+'%')}]));
 }
 // selected driver's wear this stint + projection to the flag, against what an average car wears at the same tyre age
 function drawWearChart(j,d,dR,fRate,cRate){
@@ -1508,6 +1512,8 @@ function drawWearChart(j,d,dR,fRate,cRate){
   for(const p of dR.pts){ g.beginPath(); g.arc(X(p.n+1),Y(p.w),3,0,7); g.fill(); }
   g.setLineDash([5,4]); g.beginPath(); g.moveTo(X(lapNow),Y(cur)); g.lineTo(X(lap1+1),Y(end)); g.stroke(); g.setLineDash([]);
   g.beginPath(); g.arc(X(lapNow),Y(cur),4.5,0,7); g.fill(); g.strokeStyle='#fff'; g.lineWidth=1.5; g.stroke();
+  if(window.hoverPts){ const hp=dR.pts.map(p=>({x:X(p.n+1),h:p.n+'랩 종료',t:hvDot(col,'평균 마모 실측',p.w.toFixed(1)+'%')})); hp.push({x:X(lapNow),h:'지금 ('+lapNow+'랩)',t:hvDot(col,'평균 마모',cur.toFixed(1)+'%')});
+    for(let n=lapNow+1;n<=lap1+1;n++) hp.push({x:X(n),h:(n-1)+'랩 종료',t:hvDot(col,'예상 마모',Math.min(999,cur+dR.rate*(n-lapNow)).toFixed(1)+'%')}); hoverPts(cv,hp); }
 }
 async function pollLive(){
   if(H.page!=='live') return;
@@ -1714,6 +1720,7 @@ function drawRecMap(an){
   h.textAlign='center'; for(let s=0;s<3;s++){ h.fillText('S'+(s+1), X((fr[s]+fr[s+1])/2), h2-7); if(s){ h.strokeStyle=C.grid; h.setLineDash([2,3]); h.beginPath(); h.moveTo(X(fr[s]),P.t); h.lineTo(X(fr[s]),h2-P.b); h.stroke(); h.setLineDash([]); } }
   for(const [col,pos] of [[C.loss,true],[C.gain,false]]){ h.fillStyle=col; h.globalAlpha=.28; h.beginPath(); h.moveTo(X(0),Y(0)); for(let i=0;i<=N;i++) h.lineTo(X(i/N),Y(pos?Math.max(0,D[i]):Math.min(0,D[i]))); h.lineTo(X(1),Y(0)); h.closePath(); h.fill(); }
   h.globalAlpha=1; h.strokeStyle=C.text; h.lineWidth=2; h.beginPath(); for(let i=0;i<=N;i++){ i?h.lineTo(X(i/N),Y(D[i])):h.moveTo(X(0),Y(D[0])); } h.stroke();
+  if(window.hoverFn) hoverFn(dc,(mx,w)=>{ const f=(mx-P.l)/(w-P.l-P.r); if(f<0||f>1) return ''; const i=Math.round(f*N), s=f<fr[1]?1:f<fr[2]?2:3; return '<b>S'+s+' · 트랙 '+Math.round(f*100)+'% 지점</b><br>B가 A보다 <b>'+sgn(D[i])+'초</b> (추정)'; });
   h.strokeStyle=C.b; h.lineWidth=1.5; h.beginPath(); h.moveTo(X(Math.min(1,fB)),P.t); h.lineTo(X(Math.min(1,fB)),h2-P.b); h.stroke();
 }
 $('rTrack').addEventListener('change', ()=>loadTrackRows($('rTrack').value));
@@ -1808,6 +1815,48 @@ function colResizer(o) {
   colResizer({ grid: '.mid:not([style])', col: 1, edge: 'r', v: '--mid', key: 'rsz.vw.mid', min: 300, keep: 400, on: cmpDraw });
   window.liveRsz = () => colResizer({ grid: '#liveBox', col: 2, edge: 'l', v: '--live', key: 'rsz.vw.live', rows: '2', min: 480, keep: 700, on: end => { try { LF.key = ''; if (end) pollLive(); else fitLive(); } catch (e) {} } });
   liveRsz(); if (H.page !== 'cmp') document.querySelectorAll('#app > .rsz.cmp').forEach(e => e.style.display = 'none'); }
+</script>
+<script>
+// ---- 공통 ①: 그래프 위에 마우스를 올리면 값 말풍선.  hoverPts(요소, [{x|xp, h, t}]) = 점마다 등록 (x: 요소 기준 px, xp: 폭의 %),
+//                hoverFn(요소, (mx, 폭, e) => html) = 연속 그래프.  ②: 칸보다 넓은 표는 열자마자 칸에 맞게 줄여 전부 보이게 한다.
+(function () {
+  let tip = null, cur = null;
+  const T = () => { if (!tip) { tip = document.createElement('div'); tip.id = 'hvTip'; tip.style.cssText = 'position:fixed;z-index:60;display:none;pointer-events:none;background:#16181d;border:1px solid #3a3f4a;border-radius:8px;padding:7px 11px;font:13.5px/1.55 "Segoe UI","Malgun Gothic",sans-serif;color:#e8eaed;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;font-variant-numeric:tabular-nums'; document.body.appendChild(tip); } return tip; };
+  const hide = () => { if (tip) tip.style.display = 'none'; cur = null; };
+  const show = (el, e, html) => { if (!html) { hide(); return; } const t = T(); t.innerHTML = html; t.style.display = 'block'; cur = el; const tw = t.offsetWidth, th = t.offsetHeight;
+    t.style.left = Math.max(8, e.clientX + 16 + tw > innerWidth ? e.clientX - tw - 16 : e.clientX + 16) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - th - 8, e.clientY - th - 12)) + 'px'; };
+  const bind = el => { if (el._hvOn) return; el._hvOn = true;
+    el.addEventListener('mousemove', e => { const r = el.getBoundingClientRect(), mx = e.clientX - r.left;
+      if (el._hf) { let h = ''; try { h = el._hf(mx, r.width, e) || ''; } catch (x) {} show(el, e, h); return; }
+      const p = el._hp || []; let bx = null, bd = 1e9; for (const q of p) { const x = q.xp != null ? q.xp / 100 * r.width : q.x, d = Math.abs(x - mx); if (d < bd) { bd = d; bx = x; } }
+      if (bx == null || bd > 70) { hide(); return; }
+      const hit = p.filter(q => Math.abs((q.xp != null ? q.xp / 100 * r.width : q.x) - bx) < 0.6);
+      show(el, e, (hit[0].h ? '<b>' + hit[0].h + '</b><br>' : '') + hit.map(q => q.t).join('<br>')); });
+    el.addEventListener('mouseleave', hide); };
+  window.hoverPts = (el, pts) => { if (!el) return; el._hp = pts; el._hf = null; bind(el); };
+  window.hoverFn = (el, fn) => { if (!el) return; el._hf = fn; bind(el); };
+  window.hvDot = (col, name, val) => '<span style="color:' + col + '">●</span> ' + name + ' <b>' + val + '</b>';
+  // 화면을 다시 그리면서 그래프가 사라졌는데 말풍선만 남는 일이 없게
+  document.addEventListener('mousemove', e => { if (cur && e.target !== cur && !(cur.contains && cur.contains(e.target))) hide(); }, true);
+
+  // 표 자동 맞춤: 표가 자기 칸(부모)보다 넓어 오른쪽이 잘리면 zoom 으로 줄인다 (최소 60%). 칸이 넓어지면 다시 커진다.
+  // data-nofit 이 붙은 표와 라이브 타이밍 순위표(자체 맞춤)는 건드리지 않는다.
+  function fitTables() {
+    for (const t of document.querySelectorAll('table')) {
+      if (t.dataset.nofit != null || t.classList.contains('livet') || t.matches('.left .scroll > table') || !t.offsetParent) continue;
+      const p = t.parentElement; if (!p || p.tagName === 'TD' || p.tagName === 'TH') continue;
+      const z = t.style.zoom;
+      if (!z && p.scrollWidth <= p.clientWidth + 1) continue;
+      if (z) t.style.zoom = '';
+      const cs = getComputedStyle(p), avail = p.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0), nat = t.offsetWidth;
+      if (avail > 50 && nat > avail + 1) t.style.zoom = Math.max(0.6, Math.floor(avail / nat * 100) / 100);
+    }
+  }
+  let raf = 0; const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; try { fitTables(); } catch (e) {} }); };
+  window.fitTables = later;
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', later); window.addEventListener('load', later); later();
+})();
 </script>
 </body>
 </html>
