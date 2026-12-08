@@ -143,7 +143,7 @@
     body.fit .card { min-height: 0; } body.fit .card h2 { padding: 6px 10px; font-size: 14px; gap: 8px; }
     body.fit #engCard { grid-column: 1 / 4; margin: 0; display: flex; align-items: center; }
     body.fit #engCard h2 { border: 0; white-space: nowrap; flex: none; } body.fit #engCard h2 .legend + .legend { display: none; }
-    body.fit #engBody { flex: 1; min-width: 0; height: 38px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 4px 6px; }
+    body.fit #engBody { flex: 1; min-width: 0; height: 60px; overflow: hidden; padding: 3px 6px; }
     body.fit .left { grid-column: 1; grid-row: 5 / 8; gap: 8px; min-height: 0; }
     body.fit .left > .card { display: flex; flex-direction: column; } body.fit .left > .card:first-child { flex: 1 1 0; }
     body.fit .left .scroll { flex: 1 1 0; min-height: 0; overflow: auto; } body.fit .left .note { display: none; }
@@ -167,8 +167,12 @@
   }
   /* 엔지니어 알림: 경쟁 차량의 피트 · 언더컷 · 페널티 · 타이어 · 배터리 */
   #engCard { margin: 12px 16px 0; }
-  #engBody { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; height: 82px; overflow-y: auto; align-content: flex-start; }
-  .eng { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 5px; border: 1px solid var(--line); border-left: 5px solid #8b9099; background: #14181f; font-size: 14px; white-space: nowrap; }
+  #engBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .62fr) minmax(0, 1fr); gap: 10px; padding: 8px 10px; height: 74px; overflow: hidden; }
+  .engcol { min-width: 0; display: flex; gap: 8px; align-items: flex-start; border-left: 1px solid var(--line); padding-left: 10px; } .engcol:first-child { border-left: 0; padding-left: 0; }
+  .engh { flex: none; width: 50px; font-size: 13px; font-weight: 700; color: var(--dim); line-height: 1.5; white-space: nowrap; } .engh small { display: block; font-weight: 400; font-size: 12px; }
+  .engl { flex: 1; min-width: 0; display: grid; gap: 4px; } .engnone { color: var(--dim); font-size: 13px; padding: 3px 2px; }
+  .eng { display: block; padding: 2px 9px; border-radius: 5px; border: 1px solid var(--line); border-left: 5px solid #8b9099; background: #14181f; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eng .w { color: #c3c8d0; font-size: 13px; } .eng .sep { color: var(--dim); } .eng .lo { color: #aab0bb; font-size: 13px; } .eng .k { margin-right: 6px; }
   .eng .k { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 3px; background: #8b9099; color: #111; }
   .eng.s3 { border-color: var(--red); background: rgba(248,113,113,.16); } .eng.s3 .k { background: var(--red); }
   .eng.s2 { border-color: var(--orange); background: rgba(251,146,60,.12); } .eng.s2 .k { background: var(--orange); }
@@ -532,51 +536,63 @@ function engPanel(st, s, cars, x, li) {
   const nm = c => '<b>' + esc(nameOf(c)) + '</b>', sec = v => Math.abs(v).toFixed(1) + '초', where = g => g > 0 ? '뒤 +' + sec(g) : '앞 −' + sec(g);
   const tyreTxt = c => c.tyre ? (TYRES[c.tyre] || ['?'])[0] + ' ' + c.age + '랩' : '타이어 비공개';
   const fresh = t => t && now - t < 30000 ? '<span class="tag me">NEW</span> ' : '';
-  const add = (sev, k, txt, d, cls) => out.push({ sev, k, txt, d: Math.abs(d || 0), cls });
+  // 알림은 차량별로 한 줄에 묶고(같은 차의 OT · 피트 · 타이어가 따로 나오지 않게), 앞차 | 내 차 | 뒷차 세 칸에 나눠 놓는다.
+  // 칸마다 가장 급한 2대만 보이고 나머지는 "외 n" 으로 줄인다. 급한 것(3)은 빨강, 주의(2)는 주황, 기회는 초록, 참고(1)는 회색.
+  const groups = new Map(); let ctx = null;
+  const add = (sev, k, frag, cls) => { const key = ctx.key; let gr = groups.get(key); if (!gr) groups.set(key, gr = { side: ctx.side, tag: ctx.tag, car: ctx.car, g: ctx.g, items: [] }); gr.items.push({ sev, k, frag, cls }); };
   const mine = c => (x.d1 && c.i === x.d1.i) || (x.d2 && c.i === x.d2.i);
-  refs.forEach(([lab, R]) => {
+  refs.forEach(([lab, R], ri) => {
     const tag = refs.length > 1 ? '<span class="dim">[' + lab + ']</span> ' : '', eR = ENG[R.i] || {}, win = loss + 8;
     const rel = c => (x.len && Math.abs(c.dist - R.dist) > x.len * 0.9) ? null : (c.gap - R.gap) / 1000;   // + = 뒤에 있음
     // 내 차량의 페널티 · 경고
+    ctx = { key: ri + ':me', side: 'me', tag, car: R, g: 0 };
     if (R.pen) { const b = act.filter(c => !mine(c) && rel(c) != null && rel(c) > 0 && rel(c) < R.pen).length;
-      add(b ? 3 : 2, '내 페널티', tag + '+' + R.pen + '초' + (b ? ' · 뒤 ' + b + '대가 ' + R.pen + '초 안 → 실질 순위 하락, 갭을 벌려야 함' : ' · ' + R.pen + '초 안에 뒤차 없음'), 0); }
-    if (R.dt || R.sg) add(3, '내 페널티', tag + (R.dt ? '드라이브스루 ' + R.dt + '회 ' : '') + (R.sg ? '스톱앤고 ' + R.sg + '회' : ''), 0);
-    if (R.warn >= 2) add(2, '내 경고', tag + fresh(eR.warnAt) + '경고 ' + R.warn + '회 — 트랙 리밋 주의', 0);
+      add(b ? 3 : 2, '내 페널티', '+' + R.pen + '초 페널티' + (b ? ' · 뒤 ' + b + '대가 ' + R.pen + '초 안 → 갭을 벌려야 함' : ' · ' + R.pen + '초 안에 뒤차 없음')); }
+    if (R.dt || R.sg) add(3, '내 페널티', (R.dt ? '드라이브스루 ' + R.dt + '회 ' : '') + (R.sg ? '스톱앤고 ' + R.sg + '회' : ''));
+    if (R.warn >= 2) add(2, '내 경고', fresh(eR.warnAt) + '경고 ' + R.warn + '회 — 트랙 리밋 주의');
     act.forEach(c => { if (mine(c)) return;
       const e = ENG[c.i], g = rel(c); if (g == null) return;
       const near = Math.abs(g) <= 10, adj = Math.abs(c.pos - R.pos) === 1 && Math.abs(g) <= 2.5;
       if (e.inPit) { const g0 = e.pitGap != null ? (e.pitGap - R.gap) / 1000 : g;
         if (eR.inPit) return;
-        if (g0 > 0 && g0 <= 5) add(3, '언더컷 주의', tag + nm(c) + ' 피트인 (진입 때 ' + where(g0) + ') → 새 타이어로 역전 시도 · 막으려면 다음 랩 피트', g0);
-        else if (g0 < 0 && g0 >= -5) add(2, '앞차 피트', tag + nm(c) + ' 피트인 (' + where(g0) + ') → 앞이 비었음 · 오버컷이면 지금 푸시', g0);
-        else if (Math.abs(g0) <= win) add(1, '피트인', tag + nm(c) + ' 피트인 (' + where(g0) + ')' + (c.pp ? ' → P' + c.pp.pos + ' 복귀 예상' : ''), g0);
+        ctx = { key: ri + ':' + c.i, side: g0 < 0 ? 'f' : 'b', tag, car: c, g: g0, pit: true };
+        if (g0 > 0 && g0 <= 5) add(3, '언더컷 주의', '피트인 → 새 타이어로 역전 시도 · 막으려면 다음 랩 피트');
+        else if (g0 < 0 && g0 >= -5) add(2, '앞차 피트', '피트인 → 앞이 비었음 · 오버컷이면 지금 푸시');
+        else if (Math.abs(g0) <= win) add(1, '피트인', '피트인' + (c.pp ? ' → P' + c.pp.pos + ' 복귀 예상' : ''));
         return; }
+      ctx = { key: ri + ':' + c.i, side: g < 0 ? 'f' : 'b', tag, car: c, g };
       // 나보다 피트를 더 한 뒤차: 내가 지금 피트하면 그 차 앞으로 나올 수 있나
       if (!eR.inPit && c.stops > R.stops && c.pos > R.pos) { const m = (c.gap - (R.gap + loss * 1000)) / 1000;
-        if (m < 0 && m > -8) add(3, '언더컷 당함', tag + nm(c) + ' 피트 완료 (' + tyreTxt(c) + ') · 지금 피트하면 ' + sec(m) + ' 뒤로 복귀', g);
-        else if (m >= 0 && m < 4) add(2, '언더컷 사정권', tag + nm(c) + ' 피트 완료 (' + tyreTxt(c) + ') · 지금 피트하면 +' + sec(m) + ' 앞 복귀 — 랩마다 줄어듦', g); }
-      if (e.outAt && now - e.outAt < 45000 && Math.abs(g) <= win) add(1, '피트 아웃', tag + nm(c) + ' 새 타이어 ' + tyreTxt(c) + ' · ' + where(g), g);
+        if (m < 0 && m > -8) add(3, '언더컷 당함', '피트 완료 · 지금 피트하면 ' + sec(m) + ' 뒤로 복귀');
+        else if (m >= 0 && m < 4) add(2, '언더컷 사정권', '피트 완료 · 지금 피트하면 +' + sec(m) + ' 앞 복귀 (랩마다 줄어듦)'); }
+      if (e.outAt && now - e.outAt < 45000 && Math.abs(g) <= win) add(1, '피트 아웃', '새 타이어로 복귀');
       const wmax = c.wear && !(hidden(c) && !c.wear.some(v => v > 0)) ? Math.max.apply(null, c.wear) : 0;
       // 바로 앞차를 언더컷할 기회
       if (!eR.inPit && g < 0 && g >= -3 && c.stops === R.stops && (wmax >= 50 || (c.tyre && R.tyre && c.age >= R.age + 4)))
-        add(1, '언더컷 기회', tag + nm(c) + ' (' + where(g) + ') 타이어 ' + tyreTxt(c) + (wmax ? ' · 마모 ' + Math.round(wmax) + '%' : '') + (R.pp ? ' · 지금 피트하면 P' + R.pp.pos + ' 복귀' : ''), g, 'g');
-      if ((c.pen || c.dt || c.sg) && Math.abs(g) <= win) { const p = (c.pen ? '+' + c.pen + '초' : '') + (c.dt ? ' DT×' + c.dt : '') + (c.sg ? ' SG×' + c.sg : '');
-        if (g < 0 && c.pen > -g) add(2, '상대 페널티', tag + fresh(e.penAt) + nm(c) + ' ' + p + ' · ' + where(g) + ' → 실질적으로 내가 앞 (갭 ' + c.pen + '초 안 유지)', g, 'g');
-        else add(1, '상대 페널티', tag + fresh(e.penAt) + nm(c) + ' ' + p + ' · ' + where(g), g); }
-      if (c.warn >= 2 && near) add(1, '상대 경고', tag + fresh(e.warnAt) + nm(c) + ' 경고 ' + c.warn + '회 · ' + where(g), g);
-      if (wmax >= 55 && near) add(wmax >= 70 ? 2 : 1, '타이어', tag + nm(c) + ' 마모 ' + Math.round(wmax) + '% (' + tyreTxt(c) + ') · ' + where(g) + (g < 0 ? ' → 페이스 하락, 추월 기회' : ' → 곧 피트 가능'), g, g < 0 ? 'g' : '');
+        add(1, '언더컷 기회', '언더컷 기회' + (R.pp ? ' (지금 피트하면 P' + R.pp.pos + ')' : ''), 'g');
+      if ((c.pen || c.dt || c.sg) && Math.abs(g) <= win) { const p = (c.pen ? '+' + c.pen + '초 페널티' : '') + (c.dt ? ' DT×' + c.dt : '') + (c.sg ? ' SG×' + c.sg : '');
+        if (g < 0 && c.pen > -g) add(2, '상대 페널티', fresh(e.penAt) + p + ' → 실질적으로 내가 앞 (갭 ' + c.pen + '초 안 유지)', 'g');
+        else add(1, '상대 페널티', fresh(e.penAt) + p); }
+      if (c.warn >= 2 && near) add(1, '상대 경고', fresh(e.warnAt) + '경고 ' + c.warn + '회');
+      if (wmax >= 55 && near) add(wmax >= 70 ? 2 : 1, '타이어', '마모 ' + Math.round(wmax) + '%' + (g < 0 ? ' → 페이스 하락, 추월 기회' : ' → 곧 피트 가능'), g < 0 ? 'g' : '');
       if (adj && g > 0) {
-        if (c.otL) add(3, 'OT 방어', tag + nm(c) + ' 이번 랩 OT 보유 (' + where(g) + (c.ers != null ? ' · 배터리 ' + c.ers + '%' : '') + ') → 배터리 아껴서 방어', g);
-        else if (c.ers != null && R.ers != null && c.ers - R.ers >= 25) add(2, '배터리', tag + nm(c) + ' ' + c.ers + '% vs 내 ' + R.ers + '% (' + where(g) + ') → 방어 주의', g); }
+        if (c.otL) add(3, 'OT 방어', '이번 랩 OT 보유' + (c.ers != null ? ' (배터리 ' + c.ers + '%)' : '') + ' → 배터리 아껴서 방어');
+        else if (c.ers != null && R.ers != null && c.ers - R.ers >= 25) add(2, '배터리', '배터리 ' + c.ers + '% vs 내 ' + R.ers + '% → 방어 주의'); }
       if (adj && g < 0) {
-        if (R.otL) add(2, 'OT 공격', tag + '이번 랩 OT 보유 · ' + nm(c) + ' ' + where(g) + (c.ers != null ? ' · 상대 배터리 ' + c.ers + '%' : ''), g, 'g');
-        else if (c.ers != null && R.ers != null && R.ers - c.ers >= 25) add(1, '배터리', tag + nm(c) + ' ' + c.ers + '% vs 내 ' + R.ers + '% (' + where(g) + ') → 공격 기회', g, 'g'); }
+        if (R.otL) add(2, 'OT 공격', '내가 이번 랩 OT 보유 → 공격' + (c.ers != null ? ' (상대 배터리 ' + c.ers + '%)' : ''), 'g');
+        else if (c.ers != null && R.ers != null && R.ers - c.ers >= 25) add(1, '배터리', '배터리 ' + c.ers + '% vs 내 ' + R.ers + '% → 공격 기회', 'g'); }
     });
   });
-  out.sort((a, b) => b.sev - a.sev || a.d - b.d);
-  putH('engBody', out.slice(0, 14).map(a => '<div class="eng ' + (a.cls || (a.sev === 3 ? 's3' : a.sev === 2 ? 's2' : '')) + '"><span class="k">' + a.k + '</span><span>' + a.txt + '</span></div>').join('') ||
-    '<div class="dim" style="padding:4px 2px">지금은 알릴 것이 없습니다. 기준 드라이버 주변 경쟁 차량에 피트인 · 언더컷 · 페널티 · 경고 · 타이어 마모 · 배터리 · OT 변화가 생기면 여기에 뜹니다.</div>');
-  $('engInfo').textContent = refs.length ? '기준: ' + refs.map(r => r[0] + ' ' + nameOf(r[1])).join(' · ') + (out.length ? ' · ' + out.length + '건' : '') : '기준 드라이버 없음';
+  const all = [...groups.values()]; all.forEach(gr => { gr.items.sort((a, b) => b.sev - a.sev); gr.sev = gr.items[0].sev; });
+  const plain = s => s.replace(/<[^>]+>/g, '');
+  const chip = gr => { const t = gr.items[0], cls = t.cls || (t.sev === 3 ? 's3' : t.sev === 2 ? 's2' : '');
+    const head = gr.side === 'me' ? gr.tag + nm(gr.car) : gr.tag + nm(gr.car) + ' <span class="w">' + where(gr.g) + (gr.car.tyre ? ' · ' + tyreTxt(gr.car) : '') + '</span>';
+    const body = gr.items.slice(0, 3).map((it, i) => '<span class="' + (i && it.sev === 1 ? 'lo' : 'hi') + '">' + it.frag + '</span>').join('<span class="sep"> · </span>');
+    return '<div class="eng ' + cls + '" title="' + esc(plain(head + ' — ' + gr.items.map(it => it.frag).join(' · '))) + '"><span class="k">' + t.k + '</span>' + head + ' <span class="sep">—</span> ' + body + '</div>'; };
+  const col = (side, title) => { const l = all.filter(gr => gr.side === side).sort((a, b) => b.sev - a.sev || Math.abs(a.g) - Math.abs(b.g)), more = l.length - 2;
+    return '<div class="engcol"><div class="engh">' + title + (more > 0 ? '<small>외 ' + more + '</small>' : '') + '</div><div class="engl">' + (l.length ? l.slice(0, 2).map(chip).join('') : '<div class="engnone">알릴 것 없음</div>') + '</div></div>'; };
+  putH('engBody', col('f', '▲ 앞차') + col('me', '● 내 차') + col('b', '▼ 뒷차'));
+  $('engInfo').textContent = refs.length ? '기준: ' + refs.map(r => r[0] + ' ' + nameOf(r[1])).join(' · ') + (all.length ? ' · ' + all.length + '대' : '') : '기준 드라이버 없음';
 }
 
 let drvPick = localStorage.getItem('tr.drvPick') || 'both';
