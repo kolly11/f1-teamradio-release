@@ -110,6 +110,7 @@
   table { border-collapse: collapse; width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
   th { text-align: left; color: var(--dim); font-weight: 600; font-size: 13px; padding: 8px 9px; border-bottom: 1px solid var(--line); background: var(--panel); }
   td { padding: 6px 9px; border-bottom: 1px solid #1d2532; }
+  .left .scroll > table tbody tr { height: var(--rh, auto); }
   tbody tr { cursor: default; }
   .pp + .pp { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
   .pp h4 { margin: 0 0 4px; font-size: 15px; color: var(--accent); }
@@ -167,7 +168,7 @@
   }
   /* 엔지니어 알림: 경쟁 차량의 피트 · 언더컷 · 페널티 · 타이어 · 배터리 */
   #engCard { margin: 12px 16px 0; }
-  #engBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .62fr) minmax(0, 1fr); gap: 10px; padding: 8px 10px; height: 74px; overflow: hidden; }
+  #engBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 8px 10px; height: 74px; overflow: hidden; }
   .engcol { min-width: 0; display: flex; gap: 8px; align-items: flex-start; border-left: 1px solid var(--line); padding-left: 10px; } .engcol:first-child { border-left: 0; padding-left: 0; }
   .engh { flex: none; width: 50px; font-size: 13px; font-weight: 700; color: var(--dim); line-height: 1.5; white-space: nowrap; } .engh small { display: block; font-weight: 400; font-size: 12px; }
   .engl { flex: 1; min-width: 0; display: grid; gap: 4px; } .engnone { color: var(--dim); font-size: 13px; padding: 3px 2px; }
@@ -591,8 +592,10 @@ function engPanel(st, s, cars, x, li) {
     return '<div class="eng ' + cls + '" title="' + esc(plain(head + ' — ' + gr.items.map(it => it.frag).join(' · '))) + '"><span class="k">' + t.k + '</span>' + head + ' <span class="sep">—</span> ' + body + '</div>'; };
   const col = (side, title) => { const l = all.filter(gr => gr.side === side).sort((a, b) => b.sev - a.sev || Math.abs(a.g) - Math.abs(b.g)), more = l.length - 2;
     return '<div class="engcol"><div class="engh">' + title + (more > 0 ? '<small>외 ' + more + '</small>' : '') + '</div><div class="engl">' + (l.length ? l.slice(0, 2).map(chip).join('') : '<div class="engnone">알릴 것 없음</div>') + '</div></div>'; };
-  putH('engBody', col('f', '▲ 앞차') + col('me', '● 내 차') + col('b', '▼ 뒷차'));
-  $('engInfo').textContent = refs.length ? '기준: ' + refs.map(r => r[0] + ' ' + nameOf(r[1])).join(' · ') + (all.length ? ' · ' + all.length + '대' : '') : '기준 드라이버 없음';
+  putH('engBody', col('f', '▲ 앞차') + col('b', '▼ 뒷차'));
+  // 내 차의 페널티 · 경고는 드물어서 칸을 따로 두지 않고, 있을 때만 제목 옆에 빨간 글씨로 알린다
+  const meTxt = all.filter(gr => gr.side === 'me').map(gr => (refs.length > 1 ? nameOf(gr.car) + ' ' : '') + gr.items.map(it => plain(it.frag)).join(' · ')).join(' / ');
+  putH('engInfo', refs.length ? '기준: ' + esc(refs.map(r => r[0] + ' ' + nameOf(r[1])).join(' · ')) + (meTxt ? ' · <b class="red">내 차: ' + esc(meTxt) + '</b>' : '') : '기준 드라이버 없음');
 }
 
 let drvPick = localStorage.getItem('tr.drvPick') || 'both';
@@ -978,18 +981,31 @@ function finalPanel(st) {
 // The size is decided once per layout (card width + visible columns) and then kept: it only ever steps down if the content
 // grows past the card, and never back up, so the text does not pulse while the numbers change every refresh.
 const FIT = new WeakMap();
-function fitTables() {
-  for (const t of document.querySelectorAll('.left .scroll > table')) { const sc = t.parentElement, w = sc.clientWidth; if (!w) continue;
-    // in the one-screen layout the card also has a fixed height, so the table is fitted to the height as well (rows = cars)
-    const hgt = sc.clientHeight, key = w + '|' + Math.round(hgt / 24) + '|' + t.rows.length + '|' + (t.tHead ? t.tHead.textContent : '');
-    let st = FIT.get(t);
-    if (!st || st.key !== key) { st = { key: key, tight: false, zoom: 1 }; FIT.set(t, st); t.classList.remove('tight'); t.style.zoom = ''; }
-    for (let k = 0; k < 5 && (sc.scrollWidth > w + 1 || sc.scrollHeight > hgt + 1); k++) {
-      if (!st.tight) { st.tight = true; t.classList.add('tight'); continue; }
-      const z = Math.max(0.55, Math.floor(st.zoom * Math.min(w / sc.scrollWidth, hgt / sc.scrollHeight) * 50 - 0.5) / 50);   // steps of 2%, with a little spare room
-      if (z >= st.zoom) break; st.zoom = z; t.style.zoom = z; } }
+// 순위표를 카드에 꼭 맞춘다: 폭이 모자라면 칸을 좁히고(tight) 그래도 넘치면 비율로 줄인다. 한눈에 보기 배치에서는 높이도 맞춰서,
+// 넘치면 더 줄이고 남으면 행 높이를 늘려 아래가 비지 않게 한다. 폭을 끌어 바꾸면 그때마다 다시 계산하므로 크기가 이어서 변한다.
+function fitStandings() {
+  const fixedH = document.body.classList.contains('fit') && matchMedia('(min-width:1500px) and (min-height:700px)').matches;
+  for (const t of document.querySelectorAll('.left .scroll > table')) { const sc = t.parentElement; if (!sc.clientWidth) continue;
+    const ov0 = sc.style.overflow; sc.style.overflow = 'hidden';   // 스크롤바가 떠 있으면 폭 · 높이가 15px 작게 재어진다 → 재는 동안은 숨긴다
+    const w = sc.clientWidth, hgt = sc.clientHeight, nRow = t.tBodies[0] ? t.tBodies[0].rows.length : 0, key = w + '|' + (fixedH ? hgt : 0) + '|' + nRow + '|' + (t.tHead ? t.tHead.textContent : '');
+    const st = FIT.get(t);
+    if (st && st.key === key && !(sc.scrollWidth > w + 1 || (fixedH && sc.scrollHeight > hgt + 1))) { sc.style.overflow = ov0; continue; }   // 같은 배치이고 넘치지 않으면 그대로 (숫자가 바뀔 때마다 크기가 흔들리지 않게)
+    FIT.set(t, { key });
+    t.classList.remove('tight'); t.style.zoom = ''; t.style.width = ''; t.style.setProperty('--rh', 'auto');
+    let nat = t.offsetWidth, z = 1;
+    if (nat > w + 1) { z = w / nat; if (z < 0.86) { t.classList.add('tight'); nat = t.offsetWidth; z = Math.min(1, w / nat); } }
+    const th = t.offsetHeight, headH = t.tHead ? t.tHead.offsetHeight : 0;
+    if (fixedH && th * z > hgt) z = Math.min(z, hgt / th);
+    z = Math.max(0.55, Math.floor(z * 100 - 0.3) / 100);
+    if (z < 1) { t.style.zoom = z; t.style.width = Math.floor(w / z) + 'px'; }
+    if (fixedH && nRow) { const room = hgt / z - headH - 2, natRow = (th - headH) / nRow, rh = Math.min(natRow + 22, room / nRow);   // 남는 높이를 행에 고르게 나눈다 (행당 최대 +22px)
+      if (rh > natRow + 0.5) { let v = Math.floor(rh * 10) / 10; t.style.setProperty('--rh', v + 'px');
+        for (let k = 0; k < 6 && sc.scrollHeight > hgt + 1; k++) { v -= 0.5; t.style.setProperty('--rh', v > natRow ? v + 'px' : 'auto'); } } }
+    for (let k = 0; k < 6 && z > 0.55 && (sc.scrollWidth > w + 1 || (fixedH && sc.scrollHeight > hgt + 1)); k++) { z = Math.round((z - 0.01) * 100) / 100; t.style.zoom = z; t.style.width = Math.floor(w / z) + 'px'; }
+    sc.style.overflow = ov0;
+  }
 }
-window.addEventListener('resize', fitTables);
+window.addEventListener('resize', fitStandings);
 function teamPanel(resp, cars, s, x) {
   const team = resp.team || [];
   let fh = '';
@@ -1160,7 +1176,7 @@ function render(resp) {
     $('lossSrc').textContent = li.src + (race && s.sc ? ' · 세이프티카 중에는 실제 손실이 더 작습니다' : '');
   } else { if (document.activeElement !== $('lossIn')) $('lossIn').value = ''; $('lossSrc').textContent = '게임 데이터를 받으면 트랙에 맞는 값이 표시됩니다.'; }
   teamPanel(resp, cars, s, x);
-  fitTables();
+  fitStandings();
 }
 
 buildCols();
@@ -1258,7 +1274,7 @@ function colResizer(o) {
     }
   }
   let raf = 0; const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; try { fitTables(); } catch (e) {} }); };
-  window.fitTables = later;
+  window.fitAllTables = later;
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', later); window.addEventListener('load', later); later();
 })();
