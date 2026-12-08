@@ -100,7 +100,7 @@ const DMGC = ['#fb923c', '#facc15', '#f87171', '#c084fc', '#60a5fa', '#4ade80', 
 const RS_OWN = ['', '미출전', '주행 중', 'FINISHED', 'DNF', 'DSQ', '순위 없음', 'RETIRED'];
 const SESSTYPES = ['One_Shot_Sprint_Shootout', 'Short_Sprint_Shootout', 'Sprint_Shootout_1', 'Sprint_Shootout_2', 'Sprint_Shootout_3', 'One_Shot_Qualifying', 'Short_Qualifying', 'Qualifying_1', 'Qualifying_2', 'Qualifying_3', 'Short_Practice', 'Practice_1', 'Practice_2', 'Practice_3', 'Time_Trial', 'Race_2', 'Race_3', 'Race'];
 const kindOf = t => /^Race/i.test(t) ? 'r' : /Qualifying|Shootout/i.test(t) ? 'q' : 'p';
-const KIND = { r: '레이스', q: '퀄리파잉', p: '연습' };
+const KIND = { r: '레이스', q: '퀄리파잉', p: '연습 · TT' };
 
 const S = { list: [], kind: localStorage.getItem('tr.sum.kind') || '', date: '', cur: null, M: null, focus: null, cmp: null, clean: false, timer: 0 };
 
@@ -121,7 +121,9 @@ async function loadList() {
 }
 function renderList() {
   document.querySelectorAll('#kindSeg button').forEach(b => { b.className = b.dataset.k === S.kind ? 'on' : ''; const n = S.list.filter(x => !b.dataset.k || x.kind === b.dataset.k).length;
-    b.textContent = (b.dataset.k ? KIND[b.dataset.k] : '전체') + ' ' + n; b.title = n ? '' : '저장된 세션이 없습니다'; b.style.opacity = n ? '' : '.5'; });
+    b.textContent = (b.dataset.k ? KIND[b.dataset.k] : '전체') + ' ' + n; b.title = n ? '' : '저장된 세션이 없습니다'; b.style.opacity = n ? '' : '.5';
+    if (b.dataset.k === 'p') b.style.display = n ? '' : 'none'; });   // 연습 · 타임 트라이얼 기록이 하나도 없으면 버튼을 숨긴다 (생기면 다시 나타남)
+  if (S.kind === 'p' && !S.list.some(x => x.kind === 'p')) S.kind = '';
   const byKind = S.list.filter(x => !S.kind || x.kind === S.kind);
   const dates = [...new Set(byKind.map(x => x.date))].sort().reverse();
   if (S.date && !dates.includes(S.date)) S.date = '';

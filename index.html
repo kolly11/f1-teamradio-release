@@ -216,7 +216,7 @@
     <span id="hCode"></span>
     <span class="dot" id="dot"></span><span id="conn">서버 연결 중…</span>
     <button id="reloadBtn" title="게임 데이터를 지금 다시 읽어 화면 전체를 새로 그립니다">↻ 새로고침</button>
-    <button id="fitBtn" title="넓은 화면에서 스크롤 없이 모든 정보를 한 화면에 맞춥니다. 끄면 예전처럼 길게 보입니다.">한 화면</button>
+    <button id="fitBtn" title="누를 때마다 바뀝니다. 한눈에 보기 = 스크롤 없이 모든 정보를 한 화면에 맞춤 · 크게 보기 = 글자와 카드를 크게, 아래로 스크롤">화면</button>
     <button id="colBtn">열 설정</button>
   </div>
 </header>
@@ -250,7 +250,7 @@
     <div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
     <div id="empty" class="empty"></div>
     <div class="note" id="qNote" style="padding-bottom:0;display:none">S1·S2·S3 = 베스트 랩의 구간 기록 (<span class="purple">보라</span> = 전체에서 가장 빠른 구간, <span class="green">초록</span> = 본인 최고 구간). 이상 랩 = 본인 최고 구간 3개를 합친 기록.</div>
-    <div class="note">D1 = 방을 만든 드라이버(혼자 쓸 때는 내 차량), D2 = 방에 참가한 두 번째 드라이버. "D1 대비 / D2 대비"는 그 드라이버와의 시간 차입니다. <b>순위표의 행을 누르거나 위 「기준 드라이버」에서 고르면</b> 그 드라이버 기준으로 시간 차 · 타이어 마모 예측 · 피트 예측을 봅니다 (같은 행을 다시 누르면 해제).</div>
+    <div class="note">D1 = 방을 만든 드라이버(혼자 쓸 때는 내 차량), D2 = 방에 참가한 두 번째 드라이버. 순위표의 "ALB 대비"처럼 <b>이름 앞 3글자 + 대비</b> 열은 그 드라이버와의 시간 차입니다. <b>순위표의 행을 누르거나 위 「기준 드라이버」에서 고르면</b> 그 드라이버 기준으로 시간 차 · 타이어 마모 예측 · 피트 예측을 봅니다 (같은 행을 다시 누르면 해제).</div>
   </section>
   <section class="card" id="finalCard" style="display:none">
     <h2><span id="finalTitle">최종 순위</span> <a class="btn" href="/api/result.csv" download="result.csv">CSV 저장</a> <a class="btn" href="/summary">세션 요약 보기</a> <span class="legend" id="finalNote"></span></h2>
@@ -470,9 +470,9 @@ $('cols').addEventListener('change', e => {
 });
 // 한 화면 보기 (기본 켜짐, 선택은 기억)
 let fitOn = localStorage.getItem('pitwall.fit') !== '0';
-function applyFit() { document.body.classList.toggle('fit', fitOn); $('fitBtn').textContent = fitOn ? '▣ 한 화면 켜짐' : '▤ 한 화면 꺼짐'; if (last) { wxSig = ''; render(last); } }
+function applyFit() { document.body.classList.toggle('fit', fitOn); $('fitBtn').textContent = fitOn ? '▣ 화면: 한눈에 보기' : '▤ 화면: 크게 보기'; if (last) { wxSig = ''; render(last); } }
 $('fitBtn').addEventListener('click', () => { fitOn = !fitOn; localStorage.setItem('pitwall.fit', fitOn ? '1' : '0'); applyFit(); });
-document.body.classList.toggle('fit', fitOn); $('fitBtn').textContent = fitOn ? '▣ 한 화면 켜짐' : '▤ 한 화면 꺼짐';
+document.body.classList.toggle('fit', fitOn); $('fitBtn').textContent = fitOn ? '▣ 화면: 한눈에 보기' : '▤ 화면: 크게 보기';
 $('colBtn').addEventListener('click', () => { const s = $('cols').style; s.display = s.display === 'block' ? 'none' : 'block'; });
 $('team').addEventListener('click', e => {
   const b = e.target.closest('button[data-view]'); if (!b) return;
@@ -492,7 +492,7 @@ function lossInfo(st, s) {
   const manual = parseFloat(localStorage.getItem(lossKey)), tname = TRACKS[s.track] || '이 트랙';
   if (manual > 0) return { loss: manual, src: '직접 입력한 값' };
   if (st.pitLoss > 0 && st.pitLossN >= 3) return { loss: st.pitLoss, src: (st.demo ? '데모 레이스의 가상 피트스톱 ' + st.pitLossN + '회에서 계산한 값 — 실제 ' + tname + ' 값이 아니며 저장되지 않습니다 (실제 기본값 ' + (PIT_TABLE[s.track] || DEFAULT_LOSS) + '초)' : '이번 레이스의 피트스톱 ' + st.pitLossN + '회에서 학습한 값 ((인랩 + 아웃랩) − 평소 랩 × 2 의 중앙값, 세이프티카 중 피트 제외)') };
-  if (st.pitSaved > 0) return { loss: st.pitSaved, src: tname + ' 이전 레이스에서 학습해 저장한 값 (피트스톱 ' + st.pitSavedN + '회)' };
+  if (st.pitSaved > 0) return { loss: st.pitSaved, src: tname + ' 지금까지의 레이스에서 누적 학습한 값 (피트스톱 ' + st.pitSavedN + '회의 중앙값 · 레이스를 할수록 정확해집니다)' };
   if (PIT_TABLE[s.track]) return { loss: PIT_TABLE[s.track], src: tname + ' 기본값 — ' + (PIT_MEASURED[s.track] ? '내 레이스 기록에서 측정' : '실제 F1 기준 추정') + ' · 레이스 중 자동 보정' };
   return { loss: DEFAULT_LOSS, src: '공통 기본값 · 레이스 중 자동 보정' };
 }
@@ -840,6 +840,7 @@ function drawMap(s, cars, x) {
 // ---- 타이어 마모 예측: 이번 스틴트의 랩별 마모로 랩당 마모율을 구해 레이스 끝까지 늘려 본다
 const WEAR = {};        // key -> { age, pts: [{ x: 랩 진행(랩 수), w: [FL, FR, RL, RR] }] }
 const WHEEL = ['FL', 'FR', 'RL', 'RR'], WEAR_LIMIT = 75;
+let LEARN_W = null;      // 서버가 누적 학습한 랩당 마모: { 컴파운드: { n, r: [FL, FR, RL, RR] } } (지금 트랙 · 레이스 길이)
 function slope(pts, k) { const n = pts.length; if (n < 2) return null; const mx = pts.reduce((a, q) => a + q.x, 0) / n, my = pts.reduce((a, q) => a + q.w[k], 0) / n; let a = 0, b = 0; for (const q of pts) { a += (q.x - mx) * (q.w[k] - my); b += (q.x - mx) * (q.x - mx); } return b > 0 ? a / b : null; }
 function wearModel(c, s) {
   if (!c.wear || !c.wear.some(v => v > 0)) return null;
@@ -849,10 +850,17 @@ function wearModel(c, s) {
   h.age = c.age;
   if (!h.pts.length || prog - h.pts[h.pts.length - 1].x >= 0.25) { h.pts.push({ x: prog, w: c.wear.slice() }); if (h.pts.length > 400) h.pts.shift(); }
   const span = h.pts.length ? prog - h.pts[0].x : 0, left = Math.max(0, s.totalLaps - prog), age = (c.age || 0) + (prog % 1);
-  const rate = WHEEL.map((_, k) => { let r = span >= 1 ? slope(h.pts.slice(-24), k) : null; if (!(r > 0) && age >= 0.5) r = c.wear[k] / age; return r > 0 ? r : 0; });
+  // 누적 학습 값(이 트랙 · 같은 레이스 길이 · 같은 컴파운드로 지금까지 달린 랩들의 랩당 마모)으로 스틴트 초반의 예측을 보정한다.
+  // 실측이 1랩뿐이면 학습 값 비중이 크고, 5랩 이상 쌓이면 이번 스틴트의 실측만 쓴다.
+  const lw = LEARN_W && LEARN_W[c.tyre] && LEARN_W[c.tyre].n >= 8 ? LEARN_W[c.tyre] : null; let src = span >= 1 ? 'meas' : 'age';
+  const rate = WHEEL.map((_, k) => { let r = span >= 1 ? slope(h.pts.slice(-24), k) : null; const L = lw ? lw.r[k] : 0;
+    if (r > 0) { if (L > 0 && span < 5) { const wg = span / 5; r = r * wg + L * (1 - wg); src = 'blend'; } }
+    else if (L > 0) { r = L; src = 'learn'; }
+    else if (age >= 0.5) r = c.wear[k] / age;
+    return r > 0 ? r : 0; });
   const end = c.wear.map((v, k) => v + rate[k] * left), wk = end.indexOf(Math.max(...end));
   const hit = rate[wk] > 0 ? prog + (WEAR_LIMIT - c.wear[wk]) / rate[wk] : Infinity;
-  return { h, prog, left, rate, end, wk, hit, measured: span >= 1, cur: c.wear };
+  return { h, prog, left, rate, end, wk, hit, measured: span >= 1, src, lwn: lw ? lw.n : 0, cur: c.wear };
 }
 // 사용자가 넣은 랩 번호: 그 랩이 끝날 때의 예상 마모도를 함께 보여 준다
 let wearLap = +(localStorage.getItem('tr.wearLap') || 0) || 0;
@@ -860,6 +868,7 @@ function setWearLap(v) { wearLap = v > 0 ? Math.round(v) : 0; if (wearLap) local
 document.addEventListener('input', e => { if (e.target && e.target.id === 'wearLap') setWearLap(+e.target.value); });
 document.addEventListener('click', e => { if (e.target && e.target.id === 'wearLapClr') { setWearLap(0); $('wearLap').value = ''; } if (e.target && e.target.id === 'ppLapClr') { $('ppLap').value = ''; setPpLap(0); } });
 function wearPanel(st, s, cars, x, race) {
+  LEARN_W = st.wearL || null;
   { const inp = $('wearLap'); if (document.activeElement !== inp) { inp.value = wearLap || ''; if (s) { inp.max = s.totalLaps || 200; inp.placeholder = s.totalLaps ? '1–' + s.totalLaps : '랩'; } } }
   if (!race || !s) { $('wearBody').innerHTML = '<div class="dim">레이스 세션에서 표시됩니다.</div>'; $('wearInfo').textContent = ''; return; }
   $('wearInfo').textContent = '남은 랩까지 지금 페이스로 닳는다고 볼 때';
@@ -885,7 +894,7 @@ function wearPanel(st, s, cars, x, race) {
       : '<div class="qmsg ' + (atW >= WEAR_LIMIT ? 'red' : atW >= 60 ? 'yellow' : 'green') + '" style="font-size:16px">' + n + '랩 종료 시 예상 최대 ' + atW.toFixed(0) + '% (' + WHEEL[at.indexOf(atW)] + ')' + (wearLap > n ? ' <span class="dim" style="font-weight:400">· 레이스는 ' + s.totalLaps + '랩까지</span>' : '') + '</div>';
     const msg = ok ? '끝까지 주행 가능' : warn ? '끝까지 가능 · 후반 그립 저하 주의' : (lapHit <= c.lap ? '이미 ' + WEAR_LIMIT + '% 초과 — 즉시 피트 권장' : lapHit + '랩에 ' + WEAR_LIMIT + '% 도달 — 그 전에 피트');
     return head + '<div class="qmsg ' + (ok ? 'green' : warn ? 'yellow' : 'red') + '">' + msg + '</div>' +
-      '<div class="qsub">종료 시 예상 최대 ' + worst.toFixed(0) + '% (' + WHEEL[m.wk] + ') · 남은 ' + m.left.toFixed(1) + '랩 · ' + (m.measured ? '이번 스틴트 실측 마모율' : '타이어 사용 랩 수로 추정 (1랩 뒤 실측으로 전환)') + '</div>' +
+      '<div class="qsub">종료 시 예상 최대 ' + worst.toFixed(0) + '% (' + WHEEL[m.wk] + ') · 남은 ' + m.left.toFixed(1) + '랩 · ' + (m.src === 'blend' ? '이번 스틴트 실측 + 누적 학습 보정 (학습 ' + m.lwn + '랩)' : m.src === 'learn' ? '누적 학습 마모율 (이 트랙 · 같은 타이어 ' + m.lwn + '랩 기록) · 1랩 뒤 실측 반영' : m.measured ? '이번 스틴트 실측 마모율' : '타이어 사용 랩 수로 추정 (1랩 뒤 실측으로 전환)') + '</div>' +
       avgMsg + pickMsg + '<canvas id="wearCv' + i + '"></canvas>' +
       '<table class="wt"><thead><tr><th></th>' + WHEEL.map((w, k) => '<th' + (k === m.wk ? ' style="color:var(--text)"' : '') + '>' + w + '</th>').join('') + '</tr></thead><tbody>' +
       '<tr><td>현재</td>' + m.cur.map(v => '<td class="' + wearCls(v) + '">' + v.toFixed(0) + '%</td>').join('') + '</tr>' +
@@ -981,7 +990,7 @@ function teamPanel(resp, cars, s, x) {
     const row = c && cars.find(k => k.mateId === t.id);
     let h = '<div class="mate' + (t.id === resp.viewId ? ' viewing' : '') + '"><h3><span class="dot' + (on ? ' on' : '') + '"></span>' + esc(nm) +
       '<span class="tag tm">' + t.slot + '</span>' + (t.id === resp.self ? '<span class="tag me">이 PC</span>' : '') +
-      (t.id === resp.viewId ? '<span class="tag tm">보는 중</span>' : '<button class="sm" data-view="' + esc(t.id) + '">이 화면 보기</button>') + '</h3>';
+      (t.id === resp.viewId ? '<span class="tag tm" title="지금 이 드라이버 기준으로 화면을 보고 있습니다">기준</span>' : '<button class="sm" data-view="' + esc(t.id) + '" title="이 드라이버 기준으로 화면 보기">선택</button>') + '</h3>';
     if (!t.online) h += '<div class="dim">연결 끊김</div>';
     else if (!c) h += '<div class="dim">' + (sm.live ? '관전 중 / 차량 없음' : '게임 데이터 대기') + '</div>';
     else {
@@ -1077,6 +1086,10 @@ function render(resp) {
       putH('drvPick', bt('both', '둘 다') + bt('d1', kl1 + ' ' + esc(nm(foc ? null : t1, k1))) + bt('d2', 'D2 ' + esc(n2)));
     }
     pk.style.display = two ? '' : 'none'; }
+  // 순위표의 두 대비 열 머리글: D1 · D2 대신 드라이버 이름 앞 3글자 (예: ALB 대비). 둘이 같아지면 D1 · D2 로 둔다
+  const ab3 = v => String(v || '').replace(/[^0-9A-Za-z가-힣]/g, '').toUpperCase().slice(0, 3);
+  let a1 = ab3(nm(foc ? null : t1, k1)), a2 = ab3(n2); if (!a1 || a1 === a2) { a1 = kl1; a2 = 'D2'; }
+  const hd1 = a1 + ' 대비', hd2 = (a2 || 'D2') + ' 대비';
   const overall = cars.reduce((m, c) => (c.best && (!m || c.best < m)) ? c.best : m, 0);
   const leaderBest = cars.length ? cars[0].best : 0;
   const li = s ? lossInfo(st, s) : null;
@@ -1104,7 +1117,7 @@ function render(resp) {
   if (!qm) wearPanel(st, s, cars, x, race);
   // 내용이 그대로면 다시 그리지 않는다 (0.4초마다 표 전체를 새로 만드는 부담과 깜빡임을 줄임)
   const setH = (id, h) => { const e = $(id); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
-  setH('thead', '<tr>' + vis.map(c => '<th>' + (c.id === 'd1' && foc ? '선택 대비' : c.label) + '</th>').join('') + '</tr>');
+  setH('thead', '<tr>' + vis.map(c => '<th>' + (c.id === 'd1' ? hd1 : c.id === 'd2' ? hd2 : c.label) + '</th>').join('') + '</tr>');
   setH('tbody', cars.map(c => '<tr data-i="' + c.i + '" class="' + ((d1 && c.i === d1.i) || (d2 && c.i === d2.i) ? 'ref' : '') + (c.mate ? ' mate' : '') + (c.rs >= 4 ? ' out' : '') + (x.last.has(c.i) ? ' lastTry' : '') + '">' +
     vis.map(col => '<td>' + col.r(c, x) + '</td>').join('') + '</tr>').join(''));
   $('count').textContent = cars.length ? cars.length + '대' : '';
