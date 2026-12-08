@@ -75,7 +75,13 @@
   .tag{display:inline-block;padding:0 6px;border-radius:3px;font-size:13px;background:var(--surface2);color:var(--text2);margin-left:4px}
   .lossT{color:#ff9c9c} .gainT{color:#53c556}
   #empty{padding:60px 20px;text-align:center;color:var(--text2)}
-  #matrix td,#matrix th{font-size:13px;padding:2px 5px}
+  /* 내 랩 일관성 표 */
+  .mx{width:auto;min-width:60%;margin:4px 0 6px} .mx th,.mx td{font-size:14px;padding:6px 12px;text-align:center;border:1px solid rgba(255,255,255,.09)} .mx th.l,.mx td.l{text-align:left}
+  .mx thead th{background:rgba(255,255,255,.05);color:var(--text)} .mx th.sg{font-size:13px;letter-spacing:.06em;border-bottom:2px solid} .mx .se{border-left:2px solid rgba(255,255,255,.28)}
+  .mx td.tm{text-align:left;font-weight:600} .mx tr.fastRow td.l,.mx tr.fastRow td.tm{background:rgba(22,163,74,.16)} .mx td.cb{background:rgba(22,163,74,.13)}
+  .mx tr.ft td{background:rgba(255,255,255,.04);color:var(--text2)} .mx tr.ft td.bt{color:#4fd163;font-weight:700} .mx tr.ft td.worst{color:#ff8f8f;font-weight:700}
+  .bestB{display:inline-block;background:#16a34a;color:#fff;font-weight:800;font-size:11.5px;letter-spacing:.05em;padding:1px 7px;border-radius:4px;vertical-align:1px}
+  .mxh{margin:14px 0 4px;font-size:15px}
   details summary{cursor:pointer;font-weight:600}
   .warn{color:#fbb315}
   ul.ins{margin:0;padding:0;list-style:none;display:grid;gap:6px}
@@ -931,14 +937,38 @@ async function renderConsistency(){
   if(mine.length<2){ const all=allMeta().filter(okLap), bt=all.length?Math.min(...all.map(m=>m.lapTimeMs)):0; mine=all.filter(m=>m.lapTimeMs<=bt*1.07).sort((x,y)=>String(x.date).localeCompare(String(y.date))).slice(-14); wide=true; }
   if(mine.length<2){ box.innerHTML='<span class="sub">이 트랙('+esc(track)+')에 내 유효 랩이 아직 '+mine.length+'개뿐입니다. 2개 이상 쌓이면 표시됩니다 (세션이 달라도 같은 트랙이면 합쳐서 봅니다).</span>'; return; }
   box.innerHTML='<span class="sub">계산 중…</span>';
-  const rows=[]; for(const m of mine){ try{ const lap=await getLap(m.file); const R=resample(lap,cmp.n); rows.push({m, seg:cmp.segs.map(s=>(R.t[s.end]-R.t[s.start])/1000)}); }catch(e){} }
+  const secs=(cmp.secs||[]).length===3?cmp.secs:null;
+  const rows=[]; for(const m of mine){ try{ const lap=await getLap(m.file); const R=resample(lap,cmp.n); rows.push({m, seg:cmp.segs.map(s=>(R.t[s.end]-R.t[s.start])/1000), sec:secs?secs.map(s=>(R.t[s.end]-R.t[s.start])/1000):null}); }catch(e){} }
+  if(rows.length<2){ box.innerHTML='<span class="sub">랩을 읽지 못했습니다.</span>'; return; }
   const best=cmp.segs.map((_,k)=>Math.min(...rows.map(r=>r.seg[k]))); const theo=best.reduce((a,b)=>a+b,0)*1000; const myBest=Math.min(...rows.map(r=>r.m.lapTimeMs));
   const spread=cmp.segs.map((_,k)=>{ const v=rows.map(r=>r.seg[k]-best[k]); return v.reduce((a,b)=>a+b,0)/v.length; });
   const worstK=spread.indexOf(Math.max(...spread));
+  // 코너 → 섹터: 코너의 에이펙스(없으면 구간 가운데)가 들어 있는 섹터
+  const secOf=sg=>{ if(!secs) return 0; const md=sg.apex!=null?sg.apex:(sg.start+sg.end)/2, i=secs.findIndex(s=>md>=s.start&&md<s.end); return i<0?2:i; }, sIdx=cmp.segs.map(secOf);
+  const nm=s=>s.name==='스타트 직선'?'직선':s.name, SC=['#e5484d','#4aa3ff','#e0b93b'];
+  const BEST='<span class="bestB">BEST</span>';
+  const cell=(v,b,scale,extra)=>{ const d=v-b; if(d<0.0005) return `<td class="cb${extra||''}" title="${v.toFixed(3)}초">${BEST}</td>`; const al=Math.min(0.85,0.10+d/scale*0.75); return `<td class="${extra||''}" style="background:rgba(235,98,99,${al.toFixed(2)})" title="${v.toFixed(3)}초">+${d.toFixed(2)}</td>`; };
+  const edge=k=>k>0&&sIdx[k]!==sIdx[k-1]?' se':'';   // 섹터가 바뀌는 칸의 왼쪽에 굵은 선
+  const lapLab=r=>wide?esc(String(r.m.date||"").slice(5,16)):"L"+r.m.lap, timeTd=r=>`<td class="tm${r.m.lapTimeMs===myBest?' fast':''}">${fmtT(r.m.lapTimeMs)}${r.m.lapTimeMs===myBest?' '+BEST:''}</td>`;
   let h=(wide?`<p class="sub">이 세션에는 내 유효 랩이 1개뿐이라 <b style="color:var(--text)">같은 트랙의 다른 세션 랩까지 합쳐</b> ${rows.length}개를 비교했습니다 (베스트의 107% 이내, 최근 순).</p>`:"")+`<p>이론상 베스트(구간별 최고 합산): <b>${fmtT(Math.round(theo))}</b> · 실제 베스트 ${fmtT(myBest)} 대비 <b class="gainT">${sgn((theo-myBest)/1000)}초</b> · 가장 들쭉날쭉한 구간: <b>${cmp.segs[worstK].name}</b> (평균 +${spread[worstK].toFixed(3)}초)</p>`;
-  h+='<table id="matrix"><thead><tr><th>랩</th><th>타임</th>'+cmp.segs.map(s=>`<th>${s.name==='스타트 직선'?'직선':s.name}</th>`).join('')+'</tr></thead><tbody>';
-  for(const r of rows){ h+=`<tr><td>${wide?esc(String(r.m.date||"").slice(5,16)):"L"+r.m.lap}</td><td>${fmtT(r.m.lapTimeMs)}</td>`+r.seg.map((v,k)=>{ const d=v-best[k]; const al=Math.min(0.75,d/0.3*0.75); return `<td style="background:rgba(235,98,99,${al.toFixed(2)})" title="${v.toFixed(3)}초">${d<0.0005?'<b>최고</b>':'+'+d.toFixed(2)}</td>`; }).join('')+'</tr>'; }
-  h+='<tr><td>최고</td><td></td>'+best.map(v=>`<td>${v.toFixed(2)}</td>`).join('')+'</tr></tbody></table><p class="sub">각 칸 = 그 구간에서 내 최고 기록 대비 손해(초). 색이 진할수록 손해가 큼. 구간 경계는 현재 A 랩 기준.</p>';
+  // ① 코너별
+  h+='<h3 class="mxh">① 코너별 — 각 랩이 그 코너에서 내 최고 기록보다 몇 초 느렸나</h3><table id="matrix" class="mx"><thead>';
+  if(secs){ h+='<tr><th colspan="2"></th>'; for(let s=0;s<3;s++){ const n=sIdx.filter(x=>x===s).length; if(n) h+=`<th colspan="${n}" class="sg se" style="color:${SC[s]};border-bottom-color:${SC[s]}">SECTOR ${s+1}</th>`; } h+='</tr>'; }
+  h+='<tr><th class="l">랩</th><th class="l">타임</th>'+cmp.segs.map((s,k)=>`<th class="${edge(k)}">${nm(s)}</th>`).join('')+'</tr></thead><tbody>';
+  for(const r of rows) h+=`<tr class="${r.m.lapTimeMs===myBest?'fastRow':''}"><td class="l">${lapLab(r)}</td>${timeTd(r)}`+r.seg.map((v,k)=>cell(v,best[k],0.3,edge(k))).join('')+'</tr>';
+  h+='<tr class="ft"><td class="l" colspan="2">평균 손해</td>'+spread.map((v,k)=>`<td class="${edge(k)}${k===worstK?' worst':''}">+${v.toFixed(2)}</td>`).join('')+'</tr>';
+  h+='<tr class="ft"><td class="l" colspan="2">내 최고 기록 (초)</td>'+best.map((v,k)=>`<td class="bt${edge(k)}">${v.toFixed(2)}</td>`).join('')+'</tr></tbody></table>';
+  // ② 섹터별: 어느 섹터가 약한지 → 그 섹터 안에서 줄일 코너
+  if(secs){ const sb=[0,1,2].map(s=>Math.min(...rows.map(r=>r.sec[s]))), sAvg=[0,1,2].map(s=>rows.reduce((a,r)=>a+r.sec[s]-sb[s],0)/rows.length), ws=sAvg.indexOf(Math.max(...sAvg));
+    const fix=[0,1,2].map(s=>{ const ks=cmp.segs.map((_,k)=>k).filter(k=>sIdx[k]===s).sort((a,b)=>spread[b]-spread[a]); return ks.slice(0,2).filter(k=>spread[k]>=0.01); });
+    h+=`<h3 class="mxh">② 섹터별 — 어느 섹터에서, 어느 코너를 줄여야 하나</h3>`+
+      `<p style="margin:4px 0 8px">가장 손해가 큰 섹터: <b style="color:${SC[ws]}">SECTOR ${ws+1}</b> (평균 <b class="lossT">+${sAvg[ws].toFixed(3)}초</b>)`+(fix[ws].length?` → 이 섹터에서 먼저 줄일 코너: `+fix[ws].map(k=>`<b>${nm(cmp.segs[k])}</b> (평균 +${spread[k].toFixed(2)}초)`).join(', '):'')+'</p>';
+    h+='<table class="mx" style="max-width:900px"><thead><tr><th class="l">랩</th><th class="l">타임</th>'+[0,1,2].map(s=>`<th class="sg se" style="color:${SC[s]};border-bottom-color:${SC[s]}">SECTOR ${s+1}</th>`).join('')+'</tr></thead><tbody>';
+    for(const r of rows) h+=`<tr class="${r.m.lapTimeMs===myBest?'fastRow':''}"><td class="l">${lapLab(r)}</td>${timeTd(r)}`+r.sec.map((v,s)=>{ const d=v-sb[s]; return d<0.0005?`<td class="cb se">${v.toFixed(3)} ${BEST}</td>`:`<td class="se" style="background:rgba(235,98,99,${Math.min(0.85,0.10+d/0.5*0.75).toFixed(2)})">${v.toFixed(3)} <b>+${d.toFixed(2)}</b></td>`; }).join('')+'</tr>';
+    h+='<tr class="ft"><td class="l" colspan="2">평균 손해</td>'+sAvg.map((v,s)=>`<td class="se${s===ws?' worst':''}">+${v.toFixed(3)}</td>`).join('')+'</tr>';
+    h+='<tr class="ft"><td class="l" colspan="2">섹터 최고 기록 (초)</td>'+sb.map(v=>`<td class="bt se">${v.toFixed(3)}</td>`).join('')+'</tr>';
+    h+='<tr class="ft"><td class="l" colspan="2">줄일 코너 (평균 손해 큰 순)</td>'+fix.map(ks=>`<td class="se" style="white-space:normal">${ks.length?ks.map(k=>`<b>${nm(cmp.segs[k])}</b> +${spread[k].toFixed(2)}`).join(' · '):'<span class="sub">고른 편</span>'}</td>`).join('')+'</tr></tbody></table>'; }
+  h+='<p class="sub"><span class="bestB">BEST</span> = 그 구간 · 섹터에서 내 최고 기록 · 숫자 = 최고 기록 대비 손해(초), 색이 진할수록 손해가 큼 · 초록 줄 = 가장 빠른 랩 · 구간 경계는 현재 A 랩 기준 · 칸에 마우스를 올리면 실제 통과 시간이 나옵니다.</p>';
   box.innerHTML=h;
 }
 
