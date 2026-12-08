@@ -356,6 +356,8 @@ function chart(id, o) {
   paint(null);
   cv.onmousemove = e => { const m = cv._X; if (!m) return; const r = cv.getBoundingClientRect(); const v = Math.round(m.x0 + (e.clientX - r.left - m.P.l) / (m.W - m.P.l - m.P.r) * (m.x1 - m.x0)); if (v < m.x0 || v > m.x1) return; paint(v);
     if (o.read) $(o.read).innerHTML = `<b>${o.xLabel || '랩'} ${v}</b> · ` + (o.series.filter(s => s.name).map(s => { const p = s.pts.find(q => q[0] === v); return p ? `<span style="color:${s.color}">●</span> ${esc(s.name)} <b>${o.yFmt ? o.yFmt(p[1]) : p[1]}</b>` : null; }).filter(Boolean).join(' · ') || '기록 없음'); };
+  // 따로 정한 설명 상자가 없는 그래프(마모 · 대미지 · 순위)도 커서 옆에 값 말풍선을 띄운다
+  if (!o.tip) o.tip = v => { const rows = o.series.filter(s => s.name).map(s => { const q = s.pts.find(z => z[0] === v); return q ? '<div><span style="color:' + s.color + '">●</span> ' + esc(s.name) + ' <b>' + (o.yFmt ? o.yFmt(q[1]) : q[1]) + '</b></div>' : ''; }).join(''); return rows ? '<b style="font-size:15px">' + (o.xLabel || '랩') + ' ' + v + '</b>' + rows : ''; };
   if (o.tip) { const mv = cv.onmousemove; cv.onmousemove = e => { mv(e); const m = cv._X; if (!m) return; const r = cv.getBoundingClientRect(), v = Math.round(m.x0 + (e.clientX - r.left - m.P.l) / (m.W - m.P.l - m.P.r) * (m.x1 - m.x0)), t = tipEl(), h = v < m.x0 || v > m.x1 ? '' : o.tip(v);
       if (!h) { t.style.display = 'none'; return; } t.innerHTML = h; t.style.display = 'block'; const tw = t.offsetWidth, th = t.offsetHeight;
       t.style.left = Math.max(8, e.clientX + 18 + tw > window.innerWidth ? e.clientX - tw - 18 : e.clientX + 18) + 'px'; t.style.top = Math.max(8, Math.min(window.innerHeight - th - 8, e.clientY - th / 2)) + 'px'; }; }
@@ -428,6 +430,48 @@ function colResizer(o) {
 }
 // 세션 요약: 세션 목록 | 내용 사이
 colResizer({ grid: '.wrap', col: 1, edge: 'r', v: '--side', key: 'rsz.sum.side', min: 220, keep: 500 });
+</script>
+<script>
+// ---- 공통 ①: 그래프 위에 마우스를 올리면 값 말풍선.  hoverPts(요소, [{x|xp, h, t}]) = 점마다 등록 (x: 요소 기준 px, xp: 폭의 %),
+//                hoverFn(요소, (mx, 폭, e) => html) = 연속 그래프.  ②: 칸보다 넓은 표는 열자마자 칸에 맞게 줄여 전부 보이게 한다.
+(function () {
+  let tip = null, cur = null;
+  const T = () => { if (!tip) { tip = document.createElement('div'); tip.id = 'hvTip'; tip.style.cssText = 'position:fixed;z-index:60;display:none;pointer-events:none;background:#16181d;border:1px solid #3a3f4a;border-radius:8px;padding:7px 11px;font:13.5px/1.55 "Segoe UI","Malgun Gothic",sans-serif;color:#e8eaed;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;font-variant-numeric:tabular-nums'; document.body.appendChild(tip); } return tip; };
+  const hide = () => { if (tip) tip.style.display = 'none'; cur = null; };
+  const show = (el, e, html) => { if (!html) { hide(); return; } const t = T(); t.innerHTML = html; t.style.display = 'block'; cur = el; const tw = t.offsetWidth, th = t.offsetHeight;
+    t.style.left = Math.max(8, e.clientX + 16 + tw > innerWidth ? e.clientX - tw - 16 : e.clientX + 16) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - th - 8, e.clientY - th - 12)) + 'px'; };
+  const bind = el => { if (el._hvOn) return; el._hvOn = true;
+    el.addEventListener('mousemove', e => { const r = el.getBoundingClientRect(), mx = e.clientX - r.left;
+      if (el._hf) { let h = ''; try { h = el._hf(mx, r.width, e) || ''; } catch (x) {} show(el, e, h); return; }
+      const p = el._hp || []; let bx = null, bd = 1e9; for (const q of p) { const x = q.xp != null ? q.xp / 100 * r.width : q.x, d = Math.abs(x - mx); if (d < bd) { bd = d; bx = x; } }
+      if (bx == null || bd > 70) { hide(); return; }
+      const hit = p.filter(q => Math.abs((q.xp != null ? q.xp / 100 * r.width : q.x) - bx) < 0.6);
+      show(el, e, (hit[0].h ? '<b>' + hit[0].h + '</b><br>' : '') + hit.map(q => q.t).join('<br>')); });
+    el.addEventListener('mouseleave', hide); };
+  window.hoverPts = (el, pts) => { if (!el) return; el._hp = pts; el._hf = null; bind(el); };
+  window.hoverFn = (el, fn) => { if (!el) return; el._hf = fn; bind(el); };
+  window.hvDot = (col, name, val) => '<span style="color:' + col + '">●</span> ' + name + ' <b>' + val + '</b>';
+  // 화면을 다시 그리면서 그래프가 사라졌는데 말풍선만 남는 일이 없게
+  document.addEventListener('mousemove', e => { if (cur && e.target !== cur && !(cur.contains && cur.contains(e.target))) hide(); }, true);
+
+  // 표 자동 맞춤: 표가 자기 칸(부모)보다 넓어 오른쪽이 잘리면 zoom 으로 줄인다 (최소 60%). 칸이 넓어지면 다시 커진다.
+  // data-nofit 이 붙은 표와 라이브 타이밍 순위표(자체 맞춤)는 건드리지 않는다.
+  function fitTables() {
+    for (const t of document.querySelectorAll('table')) {
+      if (t.dataset.nofit != null || t.classList.contains('livet') || t.matches('.left .scroll > table') || !t.offsetParent) continue;
+      const p = t.parentElement; if (!p || p.tagName === 'TD' || p.tagName === 'TH') continue;
+      const z = t.style.zoom;
+      if (!z && p.scrollWidth <= p.clientWidth + 1) continue;
+      if (z) t.style.zoom = '';
+      const cs = getComputedStyle(p), avail = p.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0), nat = t.offsetWidth;
+      if (avail > 50 && nat > avail + 1) t.style.zoom = Math.max(0.6, Math.floor(avail / nat * 100) / 100);
+    }
+  }
+  let raf = 0; const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; try { fitTables(); } catch (e) {} }); };
+  window.fitTables = later;
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', later); window.addEventListener('load', later); later();
+})();
 </script>
 </body>
 </html>
