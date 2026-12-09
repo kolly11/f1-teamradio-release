@@ -1175,13 +1175,13 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp ? '<div class="kv"><span>피트 시 복귀</span><span>' + ppCell(c) + '</span></div>' : '') + '</div>'; }
-  $('teamInfo').textContent = resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : '';
+  $('teamInfo').textContent = resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
   if (resp.role === 'solo' && team.length <= 1) {
     $('team').innerHTML = '<div class="note">방 없음. TeamRadio 프로그램 창에서 방 이름으로 방을 만들거나 입장하면 두 드라이버의 타이어·ERS·랩타임을 여기서 함께 봅니다.</div>' + fh;
     return;
   }
   $('team').innerHTML = team.map(t => {
-    t.slot = t.host ? 'D1' : 'D2';
+    t.slot = t.host || (resp.role === 'solo' && t.id === resp.self) ? 'D1' : 'D2';
     const sm = t.sum || {}, c = sm.car, on = t.online && sm.live;
     const nm = t.name || (c && c.name) || '드라이버';
     const row = c && cars.find(k => k.mateId === t.id);
