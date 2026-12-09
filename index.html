@@ -195,7 +195,7 @@
   .body { padding: 10px 12px; }
   .kv { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid #1d2532; }
   .kv:last-child { border: 0; }
-  .kv span:first-child { color: var(--dim); }
+  .kv span:first-child { color: var(--dim); } .kv > span:first-child { flex: none; white-space: nowrap; } .kv > span:last-child { min-width: 0; text-align: right; }
   .big { font-size: 30px; font-weight: 700; line-height: 1.1; }
   .cols { position: absolute; right: 16px; top: 54px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; z-index: 10; display: none; }
   .cols label { display: block; padding: 2px 0; cursor: pointer; }
@@ -210,7 +210,9 @@
   /* ERS 칸: 숫자 · 모드 글자의 자리를 미리 잡아 둔다 → 배터리가 줄고 늘어도 열 너비(= 순위표 크기)가 변하지 않는다 */
   .ersv { display: inline-block; width: 4.2ch; text-align: right; } .ersm { display: inline-block; width: 3.4em; margin-left: 4px; font-size: .9em; }
   .otbg { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #12304f; color: #5ab0ff; } .otbg.on { background: #4a2a08; color: var(--orange); } .otbg.no { background: transparent; color: var(--dim); font-weight: 400; padding: 0; }
-  .gapv { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  .gapv { min-width: 0; text-align: right; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; } .gapv .gs { white-space: nowrap; }
+  .st.mini { min-width: 0; padding: 0 5px; font-size: 11px; letter-spacing: 0; }
+  .kv > span:last-child:has(> .tt), .kv > span:last-child:has(> .wear) { flex: none; }
   .tt { display: grid; grid-template-columns: 36px 36px; gap: 0 6px; line-height: 1.25; font-size: 14px; text-align: right; }
   /* 앞차 · 뒷차 정보 */
   #nearCard { margin: 12px 16px 0; } #nearBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; padding: 6px 10px; }
@@ -1120,19 +1122,36 @@ window.addEventListener('resize', fitStandings);
 //  · gapRow: 앞차 · 뒷차와의 간격 한 줄 (레이스 = 트랙 위 시간 차, 퀄리파잉 = 최고 랩 차이). row = 순위표 안의 같은 차량, 없으면 생략
 //  · otBadge: OT(오버테이크 모드)를 받았는지 → ERS 줄에 붙인다
 //  · lapBadge: 퀄리파잉에서 지금 랩의 종류(OUT / FLYING / IN LAP) → 첫 줄에 붙인다
-function gapRow(row, cars, isRace) {
+function gapRow(row, cars, isRace, len) {
   if (!row) return '';
-  const by = cars.slice().sort((a, b) => a.pos - b.pos), k = by.findIndex(q => q.i === row.i), fr = k > 0 ? by[k - 1] : null, bk = k >= 0 && k + 1 < by.length ? by[k + 1] : null, AB = abbrs(cars);
+  const AB = abbrs(cars), onTrk = c => c.pit !== 2 && c.ds !== 0 && c.ld != null && c.ld >= 0 && c.rs >= 2 && c.rs <= 3;
+  let fr = null, bk = null, dF = 0, dB = 0, track = false;
+  if (!isRace && len > 0 && onTrk(row)) {
+    // 퀄리파잉에서 내가 트랙 위에 있으면: 순위가 아니라 트랙에서 실제로 내 앞 · 뒤를 달리는 차 (트래픽 확인용), 거리(m)로 표시
+    track = true;
+    for (const o of cars) { if (o.i === row.i || !onTrk(o)) continue; const d = ((o.ld - row.ld) % len + len) % len;
+      if (!fr || d < dF) { fr = o; dF = d; } if (!bk || len - d < dB) { bk = o; dB = len - d; } }
+  } else { const by = cars.slice().sort((a, b) => a.pos - b.pos), k = by.findIndex(q => q.i === row.i); fr = k > 0 ? by[k - 1] : null; bk = k >= 0 && k + 1 < by.length ? by[k + 1] : null; }
+  const stm = o => { const st = statOf(o, { race: false }); return ' <span class="st mini ' + st[1] + '">' + STAT_EN[st[0]] + '</span>'; };
   const one = (o, front) => {
-    if (!o) return '<span class="dim">' + (front ? '▲ 없음' : '▼ 없음') + '</span>';
+    const ar = '<span class="dim">' + (front ? '▲' : '▼') + '</span> ';
+    if (!o) return '<span class="gs">' + ar + '<span class="dim">없음</span></span>';
     let g;
     if (isRace) { const ms = front ? row.int : o.int; g = ms > 0 ? '<b class="' + (front ? 'red' : 'green') + '">' + (ms / 1000).toFixed(3) + '</b>' : '<span class="dim">—</span>'; }
+    else if (track) g = '<b>' + Math.round(front ? dF : dB) + 'm</b>';
     else g = o.best && row.best ? '<b class="' + (o.best < row.best ? 'red' : 'green') + '">' + gapT(o.best - row.best) + '</b>' : '<span class="dim">—</span>';
-    return '<span title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (isRace ? ' · 트랙 위 시간 차(초)' : ' · 최고 랩 차이') + '"><span class="dim">' + (front ? '▲' : '▼') + ' ' + esc(AB[o.i] || nameOf(o)) + '</span> ' + g + '</span>'; };
-  return '<div class="kv"><span>앞 / 뒤 간격</span><span class="gapv">' + one(fr, true) + ' <span class="dim">·</span> ' + one(bk, false) + '</span></div>';
-}
-const otBadge = c => c.otA === undefined ? '' : c.otOn ? ' <span class="otbg on" title="오버테이크 모드 작동 중">OT 작동</span>' : c.otL ? ' <span class="otbg" title="이번 랩에 오버테이크 모드를 받음">OT 받음</span>' : ' <span class="otbg no" title="이번 랩에는 오버테이크 모드 없음">OT 없음</span>';
-function lapBadge(c, isRace) { if (isRace) return ''; const st = statOf(c, { race: false }); return '<span class="st ' + st[1] + '" style="margin-right:6px">' + STAT_EN[st[0]] + '</span>' + (st[1] === 'fly' && c.inv ? '<span class="red" style="margin-right:6px">INVALID</span>' : ''); }
+    return '<span class="gs" title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (isRace ? ' · 트랙 위 시간 차(초)' : track ? ' · 트랙 위 거리' : ' · 최고 랩 차이') + '">' + ar + '<span class="dim">' + esc(AB[o.i] || nameOf(o)) + '</span> ' + g + (isRace ? '' : stm(o)) + '</span>'; };
+  let h = '<div class="kv"><span title="' + (isRace ? '바로 앞 · 뒤 순위 차량과의 시간 차' : track ? '트랙에서 실제로 내 앞 · 뒤를 달리는 차량과의 거리, 그 차의 랩 종류' : '순위표에서 바로 앞 · 뒤 차량과의 최고 랩 차이, 그 차의 랩 종류') + '">앞 / 뒤</span><span class="gapv">' + one(fr, true) + one(bk, false) + '</span></div>';
+  if (isRace) {   // 레이스: 앞 · 뒤차의 배터리와 OT(오버테이크 모드) 보유 여부
+    const bat = (o, front) => { const ar = '<span class="dim">' + (front ? '▲' : '▼') + '</span> ';
+      if (!o) return '<span class="gs">' + ar + '<span class="dim">—</span></span>';
+      const priv = hidden(o) && !o.tyre;
+      return '<span class="gs" title="' + (front ? '앞차 ' : '뒷차 ') + esc(nameOf(o)) + '">' + ar + (o.ers === undefined || priv ? '<span class="dim">' + (priv ? '비공개' : '—') + '</span>' : '<b>' + o.ers + '%</b>') + (priv ? '' : otBadge(o)) + '</span>'; };
+    h += '<div class="kv"><span title="앞 · 뒤차의 배터리 잔량과 이번 랩 오버테이크 모드 보유 여부">앞 / 뒤 배터리</span><span class="gapv">' + bat(fr, true) + bat(bk, false) + '</span></div>';
+  }
+  return h;
+}const otBadge = c => c.otA === undefined ? '' : c.otOn ? ' <span class="otbg on" title="오버테이크 모드 작동 중">OT 작동</span>' : c.otL ? ' <span class="otbg" title="이번 랩에 오버테이크 모드를 받음">OT 받음</span>' : ' <span class="otbg no" title="이번 랩에는 오버테이크 모드 없음">OT 없음</span>';
+function lapBadge(c, isRace) { if (isRace) return ''; const st = statOf(c, { race: false }); return '<span class="st mini ' + st[1] + '" style="margin-right:6px">' + STAT_EN[st[0]] + '</span>' + (st[1] === 'fly' && c.inv ? '<span class="red" style="margin-right:6px">INVALID</span>' : ''); }
 function teamPanel(resp, cars, s, x) {
   const team = resp.team || [];
   let fh = '';
@@ -1140,10 +1159,10 @@ function teamPanel(resp, cars, s, x) {
     fh = '<div class="mate viewing"><h3><span class="dot on"></span><span class="nm" title="' + esc(nameOf(c)) + '">' + esc(nameOf(c)) + '</span><span class="tag tm" title="순위표에서 기준으로 선택한 드라이버">기준</span><span class="sp"></span><button class="sm" data-unfocus="1">선택 해제</button></h3>' +
       '<div class="kv"><span>' + (TRACKS[s.track] || '트랙') + ' · ' + (TYPES[s.type] || '') + '</span><span>' + lapBadge(c, x.race) + '<b>P' + c.pos + '</b> · ' + c.lap + '랩</span></div>' +
       '<div class="kv"><span>전랩 / 최고</span><span>' + lapT(c.last) + ' / <span class="green">' + lapT(c.best) + '</span></span></div>' +
-      gapRow(c, cars, x.race) +
+      gapRow(c, cars, x.race, s.trackLength) +
       '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
       '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
-      '<div class="kv"><span>타이어 온도 (심부)</span><span>' + ttHtml(c) + '</span></div>' +
+      '<div class="kv"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
       '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
       '<div class="kv"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp ? '<div class="kv"><span>피트 시 복귀</span><span>' + ppCell(c) + '</span></div>' : '') + '</div>'; }
@@ -1166,10 +1185,10 @@ function teamPanel(resp, cars, s, x) {
       c.isPlayer = true;
       h += '<div class="kv"><span>' + (TRACKS[sm.track] || '트랙') + ' · ' + (TYPES[sm.type] || '') + '</span><span>' + lapBadge(c, sm.type >= 15 && sm.type <= 17) + '<b>P' + c.pos + '</b> · ' + c.lap + '랩</span></div>' +
         '<div class="kv"><span>전랩 / 최고</span><span>' + lapT(c.last) + ' / <span class="green">' + lapT(c.best) + '</span></span></div>' +
-        gapRow(row, cars, sm.type >= 15 && sm.type <= 17) +
+        gapRow(row, cars, sm.type >= 15 && sm.type <= 17, s ? s.trackLength : 0) +
         '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
         '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
-        '<div class="kv"><span>타이어 온도 (심부)</span><span>' + ttHtml(c) + '</span></div>' +
+        '<div class="kv"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
         '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
         '<div class="kv"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
         (row && row.pp ? '<div class="kv"><span>피트 시 복귀</span><span>' + ppCell(row) + '</span></div>' : '');
