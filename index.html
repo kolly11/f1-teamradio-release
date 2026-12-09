@@ -135,7 +135,8 @@
   @media (min-width: 1500px) and (min-height: 700px) {
     body.fit { height: 100vh; overflow: hidden; display: grid; padding: 0 10px 8px; box-sizing: border-box; gap: 8px 10px;
       position: relative; grid-template-columns: minmax(0, 1fr) var(--c2, clamp(290px, 16vw, 430px)) var(--c3, clamp(380px, 21vw, 540px));
-      grid-template-rows: auto auto auto auto minmax(0, 35fr) minmax(0, 27fr) minmax(0, 38fr); }
+      /* 5 = 드라이버(내용 높이), 6 = 날씨(내용 높이), 7 · 8 = 남는 높이. 오른쪽 칸의 타이어 마모 예측이 7 + 8 을 다 쓰고, 가운데 칸은 트랙 맵 5–7 · 피트 예측 8 (최대 560px) */
+      grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) minmax(0, 560px); }
     body.fit > header { grid-column: 1 / 4; position: static; margin: 0 -10px; padding: 6px 12px; gap: 6px 18px; }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
     body.fit > #qBar { padding: 4px 16px; } body.fit #qbTime { font-size: 40px; }
@@ -149,17 +150,17 @@
     body.fit #engCard { grid-column: 1 / 4; margin: 0; display: flex; align-items: center; }
     body.fit #engCard h2 { border: 0; white-space: nowrap; flex: none; } body.fit #engCard h2 .legend + .legend { display: none; }
     body.fit #engBody { flex: 1; min-width: 0; height: 60px; overflow: hidden; padding: 3px 6px; }
-    body.fit .left { grid-column: 1; grid-row: 5 / 8; gap: 8px; min-height: 0; }
+    body.fit .left { grid-column: 1; grid-row: 5 / 9; gap: 8px; min-height: 0; }
     body.fit .left > .card { display: flex; flex-direction: column; } body.fit .left > .card:first-child { flex: 1 1 0; }
     body.fit .left .scroll { flex: 1 1 0; min-height: 0; overflow: auto; } body.fit .left .note { display: none; }
     body.fit #finalCard { flex: 0 1 45%; }
-    body.fit aside > .card:first-child { grid-column: 2; grid-row: 5 / 7; display: flex; flex-direction: column; } body.fit.qm aside > .card:first-child { grid-row: 5 / 8; }
+    body.fit aside > .card:first-child { grid-column: 2; grid-row: 5 / 8; display: flex; flex-direction: column; } body.fit.qm aside > .card:first-child { grid-row: 5 / 9; }
     body.fit aside > .card:first-child h2 { flex-wrap: wrap; gap: 2px 8px; } body.fit aside > .card:first-child .legend { font-size: 12px; }
     body.fit #mapCv { flex: 1 1 0; height: 0; min-height: 0; }
-    body.fit #ppCard { grid-column: 2; grid-row: 7; overflow: auto; }
-    body.fit #drvCard { grid-column: 3; grid-row: 5; overflow: auto; }
-    body.fit #wxCard { grid-column: 3; grid-row: 6; overflow: auto; }
-    body.fit #wearCard, body.fit #qCard { grid-column: 3; grid-row: 7; overflow: auto; }
+    body.fit #ppCard { grid-column: 2; grid-row: 8; overflow: auto; }
+    body.fit #drvCard { grid-column: 3; grid-row: 5; overflow: auto; max-height: 36vh; }
+    body.fit #wxCard { grid-column: 3; grid-row: 6; overflow: auto; max-height: 26vh; }
+    body.fit #wearCard, body.fit #qCard { grid-column: 3; grid-row: 7 / 9; overflow: auto; }
     body.fit #wearCard .body > .dim, body.fit #ppLapNote { display: none; } body.fit #lossSrc { font-size: 11px !important; line-height: 1.25; }
     body.fit #wxCard h2 .legend { display: none; } body.fit #wxSel { font-size: 13px; margin: 0 4px; padding: 1px 6px; }
     body.fit .wxplot { margin: 0 8px 2px; } body.fit .wxplot span { font-size: 11px; }
@@ -172,7 +173,7 @@
     body.fit .mate .tyre { width: 16px; height: 16px; border-width: 2px; font-size: 10px; margin-right: 4px; }
     body.fit .mate .otbg { font-size: 11px; padding: 0 4px; } body.fit .mate .otbg i { display: none; } body.fit .mate .otbg.no { text-decoration: line-through; }
     body.fit .mate .st.mini { font-size: 10px; padding: 0 4px; } body.fit .gapv { gap: 0 6px; }
-    body.fit .wxplot { height: 72px; } body.fit .mate .hf { display: none; } body.fit .mate .sf { display: inline; } body.fit #team .mate { padding: 4px 8px; } body.fit #team .mate h3 { margin: 0 0 2px; } body.fit .body { padding: 6px 10px; } body.fit .pp h4 { margin: 4px 0; }
+    body.fit .wxplot { height: 72px; } body.fit #wearBody canvas { height: clamp(110px, 14vh, 170px); margin-top: 4px; } body.fit .mate .hf { display: none; } body.fit .mate .sf { display: inline; } body.fit #team .mate { padding: 4px 8px; } body.fit #team .mate h3 { margin: 0 0 2px; } body.fit .body { padding: 6px 10px; } body.fit .pp h4 { margin: 4px 0; }
     body.fit .left td { padding-top: 3px; padding-bottom: 3px; }
     body.fit table.tight th, body.fit table.tight td { padding-left: 3px; padding-right: 3px; } body.fit table.tight .ers { width: 38px; } body.fit table.tight .st { min-width: 72px; padding: 2px 3px; }
     body.fit table.tight .wear { grid-template-columns: 30px 30px; gap: 0 2px; }
@@ -1394,8 +1395,8 @@ function colResizer(o) {
 }
 // 전략 화면: 한 화면 배치 = 순위표 | 트랙 맵·피트 | 드라이버·날씨·마모 사이 두 군데, 일반 배치 = 순위표 | 오른쪽 카드 사이
 { const redraw = () => { if (typeof last !== 'undefined' && last) render(last); };
-  colResizer({ grid: document.body, col: 2, edge: 'l', v: '--c2', key: 'rsz.idx.c2', rows: '5 / 8', cls: 'rszFit', min: 240, keep: 900, on: redraw });
-  colResizer({ grid: document.body, col: 3, edge: 'l', v: '--c3', key: 'rsz.idx.c3', rows: '5 / 8', cls: 'rszFit', min: 300, keep: 900, also: { col: 2, v: '--c2', key: 'rsz.idx.c2', min: 240 }, on: redraw });
+  colResizer({ grid: document.body, col: 2, edge: 'l', v: '--c2', key: 'rsz.idx.c2', rows: '5 / 9', cls: 'rszFit', min: 240, keep: 900, on: redraw });
+  colResizer({ grid: document.body, col: 3, edge: 'l', v: '--c3', key: 'rsz.idx.c3', rows: '5 / 9', cls: 'rszFit', min: 300, keep: 900, also: { col: 2, v: '--c2', key: 'rsz.idx.c2', min: 240 }, on: redraw });
   colResizer({ grid: 'main', col: 2, edge: 'l', v: '--aside', key: 'rsz.idx.aside', min: 320, keep: 500, on: redraw }); }
 </script>
 <script>
