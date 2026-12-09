@@ -218,6 +218,7 @@
   .ersv { display: inline-block; width: 4.2ch; text-align: right; } .ersm { display: inline-block; width: 3.4em; margin-left: 4px; font-size: .9em; }
   .otbg { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #12304f; color: #5ab0ff; } .otbg.on { background: #4a2a08; color: var(--orange); } .otbg.no { background: transparent; color: var(--dim); font-weight: 400; padding: 0; } .otbg i, .kv i.hf, .kv i.sf { font-style: normal; } .kv i.sf { display: none; }
   .gapv { min-width: 0; text-align: right; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; } .gapv .gs { white-space: nowrap; }
+  .gapv .fb { color: var(--text, #e6edf3); font-weight: 700; opacity: .75; }
   .st.mini { min-width: 0; padding: 0 5px; font-size: 11px; letter-spacing: 0; }
   .kv > span:last-child:has(> .tt), .kv > span:last-child:has(> .wear) { flex: none; }
   .tt { display: grid; grid-template-columns: 36px 36px; gap: 0 6px; line-height: 1.25; font-size: 14px; text-align: right; }
@@ -1141,7 +1142,7 @@ function gapRow(row, cars, isRace, len) {
   } else { const by = cars.slice().sort((a, b) => a.pos - b.pos), k = by.findIndex(q => q.i === row.i); fr = k > 0 ? by[k - 1] : null; bk = k >= 0 && k + 1 < by.length ? by[k + 1] : null; }
   const stm = o => { const st = statOf(o, { race: false }); return ' <span class="st mini ' + st[1] + '">' + STAT_EN[st[0]] + '</span>'; };
   const one = (o, front) => {
-    const ar = '<span class="dim">' + (front ? '▲' : '▼') + '</span> ';
+    const ar = '<span class="fb">' + (front ? '앞' : '뒤') + '</span> ';
     if (!o) return '<span class="gs">' + ar + '<span class="dim">없음</span></span>';
     let g;
     if (isRace) { const ms = front ? row.int : o.int; g = ms > 0 ? '<b class="' + (front ? 'red' : 'green') + '">' + (ms / 1000).toFixed(3) + '</b>' : '<span class="dim">—</span>'; }
@@ -1150,7 +1151,7 @@ function gapRow(row, cars, isRace, len) {
     return '<span class="gs" title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (isRace ? ' · 트랙 위 시간 차(초)' : track ? ' · 트랙 위 거리' : ' · 최고 랩 차이') + '">' + ar + '<span class="dim">' + esc(AB[o.i] || nameOf(o)) + '</span> ' + g + (isRace ? '' : stm(o)) + '</span>'; };
   let h = '<div class="kv"><span title="' + (isRace ? '바로 앞 · 뒤 순위 차량과의 시간 차' : track ? '트랙에서 실제로 내 앞 · 뒤를 달리는 차량과의 거리, 그 차의 랩 종류' : '순위표에서 바로 앞 · 뒤 차량과의 최고 랩 차이, 그 차의 랩 종류') + '"><i class="hf">앞 / 뒤</i></span><span class="gapv">' + one(fr, true) + one(bk, false) + '</span></div>';
   if (isRace) {   // 레이스: 앞 · 뒤차의 배터리와 OT(오버테이크 모드) 보유 여부
-    const bat = (o, front) => { const ar = '<span class="dim">' + (front ? '▲' : '▼') + '</span> ';
+    const bat = (o, front) => { const ar = '<span class="fb">' + (front ? '앞' : '뒤') + '</span> ';
       if (!o) return '<span class="gs">' + ar + '<span class="dim">—</span></span>';
       const priv = hidden(o) && !o.tyre;
       return '<span class="gs" title="' + (front ? '앞차 ' : '뒷차 ') + esc(nameOf(o)) + '">' + ar + (o.ers === undefined || priv ? '<span class="dim">' + (priv ? '비공개' : '—') + '</span>' : '<b>' + o.ers + '%</b>') + (priv ? '' : otBadge(o)) + '</span>'; };
