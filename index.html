@@ -143,7 +143,7 @@
     body.fit > header #hView, body.fit > header #hFlag { flex: 0 1 auto; min-width: 0; overflow: hidden; }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
     /* 퀄리파잉 막대는 높이를 고정: 문구가 바뀌거나(종료 · 추가 시간 · 마지막 랩 차량) 길어져도 아래 칸들이 위아래로 움직이지 않게 한 줄씩 … 으로 줄인다 */
-    body.fit > #qBar { padding: 4px 16px; height: 70px; box-sizing: border-box; overflow: hidden; } body.fit #qbTime { font-size: 40px; }
+    body.fit > #qBar { padding: 3px 16px; height: 70px; box-sizing: border-box; overflow: hidden; } body.fit #qbTime { font-size: 40px; display: block; line-height: 42px; } body.fit .qbt small { font-size: 13px; line-height: 16px; }
     body.fit #qbMsg, body.fit #qbMsg small, body.fit #qbLast { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } body.fit #qbLast { max-height: 1.5em; }
     body.fit #topRow, body.fit main, body.fit aside { display: contents; }
     body.fit > .rszFit { display: block; left: -10px; } body.fit main > .rsz { display: none; }
@@ -207,10 +207,26 @@
     body.fit .mate .kv { padding: 0; font-size: 12px; gap: 6px; line-height: 16px; height: 17px; align-items: center; overflow: hidden; } body.fit .mate .kv.dz { display: none; }
     /* 드라이버 카드 줄 높이 고정: 피트 · OT 배지가 생기거나 사라져도 카드가 1~2px 커졌다 작아졌다 하며 아래 카드를 밀지 않게 */
     body.fit .mate .kv :is(.pitb, .otb, .st, .tag) { line-height: 14px; padding-top: 0; padding-bottom: 0; font-size: 11.5px; vertical-align: middle; }
-    body.fit .mate .wear, body.fit .mate .tt { grid-template-columns: repeat(4, auto); gap: 0 6px; font-size: 12px; line-height: 1.4; }
+    body.fit .mate .wear, body.fit .mate .tt { grid-template-columns: repeat(4, auto); gap: 0 6px; font-size: inherit; line-height: 1.4; }
     body.fit .mate .tyre { width: 16px; height: 16px; border-width: 2px; font-size: 10px; margin-right: 4px; }
     body.fit .mate .otbg { font-size: 11px; padding: 0 4px; } body.fit .mate .otbg i { display: none; } body.fit .mate .otbg.no { text-decoration: line-through; }
     body.fit .mate .st.mini { font-size: 10px; padding: 0 4px; } body.fit .gapv { gap: 0 6px; }
+    /* 앞 / 뒤 줄은 앞차 · 뒷차를 한 줄씩 (두 줄 고정 높이) → 겹치거나 잘리지 않고, 이름도 줄이지 않고 전체를 보여 준다 (아주 길 때만 …) */
+    body.fit .mate .kv.gap { height: 34px; } body.fit .mate .kv.gap > span:first-child { flex: none; }
+    body.fit .mate .kv.gap .gapv { flex: 1 1 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-end; justify-content: center; }
+    body.fit .mate .kv.gap .gs { display: flex; align-items: center; gap: 3px; max-width: 100%; min-width: 0; line-height: 17px; height: 17px; }
+    body.fit .mate .kv.gap .gs .st.mini { padding: 0 3px; letter-spacing: -.2px; } body.fit .mate .kv.gap .fb { font-size: 11px; }
+    body.fit .mate .kv.gap .gs > * { flex: none; } body.fit .mate .kv.gap .gs .gn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* 이름 칸: 이름을 먼저 보여 주고 버튼 · 태그를 줄인다 (이 PC 표시는 이름에 마우스를 올리면 보임) */
+    body.fit .mate h3 .tag.me { display: none; } body.fit .mate h3 button { padding: 1px 7px; font-size: 12px; } body.fit .mate h3 .nm { flex: 0 1 auto; }
+    /* 드라이버가 3명 이상이면 카드가 두 줄이 되므로 높이 한도를 늘린다 (아래 마모 카드는 단계적으로 접혀 맞춰진다) */
+    body.fit #team:has(> .mate:nth-child(3)) .mate .kv.opt, body.fit.tl1 #team .mate .kv.opt { display: none; } body.fit.tl2 #wxCard .wxplot { display: none; }   /* tl1 · tl2: 아래 카드가 마지막 단계까지 접어도 넘칠 때(아주 작은 화면) */
+    /* 3장이면 마지막(홀수 번째) 카드는 가로 전체를 쓰고 줄을 두 칸으로 나눠 높이를 줄인다 */
+    body.fit #team:has(> .mate:nth-child(3)) > .mate:nth-child(odd):last-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-content: start; border-right: 0; }
+    body.fit #team:has(> .mate:nth-child(3)) > .mate:nth-child(odd):last-child > :is(h3, .kv.gap, .dim) { grid-column: 1 / -1; }   /* 드라이버 카드가 3장 이상이면 심부 온도 · 피트 시 복귀 · 앞뒤 배터리 줄을 접는다 (크게 보기에서는 모두 보임) */
+    /* 퀄리 상단 막대: 마지막 트라이 차량이 있으면 설명 문구를 숨기고 차량 칩을 한 줄로 (높이 고정 70px 안에서 잘리지 않게) */
+    body.fit #qbMsg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } body.fit #qBar:has(#qbLast:not(:empty)) #qbMsg small { display: none; }
+    body.fit #qbLast { flex-wrap: nowrap; overflow: hidden; margin-top: 4px; } body.fit #qbLast:empty { display: none; } body.fit #qbLast > * { flex: none; }
     body.fit .wxplot { height: 72px; } body.fit #wearBody canvas { height: clamp(110px, 14vh, 170px); margin-top: 4px; } body.fit .mate .hf { display: none; } body.fit .mate .sf { display: inline; } body.fit #team .mate { padding: 4px 8px; } body.fit #team .mate h3 { margin: 0 0 2px; } body.fit .body { padding: 6px 10px; } body.fit .pp h4 { margin: 4px 0; }
     body.fit .left td { padding-top: 3px; padding-bottom: 3px; }
     body.fit table.tight th, body.fit table.tight td { padding-left: 3px; padding-right: 3px; } body.fit table.tight .ers { width: 38px; } body.fit table.tight .st { min-width: 72px; padding: 2px 3px; }
@@ -801,7 +817,7 @@ function qBar(st, s, cars, x, race, qm) {
   }
   bar.className = cls; $('qbLbl').textContent = lbl; $('qbTime').textContent = time; $('qbMsg').innerHTML = msg;
   const AB = abbrs(cars);
-  $('qbLast').innerHTML = last.length ? '<b style="color:#ffd60a">마지막 트라이 중 ' + last.length + '대</b>' + last.map(c => '<span class="lt" style="border-left-color:' + (TEAMS[c.team] || ['', '#94a3b8'])[1] + '">P' + c.pos + ' ' + esc(AB[c.i] || nameOf(c)) + ' · S' + ((c.sec || 0) + 1) + '</span>').join('') : '';
+  $('qbLast').innerHTML = last.length ? '<b style="color:#ffd60a">마지막 트라이 중 ' + last.length + '대</b>' + last.map(c => '<span class="lt" style="border-left-color:' + (TEAMS[c.team] || ['', '#94a3b8'])[1] + '">P' + c.pos + ' ' + esc(nameOf(c)) + ' · S' + ((c.sec || 0) + 1) + '</span>').join('') : '';
   return new Set(last.map(c => c.i));
 }
 let qPick = null, qCmpSig = '';
@@ -1233,14 +1249,14 @@ function gapRow(row, cars, isRace, len) {
     if (isRace) { const ms = front ? row.int : o.int; g = ms > 0 ? '<b class="' + (front ? 'red' : 'green') + '">' + (ms / 1000).toFixed(3) + '</b>' : '<span class="dim">—</span>'; }
     else if (track) g = '<b>' + Math.round(front ? dF : dB) + 'm</b>';
     else g = o.best && row.best ? '<b class="' + (o.best < row.best ? 'red' : 'green') + '">' + gapT(o.best - row.best) + '</b>' : '<span class="dim">—</span>';
-    return '<span class="gs" title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (isRace ? ' · 트랙 위 시간 차(초)' : track ? ' · 트랙 위 거리' : ' · 최고 랩 차이') + '">' + ar + '<span class="dim">' + esc(AB[o.i] || nameOf(o)) + '</span> ' + g + (isRace ? '' : stm(o)) + '</span>'; };
-  let h = '<div class="kv"><span title="' + (isRace ? '바로 앞 · 뒤 순위 차량과의 시간 차' : track ? '트랙에서 실제로 내 앞 · 뒤를 달리는 차량과의 거리, 그 차의 랩 종류' : '순위표에서 바로 앞 · 뒤 차량과의 최고 랩 차이, 그 차의 랩 종류') + '"><i class="hf">앞 / 뒤</i></span><span class="gapv">' + one(fr, true) + one(bk, false) + '</span></div>';
+    return '<span class="gs" title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (isRace ? ' · 트랙 위 시간 차(초)' : track ? ' · 트랙 위 거리' : ' · 최고 랩 차이') + '">' + ar + '<span class="dim gn">' + esc(nameOf(o)) + '</span> ' + g + (isRace ? '' : stm(o)) + '</span>'; };
+  let h = '<div class="kv gap"><span title="' + (isRace ? '바로 앞 · 뒤 순위 차량과의 시간 차' : track ? '트랙에서 실제로 내 앞 · 뒤를 달리는 차량과의 거리, 그 차의 랩 종류' : '순위표에서 바로 앞 · 뒤 차량과의 최고 랩 차이, 그 차의 랩 종류') + '"><i class="hf">앞 / 뒤</i></span><span class="gapv">' + one(fr, true) + one(bk, false) + '</span></div>';
   if (isRace) {   // 레이스: 앞 · 뒤차의 배터리와 OT(오버테이크 모드) 보유 여부
     const bat = (o, front) => { const ar = '<span class="fb">' + (front ? '앞' : '뒤') + '</span> ';
       if (!o) return '<span class="gs">' + ar + '<span class="dim">—</span></span>';
       const priv = hidden(o) && !o.tyre;
       return '<span class="gs" title="' + (front ? '앞차 ' : '뒷차 ') + esc(nameOf(o)) + '">' + ar + (o.ers === undefined || priv ? '<span class="dim">' + (priv ? '비공개' : '—') + '</span>' : '<b>' + o.ers + '%</b>') + (priv ? '' : otBadge(o)) + '</span>'; };
-    h += '<div class="kv"><span title="앞 · 뒤차의 배터리 잔량과 이번 랩 오버테이크 모드 보유 여부"><i class="hf">앞 / 뒤 배터리</i><i class="sf">⚡</i></span><span class="gapv">' + bat(fr, true) + bat(bk, false) + '</span></div>';
+    h += '<div class="kv gap opt"><span title="앞 · 뒤차의 배터리 잔량과 이번 랩 오버테이크 모드 보유 여부"><i class="hf">앞 / 뒤 배터리</i><i class="sf">⚡</i></span><span class="gapv">' + bat(fr, true) + bat(bk, false) + '</span></div>';
   }
   return h;
 }const otBadge = c => c.otA === undefined ? '' : c.otOn ? ' <span class="otbg on" title="오버테이크 모드 작동 중">OT<i> 작동</i></span>' : c.otL ? ' <span class="otbg" title="이번 랩에 오버테이크 모드를 받음">OT<i> 받음</i></span>' : ' <span class="otbg no" title="이번 랩에는 오버테이크 모드 없음">OT<i> 없음</i></span>';
@@ -1255,21 +1271,21 @@ function teamPanel(resp, cars, s, x) {
       gapRow(c, cars, x.race, s.trackLength) +
       '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
       '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
-      '<div class="kv"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
+      '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
       '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
-      (c.pp || x.race ? '<div class="kv"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
+      (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
   $('teamInfo').textContent = resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
   if (resp.role === 'solo' && team.length <= 1) {
     $('team').innerHTML = '<div class="note">방 없음. TeamRadio 프로그램 창에서 방 이름으로 방을 만들거나 입장하면 두 드라이버의 타이어·ERS·랩타임을 여기서 함께 봅니다.</div>' + fh;
     return;
   }
-  $('team').innerHTML = team.map(t => {
-    t.slot = t.host || (resp.role === 'solo' && t.id === resp.self) ? 'D1' : 'D2';
+  $('team').innerHTML = team.map((t, ti) => {
+    t.slot = 'D' + (ti + 1);   // 목록 순서대로 (방장 PC가 쉬는 중이면 서버가 목록에서 빼므로 달리는 드라이버가 D1부터)
     const sm = t.sum || {}, c = sm.car, on = t.online && sm.live;
     const nm = t.name || (c && c.name) || '드라이버';
     const row = c && cars.find(k => k.mateId === t.id);
-    let h = '<div class="mate' + (t.id === resp.viewId ? ' viewing' : '') + '"><h3><span class="dot' + (on ? ' on' : '') + '"></span><span class="nm" title="' + esc(nm) + '">' + esc(nm) + '</span>' +
+    let h = '<div class="mate' + (t.id === resp.viewId ? ' viewing' : '') + '"><h3><span class="dot' + (on ? ' on' : '') + '"></span><span class="nm" title="' + esc(nm) + (t.id === resp.self ? ' (이 PC)' : '') + '">' + esc(nm) + '</span>' +
       '<span class="tag tm">' + t.slot + '</span>' + (t.id === resp.self ? '<span class="tag me">이 PC</span>' : '') + '<span class="sp"></span>' +
       (t.id === resp.viewId ? '<span class="tag tm" title="지금 이 드라이버 기준으로 화면을 보고 있습니다">기준</span>' : '<button class="sm" data-view="' + esc(t.id) + '" title="이 드라이버 기준으로 화면 보기">선택</button>') + '</h3>';
     if (!t.online) h += '<div class="dim">연결 끊김</div>';
@@ -1281,10 +1297,10 @@ function teamPanel(resp, cars, s, x) {
         gapRow(row, cars, sm.type >= 15 && sm.type <= 17, s ? s.trackLength : 0) +
         '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
         '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
-        '<div class="kv"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
+        '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
         '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
         '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
-        (row && row.pp || sm.type >= 15 && sm.type <= 17 ? '<div class="kv"><span>피트 시 복귀</span><span>' + (row && row.pp ? ppCell(row) : DASH) + '</span></div>' : '');   // 레이스에서는 완주 후에도 줄을 남긴다
+        (row && row.pp || sm.type >= 15 && sm.type <= 17 ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (row && row.pp ? ppCell(row) : DASH) + '</span></div>' : '');   // 레이스에서는 완주 후에도 줄을 남긴다
     }
     return h + '</div>';
   }).join('') + fh;
@@ -1427,14 +1443,42 @@ function render(resp) {
   } else { if (document.activeElement !== $('lossIn')) $('lossIn').value = ''; $('lossSrc').textContent = '게임 데이터를 받으면 트랙에 맞는 값이 표시됩니다.'; }
   teamPanel(resp, cars, s, x);
   fitStandings();
+  fitNames();
   fitDense('wearCard', $('wearBody').children.length); fitDense('ppCard', $('ppBody').children.length);
-  fitDense('qCard', $('qBody').children.length); fitDense('qExtra', $('qExtra').children.length);
+  fitDense('qCard', $('qBody').children.length); fitDense('qExtra', $('qExtra').children.length); fitTight();
 }
 // 카드가 넘치면 data-d 를 한 단계씩 올려 덜 중요한 것부터 접는다. 칸 크기 · 드라이버 수(n)가 같으면 단계를 낮추지 않아(한 방향) 내용이 조금씩 바뀌어도 왔다 갔다 하지 않는다
 // 단계 'd' 또는 'd:그래프 높이(px)'. 마모 카드는 그래프를 접기 전에 높이를 조금씩 줄여 빈칸 없이 채운다
 const DENSE = new Map(), DENSE_STEPS = { wearCard: ['0', '1', '2:160', '2:140', '2:124', '2:108', '2:92', '2:76', '3', '4', '5', '6'], ppCard: ['0', '1', '2', '3', '4', '5'], qCard: ['L', '0', '1'], qExtra: ['L', '0', '1'] },
   // 퀄리파잉 카드는 세션이 진행되며 내용(랩 기록 · 구간 표)이 늘어난다 → 넘친 뒤에 접으면 세션 중간에 글씨가 바뀌므로, 내용이 다 찼을 때 원래 크기로 들어가는 칸 높이보다 낮으면 처음부터 압축으로 시작한다
   DENSE_START = { qCard: [[620, 0], [415, 1], [0, 2]], qExtra: [[520, 0], [405, 1], [0, 2]] };   // [칸 높이 이상, 시작 단계]
+// 이름이 칸보다 길면 글자를 조금씩 줄여 전체 이름이 보이게 한다 (줄 높이는 그대로 → 카드 크기 변화 없음, 아주 길 때만 …)
+function fitNames() {
+  const on = document.body.classList.contains('fit');
+  // 드라이버 카드는 내용 높이만큼 자리를 확보한다 (그리드가 카드를 눌러 안쪽이 잘리거나 스크롤되지 않게 → 아래 마모 카드가 대신 접힌다)
+  { const d = $('drvCard'); if (on) { d.style.minHeight = ''; const need = Math.min(d.scrollHeight, Math.round(innerHeight * 0.62)) + 'px'; d.style.minHeight = need; } else d.style.minHeight = ''; }
+  // 값이 칸보다 길면(예: 세 자리 온도) 그 줄의 값 글자만 조금 줄인다
+  for (const k of document.querySelectorAll('#team .mate .kv:not(.gap)')) { const v = k.lastElementChild; if (!v) continue; v.style.fontSize = '';
+    if (!on || k.scrollWidth <= k.clientWidth + 1) continue; for (let f = 11.5; f >= 9; f -= 0.5) { v.style.fontSize = f + 'px'; if (k.scrollWidth <= k.clientWidth + 1) break; } }
+  for (const e of document.querySelectorAll('#team .gs .gn, #team .mate h3 .nm')) {
+    e.style.fontSize = '';
+    if (!on || e.scrollWidth <= e.clientWidth + 1) continue;
+    const base = parseFloat(getComputedStyle(e).fontSize);
+    for (let f = base - 0.5; f >= 9; f -= 0.5) { e.style.fontSize = f + 'px'; if (e.scrollWidth <= e.clientWidth + 1) break; }
+  }
+}
+// 오른쪽 · 가운데 아래 카드가 마지막 단계까지 접어도 넘치면 드라이버 카드의 덜 중요한 줄(tl1), 날씨 그래프(tl2) 순으로 접는다. 화면 크기 · 드라이버 수가 같으면 단계를 내리지 않는다(깜빡임 방지)
+let TIGHT = { key: '', lv: 0, hit: 0 };
+function fitTight() {
+  const b = document.body, on = b.classList.contains('fit');
+  const key = on ? innerWidth + 'x' + innerHeight + '|' + $('team').children.length + '|' + (last && last.view && last.view.session ? last.view.session.type : '') : '';
+  if (TIGHT.key !== key) TIGHT = { key, lv: 0, hit: 0 };
+  const over = () => ['wearCard', 'ppCard', 'qCard', 'qExtra'].some(id => { const e = $(id); return e && e.offsetHeight && e.scrollHeight > e.clientHeight + 1; });
+  const put = () => { b.classList.toggle('tl1', TIGHT.lv >= 1); b.classList.toggle('tl2', TIGHT.lv >= 2); };
+  put();
+  // 한 번 넘쳤다고 바로 올리지 않고, 아래 카드가 다시 맞춰진 뒤에도 연속 3번 넘치면 한 단계 올린다
+  if (on && TIGHT.lv < 2 && over()) { if (++TIGHT.hit >= 3) { TIGHT.lv++; TIGHT.hit = 0; put(); if (last) setTimeout(() => render(last), 0); } } else TIGHT.hit = 0;
+}
 function fitDense(id, n) {
   const el = $(id);
   if (!document.body.classList.contains('fit') || !el.offsetHeight) { if (el.hasAttribute('data-d')) el.removeAttribute('data-d'); DENSE.delete(id); return; }
