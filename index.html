@@ -110,7 +110,7 @@
   table { border-collapse: collapse; width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
   th { text-align: left; color: var(--dim); font-weight: 600; font-size: 13px; padding: 8px 9px; border-bottom: 1px solid var(--line); background: var(--panel); }
   td { padding: 6px 9px; border-bottom: 1px solid #1d2532; }
-  .left .scroll > table tbody tr { height: var(--rh, auto); }
+  .left .scroll > table tbody tr { height: var(--rh, auto); } .left .scroll > table td.clip { overflow: hidden; text-overflow: ellipsis; }
   tbody tr { cursor: default; }
   .pp + .pp { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
   .pp h4 { margin: 0 0 4px; font-size: 15px; color: var(--accent); }
@@ -137,24 +137,35 @@
       position: relative; grid-template-columns: minmax(0, 1fr) var(--c2, clamp(290px, 16vw, 430px)) var(--c3, clamp(380px, 21vw, 540px));
       /* 5 = 드라이버(내용 높이), 6 = 날씨(내용 높이), 7 · 8 = 남는 높이. 오른쪽 칸의 타이어 마모 예측이 7 + 8 을 다 쓰고, 가운데 칸은 트랙 맵 5–7 · 피트 예측 8 (최대 560px) */
       grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) minmax(0, 560px); }
-    body.fit > header { grid-column: 1 / 4; position: static; margin: 0 -10px; padding: 6px 12px; gap: 6px 18px; }
+    /* 머리줄은 한 줄로 고정: 옐로 플래그 · 상태 글자가 나타나거나 길어져도 두 줄로 바뀌어 아래 칸 높이가 출렁이지 않게 (넘치면 상태 글자만 … 으로 줄어든다) */
+    body.fit > header { grid-column: 1 / 4; position: static; margin: 0 -10px; padding: 6px 12px; gap: 6px clamp(8px, 0.9vw, 18px); flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+    body.fit > header > * { flex: none; } body.fit > header > .status { flex: 0 1 auto; min-width: 0; overflow: hidden; } body.fit > header #conn { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    body.fit > header #hView, body.fit > header #hFlag { flex: 0 1 auto; min-width: 0; overflow: hidden; }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
-    body.fit > #qBar { padding: 4px 16px; } body.fit #qbTime { font-size: 40px; }
+    /* 퀄리파잉 막대는 높이를 고정: 문구가 바뀌거나(종료 · 추가 시간 · 마지막 랩 차량) 길어져도 아래 칸들이 위아래로 움직이지 않게 한 줄씩 … 으로 줄인다 */
+    body.fit > #qBar { padding: 4px 16px; height: 70px; box-sizing: border-box; overflow: hidden; } body.fit #qbTime { font-size: 40px; }
+    body.fit #qbMsg, body.fit #qbMsg small, body.fit #qbLast { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } body.fit #qbLast { max-height: 1.5em; }
     body.fit #topRow, body.fit main, body.fit aside { display: contents; }
     body.fit > .rszFit { display: block; left: -10px; } body.fit main > .rsz { display: none; }
     body.fit .card { min-height: 0; } body.fit .card h2 { padding: 6px 10px; font-size: 14px; gap: 8px; }
     body.fit #strips { grid-column: 1 / 4; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     body.fit #nearCard { margin: 0; display: flex; align-items: center; } body.fit #nearCard h2 { border: 0; white-space: nowrap; flex: none; }
     body.fit #nearBody { flex: 1; min-width: 0; padding: 4px 6px; } body.fit .nrc { flex-wrap: nowrap; overflow: hidden; gap: 0 12px; font-size: 14px; }
-    body.fit #qresCard { flex: 0 1 45%; }
+    /* 한눈에 보기에서 최종 순위 · 퀄리파잉 결과 카드를 열면 순위표 자리를 통째로 쓴다 (반씩 나누면 순위표가 너무 작아져 넘친다). 닫으면 순위표로 돌아온다 */
+    body.fit.finalOn .left > .card:first-child, body.fit.qresOn .left > .card:first-child { display: none; }
+    body.fit #qresCard { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } body.fit #qresCard .scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
     body.fit #engCard { grid-column: 1 / 4; margin: 0; display: flex; align-items: center; }
     body.fit #engCard h2 { border: 0; white-space: nowrap; flex: none; } body.fit #engCard h2 .legend + .legend { display: none; }
     body.fit #engBody { flex: 1; min-width: 0; height: 60px; overflow: hidden; padding: 3px 6px; }
     body.fit .left { grid-column: 1; grid-row: 5 / 9; gap: 8px; min-height: 0; }
     body.fit .left > .card { display: flex; flex-direction: column; } body.fit .left > .card:first-child { flex: 1 1 0; }
     body.fit .left .scroll { flex: 1 1 0; min-height: 0; overflow: auto; } body.fit .left .note { display: none; }
-    body.fit #finalCard { flex: 0 1 45%; }
-    body.fit aside > .card:first-child { grid-column: 2; grid-row: 5 / 8; display: flex; flex-direction: column; } body.fit.qm aside > .card:first-child { grid-row: 5 / 9; }
+    body.fit #finalCard { flex: 1 1 0; } body.fit.finalOn.qresOn #finalCard { display: none !important; }
+    body.fit aside > .card:first-child { grid-column: 2; grid-row: 5 / 8; display: flex; flex-direction: column; } body.fit.qm aside > .card:first-child { grid-row: 5 / 8; }
+    body.fit #qExtra { grid-column: 2; grid-row: 8; overflow: auto; } body.fit #qExtra #qCmpBox { border-top: 0 !important; }
+    body.fit #qExtra .body { padding: 4px 10px; } body.fit #qExtra table.mini { font-size: 12.5px; line-height: 1.15; } body.fit #qExtra table.mini td, body.fit #qExtra table.mini th { padding: 2px 5px; }
+    body.fit #qCard .body { padding: 4px 10px; } body.fit #qBody .qd { font-size: 12.5px; line-height: 1.3; } body.fit #qBody .qd + .qd { margin-top: 4px; padding-top: 4px; } body.fit #qBody .qd h4 { margin: 0 0 2px; font-size: 13px; line-height: 1.35; } body.fit #qTrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; } body.fit #qTrap .qsub { grid-column: 1 / -1; margin-bottom: 2px !important; }
+    body.fit #qTrap .kv { padding: 0; font-size: 12.5px; line-height: 1.4; gap: 4px; } body.fit #qTrap .kv > span:last-child { white-space: nowrap; }
     body.fit aside > .card:first-child h2 { flex-wrap: wrap; gap: 2px 8px; } body.fit aside > .card:first-child .legend { font-size: 12px; }
     body.fit #mapCv { flex: 1 1 0; height: 0; min-height: 0; }
     body.fit #ppCard { grid-column: 2; grid-row: 8; overflow: auto; }
@@ -294,7 +305,7 @@
     <div class="note">D1 = 방을 만든 드라이버(혼자 쓸 때는 내 차량), D2 = 방에 참가한 두 번째 드라이버. 순위표의 "ALB 대비"처럼 <b>이름 앞 3글자 + 대비</b> 열은 그 드라이버와의 시간 차입니다. <b>순위표의 행을 누르거나 위 「기준 드라이버」에서 고르면</b> 그 드라이버 기준으로 시간 차 · 타이어 마모 예측 · 피트 예측을 봅니다 (같은 행을 다시 누르면 해제).</div>
   </section>
   <section class="card" id="finalCard" style="display:none">
-    <h2><span id="finalTitle">최종 순위</span> <a class="btn" href="/api/result.csv" download="result.csv">CSV 저장</a> <a class="btn" href="/summary">세션 요약 보기</a> <span class="legend" id="finalNote"></span></h2>
+    <h2><span id="finalTitle">최종 순위</span> <a class="btn" href="/api/result.csv" download="result.csv">CSV 저장</a> <a class="btn" href="/summary">세션 요약 보기</a> <span class="legend" id="finalNote"></span><button class="sm" id="finalClose" style="margin-left:auto" title="최종 순위를 닫고 실시간 순위표로 돌아갑니다">실시간 순위표로</button></h2>
     <div class="scroll"><table><thead id="fHead"></thead><tbody id="fBody"></tbody></table></div>
   </section>
   <section class="card" id="qresCard" style="display:none">
@@ -311,10 +322,12 @@
       <h2>퀄리파잉 <span class="legend" id="qType"></span></h2>
       <div class="body" style="display:none"><div class="qsub">남은 시간</div><div class="qtime" id="qTime">—</div></div>
       <div class="body" style="border-top:1px solid var(--line)" id="qBody"></div>
-      <div class="body" style="border-top:1px solid var(--line);padding-bottom:0"><span class="qsub">구간 비교 대상</span><select id="qCmp" title="내 구간 기록을 누구와 비교할지"></select></div>
+      <div class="body" id="qCmpBox" style="border-top:1px solid var(--line);padding-bottom:0"><span class="qsub">구간 비교 대상</span><select id="qCmp" title="내 구간 기록을 누구와 비교할지"></select></div>
       <div class="body" id="qSec"></div>
       <div class="body" style="border-top:1px solid var(--line)" id="qTrap"></div>
     </section>
+    <!-- 한눈에 보기 + 퀄리파잉: 퀄리파잉 카드가 넘치지 않게 구간 비교 표를 가운데 칸 아래(레이스의 피트 예측 자리)로 옮겨 보여 준다 -->
+    <section class="card" id="qExtra" style="display:none"><h2>구간 비교 <span class="legend">내 구간 기록 vs 비교 대상</span></h2></section>
     <section class="card" id="wearCard">
       <h2>타이어 마모 예측 <span class="legend" id="wearInfo"></span></h2>
       <div class="body" style="border-bottom:1px solid var(--line)">
@@ -454,47 +467,53 @@ function secCell(c, k, x) {
 const idealOf = c => (c.bs && c.bs[0] && c.bs[1] && c.bs[2]) ? c.bs[0] + c.bs[1] + c.bs[2] : 0;
 const lastCell = (c, x) => { const h = c.h || []; const v = (h.length && h[0][0] === c.last) ? h[0][1] : 1; return lapCell(c.last, v, c, x); };
 
+// w = 그 칸에 들어갈 수 있는 가장 넓은 내용(예약 폭). 순위표 열 너비는 세션 처음부터 이 폭까지 잡아 두어,
+// 랩타임 · 피트 표시 · 상태 같은 값이 나타나거나 길어져도 열이 넓어지면서 표 전체가 줄어드는(좌우로 움직이는) 일이 없다.
+// clip = 예약 폭보다 길면 넓히지 않고 … 으로 자른다 (마우스를 올리면 전체 내용).
+const W_LAP = '<span class="inv">1:59.999</span>', W_GAP = '+99.999', W_SEC = '<span>59.999</span>', W_TRAP = '<span>399.9</span> <span class="dim">km/h</span>';
 const COLS = [
   { id:'pos', label:'P', r:(c) => '<span class="pos">' + c.pos + '</span>' + (c.grid && c.grid !== c.pos
-      ? '<span class="chg ' + (c.grid > c.pos ? 'green">▲' : 'red">▼') + Math.abs(c.grid - c.pos) + '</span>' : '') },
+      ? '<span class="chg ' + (c.grid > c.pos ? 'green">▲' : 'red">▼') + Math.abs(c.grid - c.pos) + '</span>' : ''), w:() => '<span class="pos">20</span><span class="chg red">▼19</span>' },
   { id:'drv', label:'팀 · 드라이버', r:(c) => {
       const t = TEAMS[c.team] || ['팀 ' + c.team, '#64748b'];
       return '<div class="drv"><span class="bar" style="background:' + t[1] + '"></span><div>' + esc(nameOf(c)) +
         (c.isPlayer ? '<span class="tag me">나</span>' : '') + (c.mate && !c.isPlayer ? '<span class="tag tm">팀 ' + esc(c.mate) + '</span>' : '') + (c.ai ? '<span class="tag">AI</span>' : '') + (c.yc ? '<span class="tag" style="background:#ffd60a;color:#111" title="옐로 플래그 원인 차량">⚑</span>' : '') +
-        '<small>#' + c.num + ' · ' + esc(t[0]) + '</small></div></div>'; } },
-  { id:'stat', label:'상태', r:statCell },
-  { id:'tyre', label:'타이어', r:tyreHtml },
-  { id:'qbest', label:'최고 랩', m:'q', r:(c, x) => lapCell(c.best, true, c, x) },
-  { id:'qgap', label:'1위와 차', m:'q', r:(c, x) => c.pos === 1 ? '<span class="dim">1위</span>' : x.leader(c) },
-  { id:'s1', label:'S1', m:'q', r:(c, x) => secCell(c, 0, x) },
-  { id:'s2', label:'S2', m:'q', r:(c, x) => secCell(c, 1, x) },
-  { id:'s3', label:'S3', m:'q', r:(c, x) => secCell(c, 2, x) },
-  { id:'ideal', label:'이상 랩', m:'q', r:(c) => { const v = idealOf(c); return v ? '<span class="dim">' + lapT(v) + '</span>' : DASH; } },
-  { id:'qtrap', label:'최고속도', m:'q', r:(c, x) => c.trap > 0 ? '<span class="' + (x.topTrap && c.trap >= x.topTrap ? 'purple' : '') + '">' + c.trap.toFixed(1) + '</span> <span class="dim">km/h</span>' : DASH },
-  { id:'qlast', label:'전랩', m:'q', r:lastCell },
-  { id:'ot', m:'r', label:'OT', r:(c) => c.otA === undefined ? DASH : '<span class="otb ' + (c.otL ? 'has' : '') + (c.otOn ? ' on' : '') + '" title="' + (c.otOn ? '오버테이크 모드 작동 중' : c.otL ? '이번 랩에 오버테이크 모드를 받음' : '이번 랩에는 오버테이크 모드 없음') + ' (값 ' + c.otA + ' / ' + c.otOn + ')' + (c.isPlayer && last && last.view && last.view.t2 ? ' · 원본 ' + last.view.t2 : '') + '">' + (c.otL ? (c.otOn ? '작동' : '있음') : '없음') + '</span>' },
+        '<small>#' + c.num + ' · ' + esc(t[0]) + '</small></div></div>'; },
+    w:(x, cars) => { const nm = cars.reduce((m, c) => nameOf(c).length > m.length ? nameOf(c) : m, ''), mt = cars.reduce((m, c) => c.mate && c.mate.length > m.length ? c.mate : m, ''), tn = Object.values(TEAMS).reduce((m, t) => t[0].length > m.length ? t[0] : m, '');
+      return '<div class="drv"><span class="bar"></span><div>' + esc(nm) + (mt ? '<span class="tag tm">팀 ' + esc(mt) + '</span>' : '<span class="tag me">나</span>') + '<span class="tag">AI</span><span class="tag">⚑</span><small>#99 · ' + esc(tn) + '</small></div></div>'; } },
+  { id:'stat', label:'상태', r:statCell, w:(x) => x.race ? '<span class="st pit">PIT LANE</span>' : '<span class="st lastlap">LAST LAP</span> <span class="st fly">FLYING LAP</span> <span class="dim">S3</span> <span class="red">INVALID</span>' },
+  { id:'tyre', label:'타이어', r:tyreHtml, w:() => '<span class="tyre">W</span>99랩' },
+  { id:'qbest', label:'최고 랩', m:'q', r:(c, x) => lapCell(c.best, true, c, x), w:() => W_LAP },
+  { id:'qgap', label:'1위와 차', m:'q', r:(c, x) => c.pos === 1 ? '<span class="dim">1위</span>' : x.leader(c), w:() => W_GAP },
+  { id:'s1', label:'S1', m:'q', r:(c, x) => secCell(c, 0, x), w:() => W_SEC },
+  { id:'s2', label:'S2', m:'q', r:(c, x) => secCell(c, 1, x), w:() => W_SEC },
+  { id:'s3', label:'S3', m:'q', r:(c, x) => secCell(c, 2, x), w:() => W_SEC },
+  { id:'ideal', label:'이상 랩', m:'q', r:(c) => { const v = idealOf(c); return v ? '<span class="dim">' + lapT(v) + '</span>' : DASH; }, w:() => W_LAP },
+  { id:'qtrap', label:'최고속도', m:'q', r:(c, x) => c.trap > 0 ? '<span class="' + (x.topTrap && c.trap >= x.topTrap ? 'purple' : '') + '">' + c.trap.toFixed(1) + '</span> <span class="dim">km/h</span>' : DASH, w:() => W_TRAP },
+  { id:'qlast', label:'전랩', m:'q', r:lastCell, w:() => W_LAP },
+  { id:'ot', m:'r', label:'OT', r:(c) => c.otA === undefined ? DASH : '<span class="otb ' + (c.otL ? 'has' : '') + (c.otOn ? ' on' : '') + '" title="' + (c.otOn ? '오버테이크 모드 작동 중' : c.otL ? '이번 랩에 오버테이크 모드를 받음' : '이번 랩에는 오버테이크 모드 없음') + ' (값 ' + c.otA + ' / ' + c.otOn + ')' + (c.isPlayer && last && last.view && last.view.t2 ? ' · 원본 ' + last.view.t2 : '') + '">' + (c.otL ? (c.otOn ? '작동' : '있음') : '없음') + '</span>', w:() => '<span class="otb has on">작동</span>' },
   { id:'ers', label:'ERS', r:(c) => (c.ers === undefined || (hidden(c) && !c.tyre)) ? na(c)
-      : '<span class="ers' + (c.otL ? ' ot' : '') + '"' + (c.otL ? ' title="이번 랩 오버테이크 모드 보유"' : '') + '><i style="width:' + c.ers + '%"></i></span><span class="ersv">' + c.ers + '%</span><span class="ersm orange">' + (ERSMODE[c.ersMode] || '') + '</span>' },
-  { id:'wear', m:'r', label:'마모 FL FR / RL RR', r:wearHtml },
-  { id:'d1', label:'D1 대비', r:(c, x) => vsCell(c, x.k1, x) },
-  { id:'d2', label:'D2 대비', r:(c, x) => vsCell(c, x.k2, x) },
-  { id:'int', m:'r', label:'인터벌', r:(c, x) => c.pos === 1 ? DASH : x.interval(c) },
-  { id:'gap', m:'r', label:'리더갭', r:(c, x) => c.pos === 1 ? '<span class="dim">리더</span>' : x.leader(c) },
-  { id:'pit', m:'r', label:'피트', r:(c) => (c.pit ? '<span class="pitb">' + (c.pit === 1 ? 'PIT IN' : 'PIT') + '</span> ' : '') + c.stops + '회' },
-  { id:'pp', m:'r', label:'피트 시 복귀', r:ppCell },
+      : '<span class="ers' + (c.otL ? ' ot' : '') + '"' + (c.otL ? ' title="이번 랩 오버테이크 모드 보유"' : '') + '><i style="width:' + c.ers + '%"></i></span><span class="ersv">' + c.ers + '%</span><span class="ersm orange">' + (ERSMODE[c.ersMode] || '') + '</span>', w:() => '<span class="ers"><i></i></span><span class="ersv">100%</span><span class="ersm orange">BOOST</span>' },
+  { id:'wear', m:'r', label:'마모 FL FR / RL RR', r:wearHtml, w:() => '<div class="wear"><span>100%</span><span>100%</span><span>100%</span><span>100%</span></div>' },
+  { id:'d1', label:'D1 대비', r:(c, x) => vsCell(c, x.k1, x), w:() => W_GAP },
+  { id:'d2', label:'D2 대비', r:(c, x) => vsCell(c, x.k2, x), w:() => W_GAP },
+  { id:'int', m:'r', label:'인터벌', r:(c, x) => c.pos === 1 ? DASH : x.interval(c), w:() => W_GAP },
+  { id:'gap', m:'r', label:'리더갭', r:(c, x) => c.pos === 1 ? '<span class="dim">리더</span>' : x.leader(c), w:() => '+199.999' },
+  { id:'pit', m:'r', label:'피트', r:(c) => (c.pit ? '<span class="pitb">' + (c.pit === 1 ? 'PIT IN' : 'PIT') + '</span> ' : '') + c.stops + '회', w:() => '<span class="pitb">PIT IN</span> 3회' },
+  { id:'pp', m:'r', label:'피트 시 복귀', r:ppCell, w:() => '<span class="pitb">복귀 25초</span> → P20' },
   { id:'pen', label:'경고 · 페널티', r:(c) => {
       const a = [];
       if (c.pen) a.push('<span class="red">+' + c.pen + '초</span>');
       if (c.dt) a.push('<span class="red">DT×' + c.dt + '</span>');
       if (c.sg) a.push('<span class="red">SG×' + c.sg + '</span>');
       if (c.warn) a.push('<span class="yellow" title="트랙 리밋(코너 컷) 경고 ' + c.warn + '회' + (c.warnAll > c.warn ? ' · 충돌 등 다른 경고 ' + (c.warnAll - c.warn) + '회는 세지 않음' : '') + '">경고 ' + c.warn + '</span>');
-      return a.join(' ') || DASH; } },
-  { id:'trap', m:'r', label:'최고속도', r:(c) => c.trap > 0 ? c.trap.toFixed(1) + ' <span class="dim">km/h</span>' : DASH },
-  { id:'best', m:'r', label:'최고 랩', r:(c, x) => lapCell(c.best, true, c, x) },
-  { id:'last', m:'r', label:'전랩', r:(c, x) => { const h = c.h || []; const v = (h.length && h[0][0] === c.last) ? h[0][1] : 1; return lapCell(c.last, v, c, x); } },
-  { id:'p2', m:'r', label:'전전랩', r:(c, x) => { const p = prevLaps(c)[0]; return p ? lapCell(p[0], p[1], c, x) : DASH; } },
-  { id:'p3', m:'r', label:'전전전랩', r:(c, x) => { const p = prevLaps(c)[1]; return p ? lapCell(p[0], p[1], c, x) : DASH; } },
-  { id:'dmg', m:'r', label:'차량 대미지', r:dmgHtml },
+      return a.join(' ') || DASH; }, w:() => '<span class="red">+10초</span> <span class="yellow">경고 3</span>' },
+  { id:'trap', m:'r', label:'최고속도', r:(c) => c.trap > 0 ? c.trap.toFixed(1) + ' <span class="dim">km/h</span>' : DASH, w:() => W_TRAP },
+  { id:'best', m:'r', label:'최고 랩', r:(c, x) => lapCell(c.best, true, c, x), w:() => W_LAP },
+  { id:'last', m:'r', label:'전랩', r:(c, x) => { const h = c.h || []; const v = (h.length && h[0][0] === c.last) ? h[0][1] : 1; return lapCell(c.last, v, c, x); }, w:() => W_LAP },
+  { id:'p2', m:'r', label:'전전랩', r:(c, x) => { const p = prevLaps(c)[0]; return p ? lapCell(p[0], p[1], c, x) : DASH; }, w:() => W_LAP },
+  { id:'p3', m:'r', label:'전전전랩', r:(c, x) => { const p = prevLaps(c)[1]; return p ? lapCell(p[0], p[1], c, x) : DASH; }, w:() => W_LAP },
+  { id:'dmg', m:'r', label:'차량 대미지', r:dmgHtml, clip:true, w:() => '<span>FW좌 99%</span> <span>FW우 99%</span> <span>플로어 99%</span>' },
 ];
 
 let off = {};
@@ -1050,7 +1069,7 @@ $('qresSel').addEventListener('change', e => { qresSelId = e.target.value; e.tar
 if (qresOn) qresLoad();
 function qresPanel(st) {
   const card = $('qresCard'); $('qresBtn').classList.toggle('on', qresOn);
-  card.style.display = qresOn ? '' : 'none'; if (!qresOn) return;
+  card.style.display = qresOn ? '' : 'none'; document.body.classList.toggle('qresOn', qresOn); if (!qresOn) return;
   // 서버가 함께 보내는 최신 결과(방금 끝난 퀄리 · 그리드가 붙은 것)를 목록 맨 앞에 반영
   const list = qresList.slice(); if (st.qres) { const k = list.findIndex(e => e.uid === st.qres.uid); if (k >= 0) list[k] = st.qres; else list.unshift(st.qres); }
   const cur = list.find(e => e.uid === qresSelId) || list[0];
@@ -1071,10 +1090,13 @@ function qresPanel(st) {
 }
 
 // 세션이 끝나면 게임이 보내는 최종 순위 (페널티 반영)
+let finalHidden = '';
+$('finalClose').addEventListener('click', () => { finalHidden = finalSigOf(last && last.view); if (last) render(last); });
+const finalSigOf = st => st && st.final && st.final.length ? st.finalType + '|' + st.final.length + '|' + (st.final[0].name || '') + '|' + (st.final[0].best || 0) : '';
 function finalPanel(st) {
-  const f = st.final;
-  $('finalCard').style.display = f && f.length ? '' : 'none';
-  if (!f || !f.length) return;
+  const f = st.final, on = !!(f && f.length) && finalSigOf(st) !== finalHidden;
+  $('finalCard').style.display = on ? '' : 'none'; document.body.classList.toggle('finalOn', on);
+  if (!on) return;
   const fr = st.finalType >= 15 && st.finalType <= 17, b0 = f.reduce((m, r) => (r.best && (!m || r.best < m)) ? r.best : m, 0);
   const tot = r => r.total + r.penT;
   $('finalTitle').textContent = '최종 순위 · ' + (TYPES[st.finalType] || '세션');
@@ -1101,13 +1123,34 @@ function fitStandings() {
   const fixedH = document.body.classList.contains('fit') && matchMedia('(min-width:1500px) and (min-height:700px)').matches;
   for (const t of document.querySelectorAll('.left .scroll > table')) { const sc = t.parentElement; if (!sc.clientWidth) continue;
     const ov0 = sc.style.overflow; sc.style.overflow = 'hidden';   // 스크롤바가 떠 있으면 폭 · 높이가 15px 작게 재어진다 → 재는 동안은 숨긴다
-    const w = sc.clientWidth, hgt = sc.clientHeight, nRow = t.tBodies[0] ? t.tBodies[0].rows.length : 0, card = t.closest('.card'), side = document.querySelector('main > aside'), key = w + '|' + (fixedH ? hgt : 'a' + (side ? side.offsetHeight : 0) + '/' + innerWidth) + '|' + nRow + '|' + (t.tHead ? t.tHead.textContent : '');
-    const st = FIT.get(t);
-    if (st && st.key === key && !(sc.scrollWidth > w + 1 || (fixedH && sc.scrollHeight > hgt + 1))) { sc.style.overflow = ov0; continue; }   // 같은 배치이고 넘치지 않으면 그대로 (숫자가 바뀔 때마다 크기가 흔들리지 않게)
-    FIT.set(t, { key });
+    const w = sc.clientWidth, hgt = sc.clientHeight, nRow = t.tBodies[0] ? t.tBodies[0].rows.length : 0, card = t.closest('.card'), side = document.querySelector('main > aside'), key = w + '|' + (fixedH ? hgt : 'a' + (side ? side.offsetHeight : 0) + '/' + innerWidth) + '|' + nRow + '|' + (t.tHead ? t.tHead.textContent : '') + '|' + (t.__wres || '');
+    const st = FIT.get(t), sig = t.tHead ? t.tHead.textContent : '';
+    // 열 너비 고정: 크기를 정한 뒤 각 열의 너비를 <colgroup> 에 비율로 박아 두고 table-layout: fixed 로 둔다.
+    // → 배터리 · 간격 · 피트 표시 같은 숫자가 바뀌어도 열이 좌우로 움직이지 않는다. 어떤 칸의 내용이 열보다 넓어졌을 때만 다시 계산하고,
+    //    그때도 열마다 "지금까지 필요했던 최대 너비"(mx)를 기억해 두므로 열은 넓어지기만 하고 다시 좁아지지 않는다.
+    const cg = t.querySelector(':scope > colgroup[data-lock]');
+    let grow = false;
+    if (st && st.key === key && cg && t.tBodies[0]) { for (const r of t.tBodies[0].rows) { for (const c of r.cells) if (!c.classList.contains('clip') && c.scrollWidth > c.clientWidth + 1) { grow = true; break; } if (grow) break; } }
+    if (st && st.floor) grow = false;   // 가장 작게 줄여도 다 안 들어가는 좁은 화면: 칸이 조금 잘리는 것은 받아들이고 다시 계산하지 않는다 (계속 다시 맞추며 흔들리지 않게)
+    if (st && st.key === key && cg && !grow && !(sc.scrollWidth > w + 1 || (fixedH && sc.scrollHeight > hgt + 1))) { sc.style.overflow = ov0; continue; }   // 같은 배치이고 넘치지 않으면 그대로 (숫자가 바뀔 때마다 크기가 흔들리지 않게)
+    const msig = sig + '|' + fixedH + '|' + w;   // 필요한 최대 너비 기록은 같은 배치(머리글 · 보기 방식 · 칸 폭) 안에서만 이어 쓴다 → 보기를 바꿨다 돌아와도 점점 작아지지 않는다
+    const mx = st && st.msig === msig && st.mx ? st.mx : [[], []];
+    const fst = { key, sig, msig, mx }; FIT.set(t, fst); window.__refits = (window.__refits || 0) + 1;
+    if (cg) cg.remove(); t.style.tableLayout = '';
+    const heads = () => t.tHead && t.tHead.rows[0] ? [...t.tHead.rows[0].cells] : [];
+    // 각 열에 필요한 너비 = (머리글 · 지금 행들 · 예약 폭 행) 중 가장 넓은 것. 같은 칸 안의 보이지 않는 복사본 표로 잰다
+    const minW = (k, res) => { const hs = heads(); for (const h of hs) h.style.minWidth = ''; k += res ? 0 : 2; mx[k] = mx[k] || [];
+      const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;left:0;top:0;width:max-content;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
+      pr.innerHTML = '<table class="' + t.className + '" style="width:max-content"><thead>' + (t.tHead ? t.tHead.innerHTML : '') + '</thead><tbody>' + (t.tBodies[0] ? t.tBodies[0].innerHTML : '') + (res ? t.__wres || '' : '') + '</tbody></table>';
+      sc.appendChild(pr); const ph = pr.querySelector('thead tr') ? [...pr.querySelector('thead tr').cells] : [];
+      hs.forEach((h, i) => { mx[k][i] = Math.max(mx[k][i] || 0, Math.ceil(ph[i] ? ph[i].getBoundingClientRect().width : h.getBoundingClientRect().width)); }); pr.remove();
+      hs.forEach((h, i) => { h.style.boxSizing = 'border-box'; h.style.minWidth = mx[k][i] + 'px'; }); };
     t.classList.remove('tight'); t.style.zoom = ''; t.style.width = ''; t.style.setProperty('--rh', 'auto');
+    // 예약 폭까지 잡아도 0.62배 이상으로 들어가면 예약 폭을 쓰고, 그보다 좁은 화면이면 예약 없이 지금 내용에 맞춘다
+    let res = true; minW(0, res);
     let nat = t.offsetWidth, z = 1;
-    if (nat > w + 1) { z = w / nat; if (z < 0.86) { t.classList.add('tight'); nat = t.offsetWidth; z = Math.min(1, w / nat); } }
+    if (nat > w + 1) { z = w / nat; if (z < 0.86) { t.classList.add('tight'); minW(1, res); nat = t.offsetWidth; z = Math.min(1, w / nat);
+      if (z < 0.62) { res = false; minW(1, res); nat = t.offsetWidth; z = Math.min(1, w / nat); } } }
     const th = t.offsetHeight, headH = t.tHead ? t.tHead.offsetHeight : 0;
     if (fixedH && th * z > hgt) z = Math.min(z, hgt / th);
     z = Math.max(0.55, Math.floor(z * 100 - 0.3) / 100);
@@ -1123,6 +1166,11 @@ function fitStandings() {
         for (let k = 0; k < 3 && v < cap; k++) { let last = null; for (const ch of card.children) if (ch.offsetHeight && getComputedStyle(ch).position !== 'absolute') last = ch; if (!last) break;
           const left = card.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom - 4; if (left < 3) break; v = Math.min(cap, v + left / z / nRow); t.style.setProperty('--rh', (Math.floor(v * 10) / 10) + 'px'); } } }
     for (let k = 0; k < 6 && z > 0.55 && (sc.scrollWidth > w + 1 || (fixedH && sc.scrollHeight > hgt + 1)); k++) { z = Math.round((z - 0.01) * 100) / 100; t.style.zoom = z; t.style.width = Math.floor(w / z) + 'px'; }
+    { const hs = heads(), tw = t.getBoundingClientRect().width;   // 지금 열 너비를 비율로 고정
+      if (hs.length && tw) { const g = document.createElement('colgroup'); g.dataset.lock = '1';
+        for (const h of hs) { const c = document.createElement('col'); c.style.width = (h.getBoundingClientRect().width / tw * 100).toFixed(3) + '%'; g.appendChild(c); h.style.minWidth = ''; }
+        t.insertBefore(g, t.firstChild); t.style.tableLayout = 'fixed'; } }
+    fst.floor = z <= 0.55 && sc.scrollWidth > w + 1 || !res && [...(t.tBodies[0] ? t.tBodies[0].rows : [])].some(r => [...r.cells].some(c => !c.classList.contains('clip') && c.scrollWidth > c.clientWidth + 1));
     sc.style.overflow = ov0;
   }
 }
@@ -1306,6 +1354,9 @@ function render(resp) {
   document.body.classList.toggle('qm', qm);
   $('qNote').style.display = qm ? '' : 'none';
   $('qCard').style.display = qm ? '' : 'none'; $('ppCard').style.display = qm ? 'none' : '';
+  { const split = qm && fitOn && matchMedia('(min-width:1500px) and (min-height:700px)').matches, ex = $('qExtra'), want = split ? ex : $('qCard'), ref = split ? null : $('qTrap');
+    ex.style.display = split ? '' : 'none';
+    for (const id of ['qCmpBox', 'qSec']) { const el = $(id); if (el.parentElement !== want) want.insertBefore(el, ref); } }
   x.last = qBar(st, s, cars, x, race, qm);
   if (qm) qualiPanel(st, s, cars, x, race);
   finalPanel(st);
@@ -1321,7 +1372,8 @@ function render(resp) {
   const setH = (id, h) => { const e = $(id); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
   setH('thead', '<tr>' + vis.map(c => '<th>' + (c.id === 'd1' ? hd1 : c.id === 'd2' ? hd2 : c.label) + '</th>').join('') + '</tr>');
   setH('tbody', cars.map(c => '<tr data-i="' + c.i + '" class="' + ((d1 && c.i === d1.i) || (d2 && c.i === d2.i) ? 'ref' : '') + (c.mate ? ' mate' : '') + (c.rs >= 4 ? ' out' : '') + (x.last.has(c.i) ? ' lastTry' : '') + '">' +
-    vis.map(col => '<td>' + col.r(c, x) + '</td>').join('') + '</tr>').join(''));
+    vis.map(col => col.clip ? '<td class="clip" title="' + esc(col.r(c, x).replace(/<[^>]+>/g, '')) + '">' + col.r(c, x) + '</td>' : '<td>' + col.r(c, x) + '</td>').join('') + '</tr>').join(''));
+  { const tb = $('tbody').parentElement; tb.__wres = '<tr>' + vis.map(col => '<td>' + (col.w ? col.w(x, cars) : '') + '</td>').join('') + '</tr>'; }
   $('count').textContent = cars.length ? cars.length + '대' : '';
   $('empty').style.display = cars.length ? 'none' : 'block';
   if (!cars.length) $('empty').innerHTML = '<b>게임 데이터를 기다리는 중입니다</b><br>게임 → 설정 → 텔레메트리 설정에서 UDP 텔레메트리 <b>켜기</b> · IP <b>127.0.0.1</b> · 포트 <b>' + (st.udp || 20777) + '</b><br>' +
