@@ -94,11 +94,13 @@
 <body>
 <header>
   <span class="brand">TEAMRADIO</span>
-  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav on" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a><select class="popsel" title="다른 화면을 별도 창(팝업)으로 띄워 여러 화면을 동시에 봅니다"><option value="">⧉ 팝업</option><option value="/compare?pop=1">실시간 랩 비교 — 손실 요약 (작은 창)</option><option value="/compare">실시간 랩 비교 — 전체</option><option value="/">전략</option><option value="/summary">세션 요약</option><option value="/viewer#live">라이브 타이밍</option><option value="/viewer#hist">세션 기록</option><option value="/viewer#cmp">랩 비교 분석</option></select></nav>
+  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav on" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a></nav>
   <div class="hitem"><small>트랙</small><b id="hTrack">—</b></div>
   <div class="hitem"><small>세션</small><b id="hType">대기</b></div>
   <div class="hitem"><small>상태</small><b id="hStat">연결 중…</b></div>
   <button id="reloadBtn" title="랩 목록과 비교 그래프를 지금 다시 읽습니다" style="margin-left:auto">↻ 새로고침</button>
+  <button class="popcur" title="지금 보고 있는 화면(탭)을 별도 창(팝업)으로 띄웁니다. 탭을 바꾼 뒤 누르면 그 탭이 팝업으로 뜹니다">⧉ 팝업</button>
+  <button class="popcur" data-pop="/compare?pop=1" title="몇 랩 · 손해 본 코너 TOP3 · 지도 · 코너별 손익만 크게 보여 주는 작은 창 (드라이버 참고용)">⧉ 손실 요약 창</button>
 </header>
 <div class="bar">
   <span><label>세션</label><button id="kQ">퀄리파잉</button> <button id="kR">레이스</button></span>
@@ -599,9 +601,11 @@ colResizer({ grid: 'main', col: 2, edge: 'l', v: '--cmpR', key: 'rsz.cmp.right',
   window.addEventListener('resize', later); window.addEventListener('load', later); later();
 })();
 </script>
-<script>/* 팝업으로 보기: 고른 화면을 별도 창으로 띄운다 (같은 화면은 같은 창을 다시 씀) */
-(function(){ for(const s of document.querySelectorAll('.popsel')) s.addEventListener('change',()=>{ const u=s.value; s.value=''; s.blur(); if(!u) return; const small=u.indexOf('pop=1')>=0;
-  const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+(small?760:1500)+',height='+(small?860:950)); if(w) w.focus(); });
+<script>/* 팝업: 지금 보고 있는 화면을 별도 창으로 (같은 화면은 같은 창을 다시 씀) */
+(function(){ for(const b of document.querySelectorAll('.popcur')) b.addEventListener('click',()=>{
+    let u=b.dataset.pop; if(!u){ u=location.pathname+location.search; if(/^\/viewer/.test(location.pathname)) u='/viewer#'+((typeof H!=='undefined'&&H.page)||location.hash.slice(1)||'live'); else u+=location.hash; }
+    const small=u.indexOf('pop=1')>=0, W=Math.min(small?760:1600, screen.availWidth), Hh=Math.min(small?860:950, screen.availHeight);
+    const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+W+',height='+Hh); if(w) w.focus(); });
   if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
   if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
 </body>

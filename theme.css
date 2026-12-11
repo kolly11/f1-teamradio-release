@@ -48,7 +48,6 @@ body.rszing { cursor: col-resize; user-select: none; }
 body.rszing canvas, body.rszing iframe { pointer-events: none; }
 
 /* ---- 팝업으로 보기 */
-select.popsel { width: 80px; flex: none; margin-left: 6px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--dim); font-size: 14px; cursor: pointer; }
-select.popsel:hover { color: var(--text); } select.popsel option { background: var(--panel); color: var(--text); }
+button.popcur { white-space: nowrap; }   /* 지금 화면을 팝업으로 */
 html.popwin header a.nav { display: none; }   /* 팝업 창: 위 탭 줄은 숨겨 화면을 넓게 */
 html.popwin #nav a.nav { display: inline-block; }
