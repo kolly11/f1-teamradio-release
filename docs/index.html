@@ -85,6 +85,14 @@ async function go(room, auto) {
   $('go').disabled = true; say('방을 찾는 중…', 'wait'); $('link').textContent = '';
   try {
     const k = await derive(room), url = await resolve(k);
+    // 중계 채널의 최신 주소가 아직 살아 있는지 확인 (방장 PC가 꺼졌거나 다시 켜지는 중이면 옛 주소가 남아 있다)
+    let alive = false;
+    if (url) { try { const pr = await fetch(url.replace(/\/+$/, '') + '/ping?k=' + k.token, { cache: 'no-store', signal: AbortSignal.timeout(8000) }); alive = pr.ok && (await pr.text()) === 'ok'; } catch (e) { alive = false; } }
+    if (url && !alive) {
+      say('방 「' + room + '」의 방장 PC가 응답하지 않습니다. 방장 PC가 다시 켜지거나 방을 다시 만들면 자동으로 들어갑니다… (10초마다)', 'wait');
+      timer = setTimeout(() => go(room, true), 10000);
+      return;
+    }
     if (url) {
       const dest = url.replace(/\/+$/, '') + '/?k=' + k.token + '&eng=' + encodeURIComponent($('eng').value.trim());
       say('방 「' + room + '」을 찾았습니다. 이동합니다…', 'ok');
