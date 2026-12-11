@@ -71,7 +71,7 @@
 <body>
 <header>
   <span class="brand">TEAMRADIO</span>
-  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav" href="/compare">실시간 랩 비교</a><a class="nav on" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a></nav>
+  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav" href="/compare">실시간 랩 비교</a><a class="nav on" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a><select class="popsel" title="다른 화면을 별도 창(팝업)으로 띄워 여러 화면을 동시에 봅니다"><option value="">⧉ 팝업</option><option value="/compare?pop=1">실시간 랩 비교 — 손실 요약 (작은 창)</option><option value="/compare">실시간 랩 비교 — 전체</option><option value="/">전략</option><option value="/summary">세션 요약</option><option value="/viewer#live">라이브 타이밍</option><option value="/viewer#hist">세션 기록</option><option value="/viewer#cmp">랩 비교 분석</option></select></nav>
   <div class="hitem"><small>보는 세션</small><b id="hSess">—</b></div>
 </header>
 <div class="wrap">
@@ -522,5 +522,10 @@ colResizer({ grid: '.wrap', col: 1, edge: 'r', v: '--side', key: 'rsz.sum.side',
   window.addEventListener('resize', later); window.addEventListener('load', later); later();
 })();
 </script>
+<script>/* 팝업으로 보기: 고른 화면을 별도 창으로 띄운다 (같은 화면은 같은 창을 다시 씀) */
+(function(){ for(const s of document.querySelectorAll('.popsel')) s.addEventListener('change',()=>{ const u=s.value; s.value=''; s.blur(); if(!u) return; const small=u.indexOf('pop=1')>=0;
+  const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+(small?760:1500)+',height='+(small?860:950)); if(w) w.focus(); });
+  if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
+  if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
 </body>
 </html>

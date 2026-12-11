@@ -70,6 +70,11 @@
   .new { animation: flash 2.5s ease-out; } @keyframes flash { from { box-shadow: 0 0 0 2px var(--accent); } to { box-shadow: 0 0 0 0 transparent; } }
   .note { color: var(--dim); font-size: 13px; padding: 6px 14px 10px; }
   @media (max-width: 1000px) { main { grid-template-columns: 1fr; } main > .rsz { display: none; } }
+  /* 팝업 「손실 요약」(?pop=1): 몇 랩 · 총 차이 · 손해 코너 TOP3 · 지도 · 코너별 막대만 크게 — 드라이버가 옆 화면에서 참고하기 좋게 */
+  html.popmin main { grid-template-columns: 1fr; padding: 8px 10px 16px; } html.popmin main > .rsz, html.popmin #rivals, html.popmin .bar .hint { display: none; }
+  html.popmin main > section:nth-of-type(n+4) { display: none; }
+  html.popmin .ins li { font-size: 16px; line-height: 1.45; } html.popmin .lapno { font-size: 18px; }
+  html.popmin header .hitem:nth-of-type(n+3) { display: none; }
   .hint { color: var(--dim); font-size: 13px; }
   tr.sum td { border-top: 2px solid var(--line); font-weight: 700; background: var(--panel2); }
   #ersTbl td, #ersTbl th { text-align: right; padding: 5px 10px; white-space: nowrap; } #ersTbl td:first-child { text-align: left; }
@@ -89,7 +94,7 @@
 <body>
 <header>
   <span class="brand">TEAMRADIO</span>
-  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav on" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a></nav>
+  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav on" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a><select class="popsel" title="다른 화면을 별도 창(팝업)으로 띄워 여러 화면을 동시에 봅니다"><option value="">⧉ 팝업</option><option value="/compare?pop=1">실시간 랩 비교 — 손실 요약 (작은 창)</option><option value="/compare">실시간 랩 비교 — 전체</option><option value="/">전략</option><option value="/summary">세션 요약</option><option value="/viewer#live">라이브 타이밍</option><option value="/viewer#hist">세션 기록</option><option value="/viewer#cmp">랩 비교 분석</option></select></nav>
   <div class="hitem"><small>트랙</small><b id="hTrack">—</b></div>
   <div class="hitem"><small>세션</small><b id="hType">대기</b></div>
   <div class="hitem"><small>상태</small><b id="hStat">연결 중…</b></div>
@@ -594,5 +599,10 @@ colResizer({ grid: 'main', col: 2, edge: 'l', v: '--cmpR', key: 'rsz.cmp.right',
   window.addEventListener('resize', later); window.addEventListener('load', later); later();
 })();
 </script>
+<script>/* 팝업으로 보기: 고른 화면을 별도 창으로 띄운다 (같은 화면은 같은 창을 다시 씀) */
+(function(){ for(const s of document.querySelectorAll('.popsel')) s.addEventListener('change',()=>{ const u=s.value; s.value=''; s.blur(); if(!u) return; const small=u.indexOf('pop=1')>=0;
+  const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+(small?760:1500)+',height='+(small?860:950)); if(w) w.focus(); });
+  if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
+  if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
 </body>
 </html>
