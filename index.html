@@ -1295,7 +1295,10 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
   $('teamInfo').textContent = resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
-  { const en = resp.engs || [], ti = $('teamInfo'); if (en.length) ti.textContent += (ti.textContent ? ' · ' : '') + '엔지니어 ' + en.length + '명: ' + en.join(', '); ti.title = en.length ? '접속한 엔지니어: ' + en.join(', ') : ''; }
+  { const en = resp.engs || [], wt = resp.waiting || [], ti = $('teamInfo');
+    if (wt.length) ti.textContent += (ti.textContent ? ' · ' : '') + '⚠ 자리 없음: ' + wt.join(', ');   // 드라이버 두 자리가 차서 들어오지 못한 드라이버
+    if (en.length) ti.textContent += (ti.textContent ? ' · ' : '') + '엔지니어 ' + en.length + '명: ' + en.join(', ');
+    ti.title = [wt.length ? '드라이버 자리(2명)가 차서 들어오지 못함: ' + wt.join(', ') : '', en.length ? '접속한 엔지니어: ' + en.join(', ') : ''].filter(Boolean).join('\n'); }
   if (resp.role === 'solo' && team.length <= 1) {
     $('team').innerHTML = '<div class="note">방 없음. TeamRadio 프로그램 창에서 방 이름으로 방을 만들거나 입장하면 두 드라이버의 타이어·ERS·랩타임을 여기서 함께 봅니다.</div>' + fh;
     return;
