@@ -51,3 +51,4 @@ body.rszing canvas, body.rszing iframe { pointer-events: none; }
 button.popcur { white-space: nowrap; }   /* 지금 화면을 팝업으로 */
 html.popwin header a.nav { display: none; }   /* 팝업 창: 위 탭 줄은 숨겨 화면을 넓게 */
 html.popwin #nav a.nav { display: inline-block; }
+.matesel { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .matesel small { color: var(--dim); font-size: 12px; } .matesel select { max-width: 180px; }

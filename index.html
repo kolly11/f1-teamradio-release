@@ -54,8 +54,11 @@
   .wxplot { position: relative; height: 150px; margin: 2px 12px 8px; }
   .wxplot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .wxplot span { position: absolute; transform: translate(-50%, -50%); font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .wxv { padding: 0 12px 6px; } .wxv .wxcol { font-size: 13px; font-weight: 700; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .wxplot { height: 110px; }
+  .wxv { padding: 0 42px 6px 40px; } .wxv .wxcol { font-size: 13px; font-weight: 700; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wxplot { height: 110px; margin-left: 40px; margin-right: 42px; }
+  .wxplot span.ax { transform: translateY(-50%); font-size: 11px; font-weight: 600; color: #ff9f43; opacity: .85; }
+  #fc .wxg { padding-left: 40px; padding-right: 42px; } body.fit .wxplot span.ax.mid { display: none; }
+  .wxplot span.ax.l { right: calc(100% + 6px); } .wxplot span.ax.r { left: calc(100% + 6px); color: #39c5cf; }
   .wxplot span.dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--panel); }
   .wxrow { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid rgba(255,255,255,.06); }
   .wxrow:first-child { border-top: 0; }
@@ -78,6 +81,8 @@
   .st.fly { background: var(--green); border-color: var(--green); color: #111; }
   .st.outl { border-color: var(--yellow); color: var(--yellow); }
   .st.inl { border-color: var(--orange); color: var(--orange); }
+  .nset { white-space: nowrap; font-variant-numeric: tabular-nums; } .nset > span.z { opacity: .35; } .nset > span { font-weight: 800; } .nset i { font-style: normal; color: var(--dim); margin: 0 1px; } .nset b { font-weight: 800; }
+  .st.dsq { border-color: var(--red); color: var(--red); }
   .st.lane { background: var(--accent); border-color: var(--accent); color: #111; }
   #qBar { display: flex; align-items: center; gap: 28px; margin: 12px 16px 0; padding: 10px 20px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; }
   #qBar.red { border-color: #e5484d; background: #2a1316; } #qBar.red #qbTime { color: #ff6369; }
@@ -206,26 +211,26 @@
     body.fit #wearCard, body.fit #qCard { grid-column: 3; grid-row: 7 / 9; overflow: auto; }
     body.fit #wearCard .body > .dim, body.fit #ppCard:not([data-d="0"]) #ppLapNote { display: none; } body.fit #lossSrc { font-size: 11px !important; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     body.fit #wxCard h2 .legend { display: none; } body.fit #wxSel { font-size: 13px; margin: 0 4px; padding: 1px 6px; }
-    body.fit .wxplot { margin: 0 8px 2px; } body.fit .wxplot span { font-size: 11px; }
+    body.fit .wxplot { margin: 0 42px 2px 40px; } body.fit .wxplot span.ax { font-size: 10px; } body.fit .wxplot span { font-size: 11px; }
     body.fit .wxg { padding: 2px 8px 0; } body.fit .wxcol i { font-size: 20px; line-height: 22px; } body.fit .wxcol b { font-size: 12px; } body.fit .wxcol small { font-size: 11px; }
-    body.fit #team { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } body.fit .mate { padding: 6px 10px; } body.fit .mate h3 { margin: 0 0 4px; font-size: 14px; }
+    body.fit #team { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } body.fit div.mate { padding: 6px 10px; } body.fit div.mate h3 { margin: 0 0 4px; font-size: 14px; }
     body.fit .kv { padding: 2px 0; font-size: 13px; }
     /* 드라이버 카드: 두 명이 반반 나눠 써도 스크롤 없이 다 보이게 한 줄씩 촘촘하게 */
-    body.fit .mate .kv { padding: 0; font-size: 12px; gap: 6px; line-height: 16px; height: 17px; align-items: center; overflow: hidden; } body.fit .mate .kv.dz { display: none; }
+    body.fit div.mate .kv { padding: 0; font-size: 12px; gap: 6px; line-height: 16px; height: 17px; align-items: center; overflow: hidden; } body.fit div.mate .kv.dz { display: none; }
     /* 드라이버 카드 줄 높이 고정: 피트 · OT 배지가 생기거나 사라져도 카드가 1~2px 커졌다 작아졌다 하며 아래 카드를 밀지 않게 */
-    body.fit .mate .kv :is(.pitb, .otb, .st, .tag) { line-height: 14px; padding-top: 0; padding-bottom: 0; font-size: 11.5px; vertical-align: middle; }
-    body.fit .mate .wear, body.fit .mate .tt { grid-template-columns: repeat(4, auto); gap: 0 6px; font-size: inherit; line-height: 1.4; }
-    body.fit .mate .tyre { width: 16px; height: 16px; border-width: 2px; font-size: 10px; margin-right: 4px; }
-    body.fit .mate .otbg { font-size: 11px; padding: 0 4px; } body.fit .mate .otbg i { display: none; } body.fit .mate .otbg.no { text-decoration: line-through; }
-    body.fit .mate .st.mini { font-size: 10px; padding: 0 4px; } body.fit .gapv { gap: 0 6px; }
+    body.fit div.mate .kv :is(.pitb, .otb, .st, .tag) { line-height: 14px; padding-top: 0; padding-bottom: 0; font-size: 11.5px; vertical-align: middle; }
+    body.fit div.mate .wear, body.fit div.mate .tt { grid-template-columns: repeat(4, auto); gap: 0 6px; font-size: inherit; line-height: 1.4; }
+    body.fit div.mate .tyre { width: 16px; height: 16px; border-width: 2px; font-size: 10px; margin-right: 4px; }
+    body.fit div.mate .otbg { font-size: 11px; padding: 0 4px; } body.fit div.mate .otbg i { display: none; } body.fit div.mate .otbg.no { text-decoration: line-through; }
+    body.fit div.mate .st.mini { font-size: 10px; padding: 0 4px; } body.fit .gapv { gap: 0 6px; }
     /* 앞 / 뒤 줄은 앞차 · 뒷차를 한 줄씩 (두 줄 고정 높이) → 겹치거나 잘리지 않고, 이름도 줄이지 않고 전체를 보여 준다 (아주 길 때만 …) */
-    body.fit .mate .kv.gap { height: 34px; } body.fit .mate .kv.gap > span:first-child { flex: none; }
-    body.fit .mate .kv.gap .gapv { flex: 1 1 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-end; justify-content: center; }
-    body.fit .mate .kv.gap .gs { display: flex; align-items: center; gap: 3px; max-width: 100%; min-width: 0; line-height: 17px; height: 17px; }
-    body.fit .mate .kv.gap .gs .st.mini { padding: 0 3px; letter-spacing: -.2px; } body.fit .mate .kv.gap .fb { font-size: 11px; }
-    body.fit .mate .kv.gap .gs > * { flex: none; } body.fit .mate .kv.gap .gs .gn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.fit div.mate .kv.gap { height: 34px; } body.fit div.mate .kv.gap > span:first-child { flex: none; }
+    body.fit div.mate .kv.gap .gapv { flex: 1 1 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-end; justify-content: center; }
+    body.fit div.mate .kv.gap .gs { display: flex; align-items: center; gap: 3px; max-width: 100%; min-width: 0; line-height: 17px; height: 17px; }
+    body.fit div.mate .kv.gap .gs .st.mini { padding: 0 3px; letter-spacing: -.2px; } body.fit div.mate .kv.gap .fb { font-size: 11px; }
+    body.fit div.mate .kv.gap .gs > * { flex: none; } body.fit div.mate .kv.gap .gs .gn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* 이름 칸: 이름을 먼저 보여 주고 버튼 · 태그를 줄인다 (이 PC 표시는 이름에 마우스를 올리면 보임) */
-    body.fit .mate h3 .tag.me { display: none; } body.fit .mate h3 button { padding: 1px 7px; font-size: 12px; } body.fit .mate h3 .nm { flex: 0 1 auto; }
+    body.fit div.mate h3 .tag.me { display: none; } body.fit div.mate h3 button { padding: 1px 7px; font-size: 12px; } body.fit div.mate h3 .nm { flex: 0 1 auto; }
     /* 드라이버가 3명 이상이면 카드가 두 줄이 되므로 높이 한도를 늘린다 (아래 마모 카드는 단계적으로 접혀 맞춰진다) */
     body.fit #team:has(> .mate:nth-child(3)) .mate .kv.opt, body.fit.tl1 #team .mate .kv.opt { display: none; } body.fit.tl2 #wxCard .wxplot { display: none; }   /* tl1 · tl2: 아래 카드가 마지막 단계까지 접어도 넘칠 때(아주 작은 화면) */
     /* 3장이면 마지막(홀수 번째) 카드는 가로 전체를 쓰고 줄을 두 칸으로 나눠 높이를 줄인다 */
@@ -234,7 +239,7 @@
     /* 퀄리 상단 막대: 마지막 트라이 차량이 있으면 설명 문구를 숨기고 차량 칩을 한 줄로 (높이 고정 70px 안에서 잘리지 않게) */
     body.fit #qbMsg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } body.fit #qBar:has(#qbLast:not(:empty)) #qbMsg small { display: none; }
     body.fit #qbLast { flex-wrap: nowrap; overflow: hidden; margin-top: 4px; } body.fit #qbLast:empty { display: none; } body.fit #qbLast > * { flex: none; }
-    body.fit .wxplot { height: 46px; } body.fit .wxv { padding: 0 8px 2px; } body.fit .wxv .wxcol { font-size: 11px; line-height: 1.25; } body.fit #wearBody canvas { height: clamp(110px, 14vh, 170px); margin-top: 4px; } body.fit .mate .hf { display: none; } body.fit .mate .sf { display: inline; } body.fit #team .mate { padding: 4px 8px; } body.fit #team .mate h3 { margin: 0 0 2px; } body.fit .body { padding: 6px 10px; } body.fit .pp h4 { margin: 4px 0; }
+    body.fit .wxplot { height: 46px; } body.fit .wxv { padding: 0 42px 2px 40px; } body.fit .wxv .wxcol { font-size: 11px; line-height: 1.25; } body.fit #wearBody canvas { height: clamp(110px, 14vh, 170px); margin-top: 4px; } body.fit div.mate .hf { display: none; } body.fit div.mate .sf { display: inline; } body.fit #team .mate { padding: 4px 8px; } body.fit #team .mate h3 { margin: 0 0 2px; } body.fit .body { padding: 6px 10px; } body.fit .pp h4 { margin: 4px 0; }
     body.fit .left td { padding-top: 3px; padding-bottom: 3px; }
     body.fit table.tight th, body.fit table.tight td { padding-left: 3px; padding-right: 3px; } body.fit table.tight .ers { width: 38px; } body.fit table.tight .st { min-width: 72px; padding: 2px 3px; }
     body.fit table.tight .wear { grid-template-columns: 30px 30px; gap: 0 2px; }
@@ -269,9 +274,9 @@
   .cols { position: absolute; right: 16px; top: 54px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; z-index: 10; display: none; }
   .cols label { display: block; padding: 2px 0; cursor: pointer; }
   .note { color: var(--dim); font-size: 13px; padding: 8px 12px; }
-  .mate { border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  div.mate { border-bottom: 1px solid var(--line); padding: 10px 12px; }
   .mate:last-child { border: 0; }
-  .mate.viewing { background: #14283a; }
+  div.mate.viewing { background: #14283a; }
   .mate h3 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
   .mate h3 button { margin-left: auto; }
   .mate h3 .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mate h3 .tag, .mate h3 button, .mate h3 .dot { flex: none; white-space: nowrap; } .mate h3 .tag { margin-left: 0; }
@@ -348,7 +353,7 @@
   <div class="left">
   <section class="card">
     <h2>전체 순위 <span id="count" class="legend"></span>
-      <button class="sm" id="qresBtn" title="저장해 둔 퀄리파잉 결과(최종 순위 · 페널티 · 레이스 출발 그리드)를 순위표 아래에 엽니다" style="margin-left:10px">퀄리 결과</button>
+      <button class="sm" id="qresBtn" title="저장해 둔 퀄리파잉 · 레이스 결과(최종 순위 · 페널티 · 출발 그리드)를 순위표 아래에 엽니다" style="margin-left:10px">결과</button>
       <span class="legend" style="margin-left:14px">기준 드라이버</span><select id="focusSel" title="고른 드라이버 기준으로 시간 차 · 타이어 마모 예측 · 피트 예측 · 트랙 맵을 봅니다. 순위표의 행을 눌러도 됩니다."></select><span class="drvpick" id="drvPick" style="display:none" title="드라이버가 2명일 때: 드라이버 카드 · 엔지니어 알림 · 타이어 마모 · 피트 예측에 누구를 보일지 고릅니다"></span>
       <span class="legend"><i style="background:var(--purple)"></i>전체 최고<i style="background:var(--green)"></i>개인 최고<i style="background:var(--yellow)"></i>개인 최고보다 느림</span>
     </h2>
@@ -362,7 +367,7 @@
     <div class="scroll"><table><thead id="fHead"></thead><tbody id="fBody"></tbody></table></div>
   </section>
   <section class="card" id="qresCard" style="display:none">
-    <h2>퀄리파잉 결과 <select id="qresSel" title="저장된 퀄리파잉 결과"></select> <span class="legend" id="qresNote"></span><button class="sm" id="qresClose" style="margin-left:auto">닫기</button></h2>
+    <h2>세션 결과 <select id="qresSel" title="저장된 퀄리파잉 · 레이스 결과"></select> <span class="legend" id="qresNote"></span><button class="sm" id="qresClose" style="margin-left:auto">닫기</button></h2>
     <div class="scroll"><table data-nofit="1"><thead id="qrHead"></thead><tbody id="qrBody"></tbody></table></div>
   </section>
   </div>
@@ -464,7 +469,28 @@ function drvCell(c) {
 function tyreHtml(c) {
   if (!c.tyre) return na(c);
   const t = TYRES[c.tyre] || ['?', '#94a3b8'];
-  return '<span class="tyre" style="border-color:' + t[1] + ';color:' + t[1] + '">' + t[0] + '</span>' + c.age + '랩';
+  return '<span class="tyre" style="border-color:' + t[1] + ';color:' + t[1] + '"' + (c.tsN ? ' title="새 세트 ' + [0, 1, 2].map(k => TS_N[k] + ' ' + c.tsN[k]).join(' · ') + '"' : '') + '>' + t[0] + '</span>' + c.age + '랩';
+}
+// 새 타이어 (게임의 타이어 세트 데이터): 컴파운드별 남은 새 세트 수, 레이스면 다음에 끼울 타이어 추정
+const TS_K = [16, 17, 18, 7, 8], TS_N = ['소프트', '미디엄', '하드', '인터', '웻'];
+function tsPred(c, x) {
+  if (!x.race || !c.tsN || !c.tyre) return -1;
+  const tot = x.totalLaps || 0, R = tot - (c.lap || 0); if (!tot || R < 3) return -1;
+  const ok = [0, 1, 2].filter(k => TS_K[k] !== c.tyre && (c.tsN[k] + c.tsU[k]) > 0); if (!ok.length) return -1;
+  const order = R > tot * 0.45 ? [2, 1, 0] : [1, 0, 2];   // 남은 랩이 많으면 단단한 쪽부터
+  ok.sort((a, b) => (c.tsN[b] > 0) - (c.tsN[a] > 0) || order.indexOf(a) - order.indexOf(b));
+  return ok[0];
+}
+// 그리드 페널티 설명: 게임 페널티 이벤트의 위반 종류 중 자주 나오는 것만 이름으로
+const INFR = { 0: '느린 주행으로 진로 방해', 1: '역주행으로 진로 방해', 3: '큰 충돌', 4: '작은 충돌', 7: '코너 컷으로 이득', 11: '블루 플래그 무시', 12: '옐로 플래그 무시', 25: '피트 레인 과속', 27: '타이어 규정 위반', 28: '페널티 누적', 29: '경고 누적' };
+function gpenTxt(c) { return '그리드 페널티 ' + (c.gpen ? c.gpen + '칸' : '') + (c.gpenN > 1 ? ' (' + c.gpenN + '건)' : '') + (INFR[c.gpenW] ? ' · ' + INFR[c.gpenW] : ' · 위반 #' + c.gpenW) + ' — 레이스 출발 그리드에 반영'; }
+function nsetCell(c, x) {
+  if (!c.tsN) return na(c);
+  const lt = k => { const t = TYRES[TS_K[k]] || ['?', '#94a3b8']; return '<b style="color:' + t[1] + '">' + t[0] + '</b>'; };
+  const p = tsPred(c, x);
+  const tip = '새 세트: ' + TS_K.map((_, k) => TS_N[k] + ' ' + c.tsN[k]).join(' · ') + '&#10;쓴 세트(지금 끼운 것 포함): ' + [0, 1, 2].map(k => TS_N[k] + ' ' + c.tsU[k]).join(' · ') +
+    '&#10;이번 주말에 쓴 새 드라이 세트: ' + (c.tsU[0] + c.tsU[1] + c.tsU[2] + (c.tsG || 0)) + '개' + (c.tsG ? ' (반납 ' + c.tsG + ')' : '') + (p >= 0 ? '&#10;추정 다음 타이어: ' + TS_N[p] + ' (남은 세트와 남은 랩으로 추정)' : '');
+  return '<span class="nset" title="' + tip + '">' + [0, 1, 2].map(k => '<span class="' + (c.tsN[k] ? '' : 'z') + '" style="color:' + (TYRES[TS_K[k]] || ['', '#94a3b8'])[1] + '">' + c.tsN[k] + '</span>').join('<i>·</i>') + (p >= 0 ? ' <span class="dim">→</span>' + lt(p) : '') + '</span>';
 }
 function wearHtml(c) {
   if (!c.wear || (hidden(c) && !c.wear.some(v => v > 0))) return na(c);
@@ -504,6 +530,9 @@ const mmss = t => { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + 
 const RESULT = ['—', '미참가', '주행 중', '완주', '리타이어(DNF)', '실격(DSQ)', '순위 없음', '리타이어'];
 // 지금 차가 무엇을 하고 있는지: 차고 / 피트 레인 / 아웃랩 / 어택 중 / 인랩
 function statOf(c, x) {
+  if (c.rs === 5) return ['실격', 'dsq'];   // 4 DNF · 5 DSQ · 6 순위 없음 · 7 리타이어 는 FINISHED 대신 그대로 표시
+  if (c.rs === 4 || c.rs === 7) return ['리타이어', 'dsq'];
+  if (c.rs === 6) return ['순위 없음', 'dsq'];
   if (c.rs >= 3) return ['종료', ''];
   if (c.pit === 2 || c.ds === 0) return ['차고', ''];
   if (c.pit === 1) return ['피트 레인', 'lane'];
@@ -514,7 +543,7 @@ function statOf(c, x) {
   return ['주행', ''];
 }
 // 화면에는 게임과 같은 영문 표기를 쓴다
-const STAT_EN = { '종료': 'FINISHED', '차고': 'GARAGE', '피트 레인': 'PIT LANE', '주행': 'ON TRACK', '어택 중': 'FLYING LAP', '인랩': 'IN LAP', '아웃랩': 'OUT LAP' };
+const STAT_EN = { '실격': 'DSQ', '리타이어': 'DNF', '순위 없음': 'NC', '종료': 'FINISHED', '차고': 'GARAGE', '피트 레인': 'PIT LANE', '주행': 'ON TRACK', '어택 중': 'FLYING LAP', '인랩': 'IN LAP', '아웃랩': 'OUT LAP' };
 function statCell(c, x) {
   const s = statOf(c, x);
   return (x.last && x.last.has(c.i) ? '<span class="st lastlap">LAST LAP</span> ' : '') + '<span class="st ' + s[1] + '">' + STAT_EN[s[0]] + '</span>' + (s[1] === 'fly' ? ' <span class="dim">S' + ((c.sec || 0) + 1) + '</span>' + (c.inv ? ' <span class="red">INVALID</span>' : '') : '');
@@ -538,6 +567,9 @@ const COLS = [
     // 예약 폭: 칸 안에서 바뀌는 것은 옐로 플래그 표시(⚑)뿐이다 → 모든 차에 ⚑ 를 붙인 모양을 측정용 행으로 각각 넣는다 (wAll)
     wAll:(c) => drvCell(Object.assign({}, c, { yc: 1 })) },  { id:'stat', label:'상태', r:statCell, w:(x) => x.race ? '<span class="st pit">PIT LANE</span>' : '<span class="st lastlap">LAST LAP</span> <span class="st fly">FLYING LAP</span> <span class="dim">S3</span> <span class="red">INVALID</span>' },
   { id:'tyre', label:'타이어', r:tyreHtml, w:() => '<span class="tyre">W</span>99랩' },
+  { id:'wear', m:'r', label:'마모 FL FR / RL RR', r:wearHtml, w:() => '<div class="wear"><span>100%</span><span>100%</span><span>100%</span><span>100%</span></div>' },
+  { id:'nsetR', m:'r', label:'새 세트', r:nsetCell, w:() => '<span class="nset"><span>8</span><i>·</i><span>8</span><i>·</i><span>8</span> <span class="dim">→</span><b>H</b></span>' },
+  { id:'nset', m:'q', label:'새 세트', r:nsetCell, w:() => '<span class="nset"><span>8</span><i>·</i><span>8</span><i>·</i><span>8</span></span>' },
   { id:'qbest', label:'최고 랩', m:'q', r:(c, x) => lapCell(c.best, true, c, x), w:() => W_LAP },
   { id:'qgap', label:'1위와 차', m:'q', r:(c, x) => c.pos === 1 ? '<span class="dim">1위</span>' : x.leader(c), w:() => W_GAP },
   { id:'s1', label:'S1', m:'q', r:(c, x) => secCell(c, 0, x), w:() => W_SEC },
@@ -549,7 +581,6 @@ const COLS = [
   { id:'ot', m:'r', label:'OT', r:(c) => c.otA === undefined ? DASH : '<span class="otb ' + (c.otL ? 'has' : '') + (c.otOn ? ' on' : '') + '" title="' + (c.otOn ? '오버테이크 모드 작동 중' : c.otL ? '이번 랩에 오버테이크 모드를 받음' : '이번 랩에는 오버테이크 모드 없음') + ' (값 ' + c.otA + ' / ' + c.otOn + ')' + (c.isPlayer && last && last.view && last.view.t2 ? ' · 원본 ' + last.view.t2 : '') + '">' + (c.otL ? (c.otOn ? '작동' : '있음') : '없음') + '</span>', w:() => '<span class="otb has on">작동</span>' },
   { id:'ers', label:'ERS', r:(c) => (c.ers === undefined || (hidden(c) && !c.tyre)) ? na(c)
       : '<span class="ers' + (c.otL ? ' ot' : '') + '"' + (c.otL ? ' title="이번 랩 오버테이크 모드 보유"' : '') + '><i style="width:' + c.ers + '%"></i></span><span class="ersv">' + c.ers + '%</span><span class="ersm orange">' + (ERSMODE[c.ersMode] || '') + '</span>', w:() => '<span class="ers"><i></i></span><span class="ersv">100%</span><span class="ersm orange">BOOST</span>' },
-  { id:'wear', m:'r', label:'마모 FL FR / RL RR', r:wearHtml, w:() => '<div class="wear"><span>100%</span><span>100%</span><span>100%</span><span>100%</span></div>' },
   { id:'d1', label:'D1 대비', r:(c, x) => vsCell(c, x.k1, x), w:() => W_GAP },
   { id:'d2', label:'D2 대비', r:(c, x) => vsCell(c, x.k2, x), w:() => W_GAP },
   { id:'int', m:'r', label:'인터벌', r:(c, x) => c.pos === 1 ? DASH : x.interval(c), w:() => W_GAP },
@@ -558,6 +589,7 @@ const COLS = [
   { id:'pp', m:'r', label:'피트 시 복귀', r:ppCell, w:() => '<span class="pitb">25초</span> → P20' },
   { id:'pen', label:'경고 · 페널티', r:(c) => {
       const a = [];
+      if (c.gpenN) a.push('<b class="red" title="' + esc(gpenTxt(c)) + '">G+' + (c.gpen || '?') + '</b>');   // 그리드 페널티 (G+5 = 5칸 뒤 출발)
       if (c.pen) a.push('<span class="red">+' + c.pen + '초</span>');
       if (c.dt) a.push('<span class="red">DT×' + c.dt + '</span>');
       if (c.sg) a.push('<span class="red">SG×' + c.sg + '</span>');
@@ -573,11 +605,12 @@ const COLS = [
 
 let off = {};
 try { off = JSON.parse(localStorage.getItem('pitwall.cols') || '{}'); } catch (e) {}
+if (!('nsetR' in off)) off.nsetR = true;   // 레이스 화면의 새 타이어 칸은 처음엔 꺼 둔다 (열이 많아 표가 너무 작아지지 않게) — 타이어 칸에 마우스를 올리면 같은 내용
 let refIdx = null, last = null, lossKey = null;
 let focus = null, focusSig = '';   // 순위표에서 고른 기준 드라이버 (차량 번호). null = 자동(D1)
 let view = new URLSearchParams(location.search).get('view') || '';
 let mode = localStorage.getItem('tr.mode') || 'a';
-['a', 'q', 'r'].forEach(k => $('m' + k.toUpperCase()).onclick = () => { mode = k; localStorage.setItem('tr.mode', k); if (last) render(last); });
+['a', 'q', 'r'].forEach(k => $('m' + k.toUpperCase()).onclick = () => { mode = k; localStorage.setItem('tr.mode', k); wxPick = null; wxSig = ''; if (last) render(last); });   // 화면을 바꾸면 날씨도 그 세션(퀄리/레이스) 예보로
 
 $('focusSel').addEventListener('change', e => { focus = e.target.value === '' ? null : +e.target.value; e.target.blur(); if (last) render(last); });
 // 표는 0.4초마다 다시 그려지므로 click 대신 mousedown 으로 받는다
@@ -903,11 +936,23 @@ function abbrs(cars) {
 // ---- 날씨 예보: 드롭다운으로 세션(Q1 · Q2 · Q3 · 레이스)을 고르면 시간대별 큰 날씨 그림 + 노면/기온 꺾은선 + 강수 확률 막대
 let wxPick = null, wxSig = '';
 document.addEventListener('change', e => { if (e.target && e.target.id === 'wxSel') { wxPick = +e.target.value; wxSig = ''; if (window.__lastWx) drawWx(window.__lastWx[0], window.__lastWx[1]); } });
+// 날씨 예보 묶음: 내 게임 예보 + 같은 트랙 팀원(방장 등)이 보낸 예보 중 내게 없는 세션 → 방에 막 들어와도 바로 보인다
+function wxGroups(fc0, type, track, team) {
+  const fc = fc0.slice(), have = new Set(fc.map(f => f[5] == null ? type : f[5]));
+  for (const t of team || []) { const sm = t.sum || {}; if (!sm.fc || sm.fcTrack !== track) continue; const add = new Set();
+    for (const f of sm.fc) if (!have.has(f[5])) { fc.push(f); add.add(f[5]); } add.forEach(x => have.add(x)); }
+  const groups = [];
+  for (const f of fc) { const ty = f[5] == null ? type : f[5]; let gq = groups.find(q => q.ty === ty); if (!gq) groups.push(gq = { ty, list: [] }); gq.list.push(f); }
+  return groups.sort((a, b) => a.ty - b.ty);
+}
 function drawWx(s, groups) {
   const sel = $('wxSel');
   if (!groups.length) { if (wxSig !== 'none') { wxSig = 'none'; sel.style.display = 'none'; $('fc').innerHTML = '<div class="note">예보 미수신 — 세션이 시작되면 표시됩니다.</div>'; } return; }
   if (wxPick != null && !groups.some(q => q.ty === wxPick)) wxPick = null;
-  const ty = wxPick != null ? wxPick : (groups.some(q => q.ty === s.type) ? s.type : groups[0].ty), gq = groups.find(q => q.ty === ty);
+  // 기본: [레이스] 화면이면 레이스 예보, [퀄리파잉] 화면이면 퀄리 예보, 자동이면 지금 세션 (퀄리 중에도 [레이스]를 누르면 레이스 날씨)
+  const isR = q => q.ty >= 15 && q.ty <= 17, isQ = q => q.ty >= 5 && q.ty <= 14;
+  const byMode = mode === 'r' ? groups.find(isR) : mode === 'q' ? (groups.find(q => q.ty === s.type && isQ(q)) || groups.find(isQ)) : null;
+  const ty = wxPick != null ? wxPick : byMode ? byMode.ty : (groups.some(q => q.ty === s.type) ? s.type : groups[0].ty), gq = groups.find(q => q.ty === ty);
   const list = gq.list.slice().sort((a, b) => a[0] - b[0]), sig = s.type + '|' + ty + '|' + groups.map(q => q.ty).join(',') + '|' + JSON.stringify(list);
   if (sig === wxSig) return; wxSig = sig;
   sel.style.display = '';
@@ -919,10 +964,15 @@ function drawWx(s, groups) {
   let h = '<div class="wxg" style="grid-template-columns:repeat(' + N + ',1fr)">' + list.map(f => '<div class="wxcol"><small>' + (f[0] ? '+' + f[0] + '분' : (cur ? '지금' : '시작')) + '</small><i>' + (WXI[f[1]] || '') + '</i><b>' + (WX[f[1]] || '—') + '</b></div>').join('') + '</div>';
   h += '<div class="wxplot"><svg viewBox="0 0 100 100" preserveAspectRatio="none">';
   h += '<line x1="0" x2="100" y1="' + RB + '" y2="' + RB + '" stroke="rgba(255,255,255,.15)" vector-effect="non-scaling-stroke"/>';
+  // 좌우 축: 왼쪽 = 온도(°C, 위쪽 선), 오른쪽 = 비 올 확률(%, 아래쪽 영역). 눈금마다 옅은 가로선
+  const tTicks = [...new Set([Math.round(hi), Math.round((hi + lo) / 2), Math.round(lo)])], rTicks = [100, 50, 0];
+  let ax = '';
+  for (const v of tTicks) { h += '<line x1="0" x2="100" y1="' + YT(v) + '" y2="' + YT(v) + '" stroke="rgba(255,159,67,.13)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>'; ax += '<span class="ax l' + (v !== tTicks[0] && v !== tTicks[tTicks.length - 1] ? ' mid' : '') + '" style="top:' + YT(v) + '%">' + v + '°</span>'; }
+  for (const v of rTicks) { if (v) h += '<line x1="0" x2="100" y1="' + YR(v) + '" y2="' + YR(v) + '" stroke="rgba(57,197,207,.13)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>'; ax += '<span class="ax r' + (v === 50 ? ' mid' : '') + '" style="top:' + YR(v) + '%">' + v + '%</span>'; }
   h += '<polygon fill="rgba(57,197,207,.16)" points="' + X(0) + ',' + RB + ' ' + list.map((f, k) => X(k) + ',' + YR(f[4])).join(' ') + ' ' + X(N - 1) + ',' + RB + '"/>';
   h += '<polyline fill="none" stroke="#39c5cf" stroke-width="2.5" vector-effect="non-scaling-stroke" points="' + list.map((f, k) => X(k) + ',' + YR(f[4])).join(' ') + '"/>';
   for (const [ix, col] of [[2, '#ff9f43'], [3, '#5ab0ff']]) h += '<polyline fill="none" stroke="' + col + '" stroke-width="2.5" vector-effect="non-scaling-stroke" points="' + list.map((f, k) => X(k) + ',' + YT(f[ix])).join(' ') + '"/>';
-  h += '</svg>';
+  h += '</svg>' + ax;
   list.forEach((f, k) => {
     const yt = YT(f[2]), ya = YT(f[3]), up = yt <= ya;   // 겹치지 않게: 위에 있는 선의 숫자는 위로, 아래 선의 숫자는 아래로
     h += '<span class="dot" style="left:' + X(k) + '%;top:' + yt + '%;background:#ff9f43"></span><span class="dot" style="left:' + X(k) + '%;top:' + ya + '%;background:#5ab0ff"></span>';
@@ -976,21 +1026,24 @@ function drawMap(s, cars, x) {
   const AB = abbrs(cars), isD = c => (x.d1 && c.i === x.d1.i) || (x.d2 && c.i === x.d2.i);
   // 퀄리파잉: 완전히 끝나기 전까지는 기록을 마친(종료) 차도 트랙 위에 있으면 계속 그린다
   const isQ = !x.race && s.type >= 5 && s.type <= 14, qOver = isQ && (s.ext || s.timeLeft <= 0), lastSet = x.last || new Set();
-  const on = cars.filter(c => (c.rs === 2 || (isQ && c.rs === 3)) && c.pit !== 2 && c.ds !== 0 && c.ld != null && c.ld >= 0);
+  // 출발선을 아직 안 지난 아웃랩 차는 랩 거리가 음수로 온다 → 트랙 한 바퀴 안쪽 위치로 바꿔 그린다. 피트 레인 차도 그린다(흐리게)
+  const LD = c => ((c.ld % s.trackLength) + s.trackLength) % s.trackLength;
+  const on = cars.filter(c => (c.rs === 2 || (isQ && c.rs === 3)) && c.pit !== 2 && c.ds !== 0 && c.ld != null && c.ld > -s.trackLength);
   let nLast = 0, nDone = 0;
   const order = on.filter(c => !isD(c)).sort((a, b) => b.pos - a.pos).concat(on.filter(isD));   // 우리 드라이버와 앞 순위를 맨 위에 그린다
   const placed = [];
   for (const c of order) {
-    const f = c.ld / s.trackLength, q = T(mapPoint(m, Math.min(0.99999, f))), col = (TEAMS[c.team] || ['', '#94a3b8'])[1], d = isD(c), rad = d ? 9 : 6.5;
+    const f = LD(c) / s.trackLength, q = T(mapPoint(m, Math.min(0.99999, f))), col = (TEAMS[c.team] || ['', '#94a3b8'])[1], d = isD(c), rad = d ? 9 : 6.5;
     // 마지막 FLYING LAP 중인 차 = 노란 고리 + 노란 이름표, 플라잉을 마친 차(시간 종료 뒤) = 흐리게 + ✓
-    const lastFly = isQ && lastSet.has(c.i), done = qOver && !lastFly; if (lastFly) nLast++; else if (done) nDone++;
-    g.globalAlpha = done ? 0.45 : 1;
+    // 퀄리: 어택(FLYING LAP) 중이 아닌 차(아웃랩 · 인랩 · 피트 레인)도 흐리게 그린다 — 세션이 끝난 뒤 마친 차처럼
+    const lastFly = isQ && lastSet.has(c.i), fin = qOver && !lastFly, done = fin || (isQ && !lastFly && (c.ds !== 1 || c.pit === 1)); if (lastFly) nLast++; else if (fin) nDone++;
+    g.globalAlpha = done ? 0.5 : 1;
     g.beginPath(); g.arc(q[0], q[1], rad, 0, 7); g.fillStyle = done ? '#2a2d33' : col; g.fill(); g.lineWidth = done ? 2.5 : d ? 3 : 1.5; g.strokeStyle = done ? col : d ? '#fff' : '#101113'; g.stroke();
     if (lastFly) { g.beginPath(); g.arc(q[0], q[1], rad + 5, 0, 7); g.strokeStyle = '#ffd60a'; g.lineWidth = 3; g.stroke(); }
     // 이름표: 트랙 바깥쪽으로, 다른 이름표와 겹치면 반대쪽
     const a = T(mapPoint(m, f - 0.003)), b = T(mapPoint(m, f + 0.003)); let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
     if (nx * (q[0] - W / 2) + ny * (q[1] - H / 2) < 0) { nx = -nx; ny = -ny; }
-    g.font = (d ? 'bold 14px ' : 'bold 12px ') + F; const txt = AB[c.i] + (done ? ' ✓' : ''), tw = g.measureText(txt).width + 8, th = d ? 18 : 16;
+    g.font = (d ? 'bold 14px ' : 'bold 12px ') + F; const txt = AB[c.i] + (fin ? ' ✓' : ''), tw = g.measureText(txt).width + 8, th = d ? 18 : 16;
     let best = null; for (const k of [1, -1, 1.9, -1.9]) { const lx = q[0] + nx * (rad + 14) * k, ly = q[1] + ny * (rad + 10) * k; const hit = placed.some(o => Math.abs(o[0] - lx) < (o[2] + tw) / 2 && Math.abs(o[1] - ly) < (o[3] + th) / 2); if (!hit || !best) { best = [lx, ly, hit]; if (!hit) break; } }
     const lx = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, best[0])), ly = Math.max(th / 2 + 2, Math.min(H - th / 2 - 2, best[1])); placed.push([lx, ly, tw, th]);
     g.fillStyle = lastFly ? '#ffd60a' : d ? '#fff' : 'rgba(16,17,19,.82)'; g.fillRect(lx - tw / 2, ly - th / 2, tw, th); g.fillStyle = col; g.fillRect(lx - tw / 2, ly - th / 2, 3, th);
@@ -1109,7 +1162,8 @@ function drawWear(cv, m, s, col) {
 
 // ---- 앞차 · 뒷차: 기준 드라이버(선택한 차량) 바로 앞 · 뒤 순위 차량의 간격 · 타이어 · 마모 · 배터리 · 랩타임
 function nearPanel(s, cars, x, race) {
-  const R = x.d1, card = $('nearCard');
+  // 기준: 순위표에서 고른 차 > [D1]/[D2] 버튼 > 드라이버 카드의 「기준」(선택한 드라이버) > D1
+  const R = (!x.foc && drvPick === 'both' && x.vw) || x.d1, card = $('nearCard');
   if (!s || !R || !cars.length) { card.style.display = 'none'; return false; }
   card.style.display = '';
   const one = (c, front) => {
@@ -1143,6 +1197,21 @@ $('qresBtn').addEventListener('click', () => { qresOn = !qresOn; localStorage.se
 $('qresClose').addEventListener('click', () => { qresOn = false; localStorage.setItem('tr.qres', '0'); if (last) render(last); });
 $('qresSel').addEventListener('change', e => { qresSelId = e.target.value; e.target.blur(); qresSig = ''; if (last) render(last); });
 if (qresOn) qresLoad();
+// 레이스 결과: 게임이 보낸 최종 순위 (총 시간 + 시간 페널티 기준 차이, 출발 그리드 대비 순위 변동, 포인트)
+function raceResult(cur) {
+  const rows = (cur.rows || []).slice().sort((a, b) => a.pos - b.pos), w = rows[0], wl = w ? w.laps : 0, wt = w ? (w.total || 0) + (w.penT || 0) : 0;
+  const b0 = rows.reduce((m, r) => (r.best && (!m || r.best < m)) ? r.best : m, 0);
+  $('qresNote').textContent = '레이스 최종 순위 · 차이 = 총 시간 + 시간 페널티 기준 · 그리드 → 순위 변동';
+  $('qrHead').innerHTML = '<tr><th>순위</th><th>팀 · 드라이버</th><th>출발</th><th>변동</th><th>랩</th><th>1위와 차</th><th>베스트 랩</th><th>피트</th><th>페널티</th><th>결과</th><th>포인트</th></tr>';
+  $('qrBody').innerHTML = rows.map(r => { const t = TEAMS[r.team] || ['팀 ' + r.team, '#64748b'], dg = r.grid ? r.grid - r.pos : 0, fin = r.rs === 3;
+    const gap = r === w ? '<span class="dim">우승</span>' : !fin ? '<span class="dim">—</span>' : r.laps < wl ? '+' + (wl - r.laps) + '랩' : r.total && w.total && r.total !== w.total ? '+' + (((r.total || 0) + (r.penT || 0) - wt)).toFixed(3) + '초' : '<span class="dim">—</span>';
+    return '<tr><td><span class="pos">' + r.pos + '</span></td>' +
+      '<td><div class="drv"><span class="bar" style="background:' + t[1] + '"></span><div>' + esc(r.name || ('Car ' + (r.i + 1))) + '<small>' + (r.num ? '#' + r.num + ' · ' : '') + esc(t[0]) + '</small></div></div></td>' +
+      '<td>' + (r.grid ? 'P' + r.grid : '—') + '</td><td>' + (dg > 0 ? '<span class="green">▲' + dg + '</span>' : dg < 0 ? '<span class="red">▼' + (-dg) + '</span>' : '<span class="dim">—</span>') + '</td>' +
+      '<td>' + (r.laps || 0) + '</td><td>' + gap + '</td><td class="' + (r.best && r.best === b0 ? 'purple' : '') + '">' + lapT(r.best) + '</td><td>' + (r.stops || 0) + '회</td>' +
+      '<td>' + (r.penT || r.penN ? (r.penT ? '<span class="red">+' + r.penT + '초</span> ' : '') + '<span class="dim">(' + r.penN + '건)</span>' : '<span class="dim">없음</span>') + '</td>' +
+      '<td>' + (fin ? '완주' : '<span class="red">' + ({ 4: 'DNF', 5: 'DSQ', 6: 'NC', 7: 'DNF' }[r.rs] || RESULT[r.rs] || '—') + '</span>') + '</td><td>' + (r.pts ? '<b>' + r.pts + '</b>' : '<span class="dim">0</span>') + '</td></tr>'; }).join('');
+}
 function qresPanel(st) {
   const card = $('qresCard'); $('qresBtn').classList.toggle('on', qresOn);
   card.style.display = qresOn ? '' : 'none'; document.body.classList.toggle('qresOn', qresOn); if (!qresOn) return;
@@ -1153,6 +1222,7 @@ function qresPanel(st) {
   if (sig === qresSig) return; qresSig = sig;
   if (document.activeElement !== $('qresSel')) $('qresSel').innerHTML = list.length ? list.map(e => '<option value="' + esc(e.uid) + '"' + (cur && e.uid === cur.uid ? ' selected' : '') + '>' + esc(e.date) + ' · ' + (TRACKS[e.track] || '트랙') + ' · ' + (TYPES[e.type] || '예선') + (e.demo ? ' (데모)' : '') + '</option>').join('') : '<option>저장된 결과 없음</option>';
   if (!cur) { $('qresNote').textContent = '퀄리파잉을 한 번 끝내면 결과가 자동으로 저장됩니다'; $('qrHead').innerHTML = ''; $('qrBody').innerHTML = ''; return; }
+  if (cur.type >= 15 && cur.type <= 17) { raceResult(cur); return; }
   const rows = (cur.rows || []).slice(), hasG = rows.some(r => r.sg > 0), b0 = rows.reduce((m, r) => (r.best && (!m || r.best < m)) ? r.best : m, 0);
   rows.sort((a, b) => hasG ? ((a.sg || 99) - (b.sg || 99)) || (a.pos - b.pos) : a.pos - b.pos);
   $('qresNote').textContent = hasG ? '레이스 출발 그리드 반영 (' + cur.gridAt + ') · 그리드 페널티 포함' : '퀄리파잉 최종 순위 · 그리드 페널티는 레이스가 시작되면 출발 그리드에서 자동으로 반영됩니다';
@@ -1161,8 +1231,8 @@ function qresPanel(st) {
     return '<tr>' + (hasG ? '<td><span class="pos">' + (r.sg || '—') + '</span></td>' : '') + '<td>' + (hasG ? 'P' + r.pos : '<span class="pos">' + r.pos + '</span>') + '</td>' +
       '<td><div class="drv"><span class="bar" style="background:' + t[1] + '"></span><div>' + esc(r.name || ('Car ' + (r.i + 1))) + '<small>' + (r.num ? '#' + r.num + ' · ' : '') + esc(t[0]) + '</small></div></div></td>' +
       '<td class="' + (r.best && r.best === b0 ? 'purple' : '') + '">' + lapT(r.best) + '</td><td>' + (r.best ? (r.best === b0 ? '<span class="dim">1위</span>' : gapT(r.best - b0)) : '—') + '</td>' +
-      '<td>' + (r.penT || r.penN ? (r.penT ? '<span class="red">+' + r.penT + '초</span> ' : '') + '<span class="dim">(' + r.penN + '건)</span>' : '<span class="dim">없음</span>') + '</td>' +
-      '<td>' + (hasG ? (dg > 0 ? '<span class="red">▼' + dg + ' (그리드 페널티)</span>' : dg < 0 ? '<span class="green">▲' + (-dg) + '</span>' : '<span class="dim">—</span>') : (RESULT[r.rs] || '—')) + '</td></tr>'; }).join('');
+      '<td>' + (r.gpenN ? '<b class="red" title="' + esc(gpenTxt(r)) + '">그리드 +' + (r.gpen || '?') + '</b> ' : '') + (r.penT || r.penN ? (r.penT ? '<span class="red">+' + r.penT + '초</span> ' : '') + '<span class="dim">(' + r.penN + '건)</span>' : r.gpenN ? '' : '<span class="dim">없음</span>') + '</td>' +
+      '<td>' + (hasG ? (dg > 0 ? '<span class="red">▼' + dg + ' (그리드 페널티)</span>' : dg < 0 ? '<span class="green">▲' + (-dg) + '</span>' : '<span class="dim">—</span>') : r.gpen ? '<span class="red">출발 예상 P' + Math.min(rows.length, r.pos + r.gpen) + '</span>' : (RESULT[r.rs] || '—')) + '</td></tr>'; }).join('');
 }
 
 // 세션이 끝나면 게임이 보내는 최종 순위 (페널티 반영)
@@ -1230,7 +1300,14 @@ function fitStandings() {
     let res = true; minW(0, res);
     let nat = t.offsetWidth, z = 1;
     if (nat > w + 1) { z = w / nat; if (z < 0.86) { t.classList.add('tight'); minW(1, res); nat = t.offsetWidth; z = Math.min(1, w / nat);
-      if (z < 0.62) { res = false; minW(1, res); nat = t.offsetWidth; z = Math.min(1, w / nat); } } }
+      if (z < 0.62) { res = false; minW(1, res); nat = t.offsetWidth; z = Math.min(1, w / nat);
+        // 예약 폭을 다 못 넣는 좁은 화면: 가장 작게(0.56배) 줄였을 때 남는 폭만큼, 예약이 조금만 더 필요한 열부터 예약 폭을 넣는다
+        // (피트 IN · 간격 · 옐로 ⚑ 같은 칸이 레이스 중에 나타날 때 열이 넓어지며 표가 다시 맞춰지던 문제)
+        { const hs = heads(), a = mx[1] || [], b = mx[3] || []; let slack = Math.floor(w / 0.56) - t.offsetWidth;
+          const ext = hs.map((h, i) => [i, (a[i] || 0) - (b[i] || 0)]).filter(e => e[1] > 0).sort((p, q) => p[1] - q[1]), need = ext.reduce((s, e) => s + e[1], 0), slack0 = slack;
+          for (const [i, d] of ext) { if (d > slack) break; slack -= d; b[i] = a[i]; hs[i].style.minWidth = b[i] + 'px'; }
+          if (need > slack0 + 2 && colDrop.n < COL_DROP.length && t.tHead && COL_DROP.slice(colDrop.n).some(id => { const c = COLS.find(k => k.id === id); return c && t.tHead.textContent.includes(c.label); })) { colDrop.n++; colDrop.w = innerWidth; setTimeout(() => { if (last) render(last); }, 0); }
+          nat = t.offsetWidth; z = Math.min(1, w / nat); } } } }
     const th = t.offsetHeight, headH = t.tHead ? t.tHead.offsetHeight : 0;
     if (fixedH && th * z > hgt) z = Math.min(z, hgt / th);
     z = Math.max(0.55, Math.floor(z * 100 - 0.3) / 100);
@@ -1257,19 +1334,25 @@ function fitStandings() {
     sc.style.overflow = ov0;
   }
 }
-window.addEventListener('resize', fitStandings);
+// 아주 좁은 화면: 가장 작게 줄여도 표가 넘치면 덜 중요한 열(전전전랩 → 전전랩)을 자동으로 숨긴다. 화면 폭이 바뀌면 다시 판단
+const COL_DROP = ['p3', 'p2', 'dmg']; const colDrop = { n: 0, w: 0 };
+window.addEventListener('resize', () => { if (colDrop.n && innerWidth !== colDrop.w) { colDrop.n = 0; if (last) render(last); } fitStandings(); });
 // 드라이버 카드에 덧붙이는 것 (카드가 길어지지 않게 한 줄만 늘린다)
 //  · gapRow: 앞차 · 뒷차와의 간격 한 줄 (레이스 = 트랙 위 시간 차, 퀄리파잉 = 최고 랩 차이). row = 순위표 안의 같은 차량, 없으면 생략
 //  · otBadge: OT(오버테이크 모드)를 받았는지 → ERS 줄에 붙인다
 //  · lapBadge: 퀄리파잉에서 지금 랩의 종류(OUT / FLYING / IN LAP) → 첫 줄에 붙인다
 function gapRow(row, cars, isRace, len) {
   if (!row) return '';
-  const AB = abbrs(cars), onTrk = c => c.pit !== 2 && c.ds !== 0 && c.ld != null && c.ld >= 0 && c.rs >= 2 && c.rs <= 3;
+  // 출발선 전 아웃랩(랩 거리 음수)도 트랙 위로 본다
+  const AB = abbrs(cars), onTrk = c => c.pit !== 2 && c.ds !== 0 && c.ld != null && c.ld > -len && c.rs >= 2 && c.rs <= 3, W = c => ((c.ld % len) + len) % len;
   let fr = null, bk = null, dF = 0, dB = 0, track = false;
+  // 랩 페이스(ms): 그 차의 최고 랩 → 직전 랩 → 전체 최고 랩 중간값 → 90초
+  const bests = cars.map(c => c.best).filter(v => v > 0).sort((a, b) => a - b), med = bests.length ? bests[bests.length >> 1] : 90000;
+  const pace = c => (c.best > 0 ? c.best : c.last > 0 ? c.last : med);
   if (!isRace && len > 0 && onTrk(row)) {
     // 퀄리파잉에서 내가 트랙 위에 있으면: 순위가 아니라 트랙에서 실제로 내 앞 · 뒤를 달리는 차 (트래픽 확인용), 거리(m)로 표시
     track = true;
-    for (const o of cars) { if (o.i === row.i || !onTrk(o)) continue; const d = ((o.ld - row.ld) % len + len) % len;
+    for (const o of cars) { if (o.i === row.i || !onTrk(o)) continue; const d = ((W(o) - W(row)) % len + len) % len;
       if (!fr || d < dF) { fr = o; dF = d; } if (!bk || len - d < dB) { bk = o; dB = len - d; } }
   } else { const by = cars.slice().sort((a, b) => a.pos - b.pos), k = by.findIndex(q => q.i === row.i); fr = k > 0 ? by[k - 1] : null; bk = k >= 0 && k + 1 < by.length ? by[k + 1] : null; }
   const stm = o => { const st = statOf(o, { race: false }); return ' <span class="st mini ' + st[1] + '">' + STAT_EN[st[0]] + '</span>'; };
@@ -1278,10 +1361,11 @@ function gapRow(row, cars, isRace, len) {
     if (!o) return '<span class="gs">' + ar + '<span class="dim">없음</span></span>';
     let g;
     if (isRace) { const ms = front ? row.int : o.int; g = ms > 0 ? '<b class="' + (front ? 'red' : 'green') + '">' + (ms / 1000).toFixed(3) + '</b>' : '<span class="dim">—</span>'; }
-    else if (track) g = '<b>' + Math.round(front ? dF : dB) + 'm</b>';
+    else if (track) { const sec = (front ? dF / len * pace(row) : dB / len * pace(o)) / 1000;   // 거리를 뒤따르는 차의 랩 페이스로 초로 바꾼다
+      g = '<b class="' + (front ? 'red' : 'green') + '" title="트랙 위 약 ' + Math.round(front ? dF : dB) + 'm">' + (front ? '−' : '+') + sec.toFixed(sec < 10 ? 2 : 1) + '초</b>'; }
     else g = o.best && row.best ? '<b class="' + (o.best < row.best ? 'red' : 'green') + '">' + gapT(o.best - row.best) + '</b>' : '<span class="dim">—</span>';
-    return '<span class="gs" title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (isRace ? ' · 트랙 위 시간 차(초)' : track ? ' · 트랙 위 거리' : ' · 최고 랩 차이') + '">' + ar + '<span class="dim gn">' + esc(nameOf(o)) + '</span> ' + g + (isRace ? '' : stm(o)) + '</span>'; };
-  let h = '<div class="kv gap"><span title="' + (isRace ? '바로 앞 · 뒤 순위 차량과의 시간 차' : track ? '트랙에서 실제로 내 앞 · 뒤를 달리는 차량과의 거리, 그 차의 랩 종류' : '순위표에서 바로 앞 · 뒤 차량과의 최고 랩 차이, 그 차의 랩 종류') + '"><i class="hf">앞 / 뒤</i></span><span class="gapv">' + one(fr, true) + one(bk, false) + '</span></div>';
+    return '<span class="gs" title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (isRace ? ' · 트랙 위 시간 차(초)' : track ? ' · 트랙 위 간격(초, 최고 랩 페이스로 환산)' : ' · 최고 랩 차이') + '">' + ar + '<span class="dim gn">' + esc(nameOf(o)) + '</span> ' + g + (isRace ? '' : stm(o)) + '</span>'; };
+  let h = '<div class="kv gap"><span title="' + (isRace ? '바로 앞 · 뒤 순위 차량과의 시간 차' : track ? '트랙에서 실제로 내 앞 · 뒤를 달리는 차량과의 간격(초), 그 차의 랩 종류' : '순위표에서 바로 앞 · 뒤 차량과의 최고 랩 차이, 그 차의 랩 종류') + '"><i class="hf">앞 / 뒤</i></span><span class="gapv">' + one(fr, true) + one(bk, false) + '</span></div>';
   if (isRace) {   // 레이스: 앞 · 뒤차의 배터리와 OT(오버테이크 모드) 보유 여부
     const bat = (o, front) => { const ar = '<span class="fb">' + (front ? '앞' : '뒤') + '</span> ';
       if (!o) return '<span class="gs">' + ar + '<span class="dim">—</span></span>';
@@ -1350,7 +1434,12 @@ function render(resp) {
   $('dot').className = 'dot' + (st.live ? ' on' : '');
   $('conn').textContent = st.live ? '게임 데이터 수신 중' : (st.packets ? '게임 데이터 끊김' : '게임 데이터 대기');
   $('hCode').innerHTML = resp.room ? '<span class="code">방 <b>' + esc(resp.room) + '</b></span>' : '';
+  // 다른 드라이버를 「기준」으로 고르면 위 탭(실시간 랩 비교 · 세션 기록 · 랩 비교 분석 등)도 그 드라이버 PC의 기록을 연다
+  { const mate = (resp.viewId && resp.viewId !== resp.self && viewing) ? resp.viewId : ''; if (mate !== window.__mateSet) { window.__mateSet = mate; sessionStorage.setItem('tr.mate', mate);
+      document.querySelectorAll('header .mainnav a.nav').forEach(a => { const b = a.dataset.base || (a.dataset.base = a.getAttribute('href')); if (b === '/') return; const i = b.indexOf('#'); a.href = (i < 0 ? b : b.slice(0, i)) + '?mate=' + mate + (i < 0 ? '' : b.slice(i)); }); } }
   $('hView').innerHTML = (resp.viewId !== resp.self && viewing) ? '<span class="code">보는 화면: <b>' + esc(viewing.name || '팀원') + '</b></span>' : '';
+  // 내 게임에 아직 세션이 없을 때(방에 막 들어옴 · 메뉴): 팀원이 보낸 같은 주말 예보를 바로 보여 준다
+  if (!s) { const sm = team.map(t => t.sum || {}).find(x => x.fc && x.fc.length); if (sm) { const ps = { type: sm.type, track: sm.fcTrack }; const g = wxGroups([], sm.type, sm.fcTrack, team); window.__lastWx = [ps, g]; drawWx(ps, g); } }
   const race = !!s && s.type >= 15 && s.type <= 17;
   const qm = mode === 'q' || (mode === 'a' && !!s && !race);   // 퀄리파잉 화면으로 볼지
   $('mA').className = mode === 'a' ? 'on' : ''; $('mQ').className = mode === 'q' ? 'on' : ''; $('mR').className = mode === 'r' ? 'on' : '';
@@ -1370,12 +1459,12 @@ function render(resp) {
     }
     const yTxt = (s.yc || []).map(y => ycText(y, cars, s)).filter(Boolean), yOn = (s.zones || []).some(z => z[1] === 3);
     $('hFlag').innerHTML = (s.sc === 1 ? '<span class="flag">세이프티카</span>' : s.sc === 2 ? '<span class="flag">VSC</span>' : s.sc === 3 ? '<span class="flag">포메이션 랩</span>' : '') +
-      (yOn ? ' <span class="flag">⚑ 옐로' + (yTxt.length ? ' · ' + yTxt.join(' / ') : '') + '</span>' : '');
+      (yOn ? ' <span class="flag">⚑ 옐로' + (yTxt.length ? ' · ' + yTxt.join(' / ') : '') + '</span>' : '') +
+      cars.filter(c => c.gpenN && (c.i === st.player || team.some(t => t.sum && t.sum.car && t.sum.car.num === c.num && t.sum.car.team === c.team))).map(c => ' <span class="flag" style="background:#e5484d;color:#fff" title="' + esc(gpenTxt(c)) + '">그리드 페널티 ' + esc(nameOf(c)) + ' +' + (c.gpen || '?') + '</span>').join('');
     // 날씨 예보: 게임이 보내는 주말 전체 예보를 세션별(Q1 · Q2 · Q3 · 레이스 …)로 묶어 모두 보여 준다
-    const fc = s.forecast || [], groups = [];
-    for (const f of fc) { const ty = f[5] == null ? s.type : f[5]; let gq = groups.find(q => q.ty === ty); if (!gq) groups.push(gq = { ty, list: [] }); gq.list.push(f); }
-    groups.sort((a, b) => a.ty - b.ty);
+    const groups = wxGroups(s.forecast || [], s.type, s.track, team);
     window.__lastWx = [s, groups]; drawWx(s, groups);
+    if (st.held) $('hFlag').insertAdjacentHTML('afterbegin', '<span class="code" title="퀄리 등 세션이 끝나 게임이 다음 세션으로 넘어가는 중입니다. 새 세션 데이터가 들어오면 바뀝니다">지난 세션 기록 유지 중</span> ');
     if (0)
     $('fc').innerHTML = groups.length ? groups.map(gq => '<div class="wxrow ' + (gq.ty === s.type ? 'cur' : 'other') + '"><b>' + (TYPES[gq.ty] || '세션 ' + gq.ty) + (gq.ty === s.type ? '<small>지금 세션</small>' : '') + '</b><div class="wxc">' +
       gq.list.slice().sort((a, b) => a[0] - b[0]).map(f => '<span class="wx"><small>' + (f[0] ? '+' + f[0] + '분' : (gq.ty === s.type ? '지금' : '시작')) + '</small><i>' + (WXI[f[1]] || '') + '</i>' + (WX[f[1]] || '—') +
@@ -1393,7 +1482,7 @@ function render(resp) {
     if (!c) return;
     c.mate = t.name || tc.name || '팀원'; c.mateId = t.id;
     if (t.id === resp.viewId) return;
-    ['tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
+    ['tsN', 'tsU', 'tsG', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
   });
 
   const specCar = st.spec >= 0 ? cars.find(c => c.i === st.spec) : null;
@@ -1430,14 +1519,14 @@ function render(resp) {
   if (race && s) pitModel(st, cars, s, li);
   const fs = [0, 1, 2].map(k => cars.reduce((m, c) => (c.bs && c.bs[k] && (!m || c.bs[k] < m)) ? c.bs[k] : m, 0));
   const topTrap = cars.reduce((m, c) => Math.max(m, c.trap || 0), 0);
-  const x = { d1, d2: d2s, n1, n2: n2s, l1, k1, k2, kl1, foc, ppc: race && s && li ? { act: cars.filter(c => c.rs === 2), loss: li.loss, total: s.totalLaps || 0, len: s.trackLength || 0 } : null, overall, race, fs, topTrap, len: s ? s.trackLength : 0,
+  const x = { d1, d2: d2s, n1, n2: n2s, l1, k1, k2, kl1, foc, vw: cars.find(c => c.mateId && c.mateId === resp.viewId) || null, totalLaps: s ? s.totalLaps : 0, ppc: race && s && li ? { act: cars.filter(c => c.rs === 2), loss: li.loss, total: s.totalLaps || 0, len: s.trackLength || 0 } : null, overall, race, fs, topTrap, len: s ? s.trackLength : 0,
     gap: c => race ? c.gap : (c.best && leaderBest ? c.best - leaderBest : 0),
     interval: c => {
       if (race) return gapT(c.int);
       const a = cars[c.pos - 2];
       return (c.best && a && a.best) ? gapT(c.best - a.best) : DASH; },
     leader: c => race ? gapT(c.gap) : (c.best && leaderBest ? gapT(c.best - leaderBest) : DASH) };
-  const vis = COLS.filter(c => !off[c.id] && (!c.m || c.m === (qm ? 'q' : 'r')) && (race || c.id !== 'pp') && (t2 || c.id !== 'd2'));
+  const vis = COLS.filter(c => !off[c.id] && (!c.m || c.m === (qm ? 'q' : 'r')) && (race || c.id !== 'pp') && (t2 || c.id !== 'd2') && (qm || !COL_DROP.slice(0, colDrop.n).includes(c.id)));
   document.body.classList.toggle('qm', qm);
   $('qNote').style.display = qm ? '' : 'none';
   $('qCard').style.display = qm ? '' : 'none'; $('ppCard').style.display = qm ? 'none' : '';

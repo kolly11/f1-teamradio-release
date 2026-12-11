@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>/* 다른 드라이버의 기록 보기: ?mate=<드라이버 번호> 이면 기록 요청(/api/...)을 그 드라이버 PC로 보낸다 (방장 PC가 중계) */
+(function(){ const q=new URLSearchParams(location.search); let m=q.get('mate'); if(m===null) m=sessionStorage.getItem('tr.mate')||''; else sessionStorage.setItem('tr.mate',m);
+  if(!/^[A-Za-z0-9]{1,16}$/.test(m)) m=''; window.TR_MATE=m;
+  if(m){ const f=window.fetch.bind(window); window.fetch=(u,o)=>{ if(typeof u==='string'&&u.indexOf('/api/')===0) u='/m/'+m+u; return f(u,o); }; } })();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TeamRadio — 실시간 랩 비교</title>
@@ -27,6 +31,17 @@
   .chip { display: inline-block; padding: 4px 9px; margin: 0 4px 4px 0; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; font-size: 14px; white-space: nowrap; }
   .chip.sel { border-color: var(--them); color: var(--them); }
   .chip.mine { opacity: .45; cursor: default; }
+  #result { padding: 8px 16px 0; }
+  #result:empty { display: none; }
+  #result details > summary { cursor: pointer; font-weight: 700; font-size: 15px; padding: 4px 0; }
+  #result details > summary span { color: var(--dim); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  table.res { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 6px 0 10px; }
+  table.res th { color: var(--dim); font-weight: 400; font-size: 12px; text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  table.res td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.res th.l, table.res td.l { text-align: left; }
+  table.res tr.us td { background: color-mix(in srgb, var(--us) 18%, transparent); }
+  table.res tr.them td { background: color-mix(in srgb, var(--them) 18%, transparent); }
+  table.res .up { color: var(--green); } table.res .dn { color: var(--red); }
   #rivals { padding: 8px 16px 2px; border-bottom: 1px solid var(--line); }
   #rivals .cap { color: var(--dim); font-size: 13px; margin-right: 8px; }
   main { padding: 12px 16px 30px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) var(--cmpR, minmax(0, 0.8fr)); position: relative; }
@@ -109,6 +124,7 @@
   <span class="hint" id="lapHint"></span>
 </div>
 <div id="rivals"></div>
+<div id="result"></div>
 <main id="main">
   <div id="wait">게임 데이터를 기다리는 중입니다.<br>두 드라이버가 한 랩을 끝내면 여기에 비교가 자동으로 나타나고, 랩이 끝날 때마다 새로 바뀝니다.</div>
 </main>
@@ -134,6 +150,14 @@ function interp(xs, ys, n, nearest) {
 }
 function smooth(a, w) { const n = a.length, out = new Float32Array(n), pre = new Float64Array(n + 1); for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + a[i];
   for (let i = 0; i < n; i++) { const lo = Math.max(0, i - w), hi = Math.min(n, i + w + 1); out[i] = (pre[hi] - pre[lo]) / (hi - lo); } return out; }
+// 랩 시계 보정: 퀄리 플라잉 스타트에서 게임이 선을 지나도 랩 시계를 리셋하지 않아 시간이 아웃랩만큼 밀려 기록된 랩(3.36 이전 기록)을 0부터 다시 센다 (섹터 ±89초 버그)
+function fixT(lap) {
+  const t = lap && lap.t, d = lap && lap.d; if (!t || !d || t.length < 5 || lap.__fixT) return lap; lap.__fixT = 1;
+  const k = Math.min(t.length - 1, 10), v = (d[k] - d[0]) / Math.max(1, t[k] - t[0]) * 1000, est = v > 5 ? Math.max(0, d[0]) / v * 1000 : 0, off = t[0] - est;
+  const end = lap.meta && lap.meta.lapTimeMs;
+  if (off > 3000 && (!end || t[t.length - 1] - off <= end + 3000)) lap.t = t.map(x => x - off);
+  return lap;
+}
 function resample(lap, n) {
   const L = n - 1; const d = lap.d.slice(), t = lap.t.slice();
   const extEnd = d[d.length - 1] < L;
@@ -308,6 +332,46 @@ function pickLaps() {
   return { u: a, t: b, key: a + '_' + b + '_' + la.ms + '_' + lb.ms };
 }
 
+// ------------------------------------------------------------------ 최종 결과 (게임이 세션 끝에 보내는 최종 순위 · /api/result.csv)
+const RES = { key: '', at: 0, csv: null, open: localStorage.getItem('tr.cmp.resOpen') !== '0' };
+function csvRows(txt) {
+  return txt.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()).map(l => { const out = []; let cur = '', q = false;
+    for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; });
+}
+async function loadResult() {
+  const kind = S.info && S.info.kind; if (kind !== 'r' && kind !== 'q') { RES.key = ''; RES.csv = null; $('result').innerHTML = ''; return; }
+  const key = kind + '|' + S.info.uid;
+  // 결과가 아직 없으면 10초마다 다시 확인 (세션이 끝나는 순간 게임이 보낸다)
+  if (key === RES.key && (RES.csv || Date.now() - RES.at < 10000)) { renderResult(); return; }
+  RES.key = key; RES.at = Date.now();
+  try { const r = await fetch('/api/result.csv?kind=' + kind); RES.csv = r.ok ? await r.text() : null; } catch (e) { RES.csv = null; }
+  renderResult();
+}
+function renderResult() {
+  const el = $('result'); if (!RES.csv) { el.innerHTML = ''; return; }
+  const rows = csvRows(RES.csv); let title = '';
+  if (rows.length && rows[0][0].startsWith('#')) title = rows.shift().join(',').replace(/^#\s*/, '');
+  if (rows.length < 2) { el.innerHTML = ''; return; }
+  const head = rows.shift(), col = n => head.indexOf(n), race = col('총 시간') >= 0;
+  const names = id => { const c = (S.info.cars || []).find(x => x.idx === id); return c ? c.name : null; }, nUs = names(S.us), nThem = names(S.them);
+  const p1Total = race ? parseFloat((rows[0] || [])[col('총 시간')]) : NaN;
+  const fmtGap = (r) => { const t = parseFloat(r[col('총 시간')]); const lp = +r[col('랩 수')], lp1 = +(rows[0] || [])[col('랩 수')];
+    if (r[col('순위')] === '1') return t > 0 ? fmtT(t * 1000) : '–'; if (lp1 && lp && lp < lp1) return '+' + (lp1 - lp) + '랩'; return t > 0 && p1Total > 0 ? '+' + (t - p1Total).toFixed(3) : '–'; };
+  const ths = ['순위', '드라이버', '팀', race ? '기록' : '1위와 차', '베스트 랩', '랩 수'].concat(race ? ['출발', '±', '피트'] : []).concat(['페널티', '결과']);
+  const body = rows.map(r => {
+    const pos = +r[col('순위')], drv = r[col('드라이버')], grid = +r[col('출발 순위')], diff = grid && pos ? grid - pos : 0;
+    const pen = +r[col('페널티(초)')] || 0, penN = +r[col('페널티 횟수')] || 0;
+    const tr = drv === nUs ? ' class="us"' : drv === nThem ? ' class="them"' : '';
+    const cells = [`<td>P${pos}</td>`, `<td class="l"><b>${esc(drv)}</b></td>`, `<td class="l">${esc(r[col('팀')] || '')}</td>`,
+      `<td>${race ? fmtGap(r) : esc(r[col('1위와 차')] || '–')}</td>`, `<td>${esc(r[col('베스트 랩')] || '–')}</td>`, `<td>${esc(r[col('랩 수')] || '')}</td>`];
+    if (race) cells.push(`<td>${grid ? 'P' + grid : '–'}</td>`, `<td class="${diff > 0 ? 'up' : diff < 0 ? 'dn' : ''}">${diff > 0 ? '▲' + diff : diff < 0 ? '▼' + (-diff) : '–'}</td>`, `<td>${esc(r[col('피트 횟수')] || '0')}</td>`);
+    cells.push(`<td>${pen ? '+' + pen + '초' + (penN > 1 ? ' (' + penN + '회)' : '') : '–'}</td>`, `<td>${esc(r[col('결과')] || '')}</td>`);
+    return `<tr${tr}>${cells.join('')}</tr>`;
+  }).join('');
+  el.innerHTML = `<details${RES.open ? ' open' : ''}><summary>${race ? '레이스' : '퀄리파잉'} 최종 결과<span>${esc(title)}</span></summary>
+    <table class="res"><thead><tr>${ths.map((h, i) => `<th${i === 1 || i === 2 ? ' class="l"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></details>`;
+  el.querySelector('details').ontoggle = e => { RES.open = e.target.open; localStorage.setItem('tr.cmp.resOpen', RES.open ? '1' : '0'); };
+}
 async function tick() {
   if (S.busy) return; S.busy = true;
   try {
@@ -320,6 +384,7 @@ async function tick() {
     if (!S.info.cars) { $('hStat').textContent = '게임 데이터 대기 중'; S.busy = false; return; }
     $('hTrack').textContent = (S.info.track || '—').replace(/_/g, ' '); $('hType').textContent = (S.info.sessionType || '—').replace(/_/g, ' ');
     fillSelects();
+    loadResult();
     const p = pickLaps();
     if (!p) {
       const u = S.info.cars.find(c => c.idx === S.us), t = S.info.cars.find(c => c.idx === S.them);
@@ -331,7 +396,7 @@ async function tick() {
     if (key !== S.key) {
       const [la, lb] = await Promise.all([fetch('/api/livelap?uid=' + S.info.uid + '&car=' + S.them + '&lap=' + p.t), fetch('/api/livelap?uid=' + S.info.uid + '&car=' + S.us + '&lap=' + p.u)]);
       if (la.ok && lb.ok) {
-        const A = await la.json(), B = await lb.json();
+        const A = fixT(await la.json()), B = fixT(await lb.json());
         S.cmp = compare(A, B); S.cmp.same = !!p.same; S.key = key; S.uid = S.info.uid; S.cursor = null; S.hot = -1;
         render(true);
       }
@@ -608,5 +673,18 @@ colResizer({ grid: 'main', col: 2, edge: 'l', v: '--cmpR', key: 'rsz.cmp.right',
     const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+W+',height='+Hh); if(w) w.focus(); });
   if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
   if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
+<script>/* 기록 보기 드라이버 고르기 (방에 드라이버가 2명 이상일 때) */
+(function(){ const box=document.createElement('span'); box.className='matesel'; box.style.display='none';
+  box.innerHTML='<small>기록 보기</small><select title="랩 비교 · 세션 기록 등을 어느 드라이버 PC의 기록으로 볼지 고릅니다"></select>';
+  const hd=document.querySelector('header'), pb=hd&&hd.querySelector('.popcur'); if(!hd) return; if(pb) pb.before(box); else hd.appendChild(box);
+  const s=box.querySelector('select'); let sig='';
+  async function load(){ try{ const j=await (await fetch('/state',{cache:'no-store'})).json(); const tm=(j.team||[]).filter(e=>e&&e.id);
+      const cur=window.TR_MATE||''; const key=tm.map(e=>e.id+e.name).join('|')+'#'+cur+'#'+j.self; if(key===sig) return; sig=key;
+      if(tm.length<2&&!cur){ box.style.display='none'; return; } box.style.display='';
+      s.innerHTML=tm.map(e=>{ const v=e.id===j.self?'':e.id; return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+(e.name||'드라이버').replace(/[<&]/g,'')+(e.id===j.self?' (이 PC)':'')+'</option>'; }).join('')
+        +(cur&&!tm.some(e=>e.id===cur)?'<option value="'+cur+'" selected>다른 드라이버 (방에 없음)</option>':'');
+    }catch(e){} }
+  s.addEventListener('change',()=>{ const q=new URLSearchParams(location.search); q.set('mate',s.value); sessionStorage.setItem('tr.mate',s.value); location.search=q.toString(); });
+  load(); setInterval(load,5000); })();</script>
 </body>
 </html>

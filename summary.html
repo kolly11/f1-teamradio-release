@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>/* 다른 드라이버의 기록 보기: ?mate=<드라이버 번호> 이면 기록 요청(/api/...)을 그 드라이버 PC로 보낸다 (방장 PC가 중계) */
+(function(){ const q=new URLSearchParams(location.search); let m=q.get('mate'); if(m===null) m=sessionStorage.getItem('tr.mate')||''; else sessionStorage.setItem('tr.mate',m);
+  if(!/^[A-Za-z0-9]{1,16}$/.test(m)) m=''; window.TR_MATE=m;
+  if(m){ const f=window.fetch.bind(window); window.fetch=(u,o)=>{ if(typeof u==='string'&&u.indexOf('/api/')===0) u='/m/'+m+u; return f(u,o); }; } })();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TeamRadio — 세션 요약</title>
@@ -530,5 +534,18 @@ colResizer({ grid: '.wrap', col: 1, edge: 'r', v: '--side', key: 'rsz.sum.side',
     const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+W+',height='+Hh); if(w) w.focus(); });
   if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
   if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
+<script>/* 기록 보기 드라이버 고르기 (방에 드라이버가 2명 이상일 때) */
+(function(){ const box=document.createElement('span'); box.className='matesel'; box.style.display='none';
+  box.innerHTML='<small>기록 보기</small><select title="랩 비교 · 세션 기록 등을 어느 드라이버 PC의 기록으로 볼지 고릅니다"></select>';
+  const hd=document.querySelector('header'), pb=hd&&hd.querySelector('.popcur'); if(!hd) return; if(pb) pb.before(box); else hd.appendChild(box);
+  const s=box.querySelector('select'); let sig='';
+  async function load(){ try{ const j=await (await fetch('/state',{cache:'no-store'})).json(); const tm=(j.team||[]).filter(e=>e&&e.id);
+      const cur=window.TR_MATE||''; const key=tm.map(e=>e.id+e.name).join('|')+'#'+cur+'#'+j.self; if(key===sig) return; sig=key;
+      if(tm.length<2&&!cur){ box.style.display='none'; return; } box.style.display='';
+      s.innerHTML=tm.map(e=>{ const v=e.id===j.self?'':e.id; return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+(e.name||'드라이버').replace(/[<&]/g,'')+(e.id===j.self?' (이 PC)':'')+'</option>'; }).join('')
+        +(cur&&!tm.some(e=>e.id===cur)?'<option value="'+cur+'" selected>다른 드라이버 (방에 없음)</option>':'');
+    }catch(e){} }
+  s.addEventListener('change',()=>{ const q=new URLSearchParams(location.search); q.set('mate',s.value); sessionStorage.setItem('tr.mate',s.value); location.search=q.toString(); });
+  load(); setInterval(load,5000); })();</script>
 </body>
 </html>
