@@ -71,14 +71,18 @@ async function resolve(k) {
     if (!m || typeof m.message !== 'string') continue;
     const plain = await open(k, m.message); if (!plain) continue;
     const p = plain.split('|'); if (p.length !== 3 || p[0] !== 'TR1' || !/^https?:\/\//.test(p[1]) || !/^\d+$/.test(p[2])) continue;
-    all.push([BigInt(p[2]), p[1].replace(/\/+$/, '')]);
+    all.push([p[2].replace(/^0+/, ''), p[1].replace(/\/+$/, '')]);
   }
-  all.sort((a, b) => (b[0] > a[0] ? 1 : b[0] < a[0] ? -1 : 0));
+  // 시각은 아주 큰 정수라 숫자로 바꾸지 않고 문자열로 비교 (자릿수 → 사전순). 오래된 브라우저에 없는 BigInt 를 쓰지 않는다
+  const cmp = (x, y) => x.length !== y.length ? x.length - y.length : x < y ? -1 : x > y ? 1 : 0;
+  all.sort((a, b) => cmp(b[0], a[0]));
   return [...new Set(all.map(x => x[1]))];   // 새로 등록된 주소부터
 }
 // 실제로 응답하는 첫 주소 (방장 PC가 다시 켜져 주소가 여러 개 남아 있어도 살아 있는 것을 고른다)
+// AbortSignal.timeout 이 없는 오래된 브라우저(사파리 16 미만 등)도 6초 제한이 되게
+function timeoutSignal(ms) { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) return AbortSignal.timeout(ms); if (typeof AbortController === 'undefined') return undefined; const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }
 async function aliveOf(k, urls) {
-  for (const u of urls) { try { const pr = await fetch(u + '/ping?k=' + k.token, { cache: 'no-store', signal: AbortSignal.timeout(6000) }); if (pr.ok && (await pr.text()) === 'ok') return u; } catch (e) { } }
+  for (const u of urls) { try { const pr = await fetch(u + '/ping?k=' + k.token, { cache: 'no-store', signal: timeoutSignal(6000) }); if (pr.ok && (await pr.text()) === 'ok') return u; } catch (e) { } }
   return null;
 }
 $('room').addEventListener('input', e => { const el = e.target, a = el.selectionStart, b = el.selectionEnd; el.value = el.value.toUpperCase(); try { el.setSelectionRange(a, b); } catch (x) { } });
@@ -89,6 +93,7 @@ async function go(room, auto) {
   room = room.trim().toUpperCase(); if (!room) return; $('room').value = room;   // 방 이름은 항상 대문자 (w1 과 W1 은 같은 방)
   if (!$('eng').value.trim()) { say('엔지니어 이름을 넣고 [입장]을 누르세요.', 'wait'); $('eng').focus(); return; }
   localStorage.setItem('tr.engName', $('eng').value.trim());
+  if (!window.crypto || !crypto.subtle) { say('이 브라우저는 방 찾기에 필요한 암호 기능을 지원하지 않습니다. 크롬 · 엣지 · 사파리 최신 버전으로 열어 주세요.', 'err'); return; }
   $('go').disabled = true; say('방을 찾는 중…', 'wait'); $('link').textContent = '';
   try {
     const k = await derive(room), urls = await resolve(k), url = urls.length ? urls[0] : null;
@@ -118,6 +123,9 @@ $('f').addEventListener('submit', e => {
   const u = new URL(location.href); u.searchParams.set('room', room); history.replaceState(null, '', u);   // 이 주소를 즐겨찾기하면 다음부터 바로 입장
   go(room, false);
 });
+// 예상 못 한 오류도 화면에 보이게 (버튼을 눌러도 아무 반응 없는 것처럼 보이지 않게)
+window.addEventListener('error', e => say('오류: ' + (e.message || e) + ' — 브라우저를 최신으로 업데이트하거나 다른 브라우저로 열어 주세요.', 'err'));
+window.addEventListener('unhandledrejection', e => say('오류: ' + ((e.reason && e.reason.message) || e.reason) + ' — 다시 [입장]을 눌러 주세요.', 'err'));
 // 이름은 이 브라우저에 기억해 다음부터 자동으로 채운다. ?room= 링크로 왔고 이름도 기억돼 있으면 바로 입장
 { $('eng').value = localStorage.getItem('tr.engName') || '';
   const q = new URLSearchParams(location.search).get('room');
