@@ -14,7 +14,7 @@
   p.sub { margin: 0 0 18px; color: var(--dim); font-size: 14px; }
   label { display: block; font-size: 14px; color: var(--dim); margin-bottom: 6px; }
   .row { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 9px 12px; background: #0d0e10; color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+  #room { width: 100%; } input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 9px 12px; background: #0d0e10; color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
   input:focus { outline: 2px solid #4b5563; }
   button { font: inherit; font-weight: 700; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #111; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
@@ -28,10 +28,12 @@
 <body>
 <main>
   <h1><b>TEAMRADIO</b> · 방 입장</h1>
-  <p class="sub">방 이름만 넣으면 지금 열려 있는 방의 전략 화면으로 바로 이동합니다. 방장 PC의 주소가 바뀌어도 이 페이지 주소는 그대로입니다.</p>
+  <p class="sub">엔지니어용 입장 화면입니다. 프로그램을 설치하지 않아도 방 이름과 내 이름만 넣으면 드라이버가 연 방의 전략 화면으로 바로 이동합니다. 방장 PC의 주소가 바뀌어도 이 페이지 주소는 그대로입니다.</p>
   <form id="f">
     <label for="room">방 이름</label>
-    <div class="row"><input id="room" autocomplete="off" spellcheck="false" placeholder="예: w1" required><button id="go">입장</button></div>
+    <input id="room" autocomplete="off" spellcheck="false" placeholder="드라이버가 만든 방 이름 (예: w1)" required>
+    <label for="eng" style="margin-top:12px">엔지니어 이름</label>
+    <div class="row"><input id="eng" autocomplete="nickname" spellcheck="false" maxlength="24" placeholder="드라이버 화면에 보일 이름" required><button id="go">입장</button></div>
   </form>
   <div id="msg"></div>
   <div id="link"></div>
@@ -78,11 +80,13 @@ let timer = 0;
 async function go(room, auto) {
   clearTimeout(timer);
   room = room.trim(); if (!room) return;
+  if (!$('eng').value.trim()) { say('엔지니어 이름을 넣고 [입장]을 누르세요.', 'wait'); $('eng').focus(); return; }
+  localStorage.setItem('tr.engName', $('eng').value.trim());
   $('go').disabled = true; say('방을 찾는 중…', 'wait'); $('link').textContent = '';
   try {
     const k = await derive(room), url = await resolve(k);
     if (url) {
-      const dest = url.replace(/\/+$/, '') + '/?k=' + k.token;
+      const dest = url.replace(/\/+$/, '') + '/?k=' + k.token + '&eng=' + encodeURIComponent($('eng').value.trim());
       say('방 「' + room + '」을 찾았습니다. 이동합니다…', 'ok');
       $('link').innerHTML = '이동하지 않으면: <a rel="noreferrer"></a>'; const a = $('link').querySelector('a'); a.href = dest; a.textContent = dest;
       location.replace(dest);
@@ -100,7 +104,10 @@ $('f').addEventListener('submit', e => {
   const u = new URL(location.href); u.searchParams.set('room', room); history.replaceState(null, '', u);   // 이 주소를 즐겨찾기하면 다음부터 바로 입장
   go(room, false);
 });
-{ const q = new URLSearchParams(location.search).get('room'); if (q) { $('room').value = q; go(q, true); } else $('room').focus(); }
+// 이름은 이 브라우저에 기억해 다음부터 자동으로 채운다. ?room= 링크로 왔고 이름도 기억돼 있으면 바로 입장
+{ $('eng').value = localStorage.getItem('tr.engName') || '';
+  const q = new URLSearchParams(location.search).get('room');
+  if (q) { $('room').value = q; if ($('eng').value) go(q, true); else { say('엔지니어 이름을 넣고 [입장]을 누르세요.', 'wait'); $('eng').focus(); } } else $('room').focus(); }
 </script>
 </body>
 </html>

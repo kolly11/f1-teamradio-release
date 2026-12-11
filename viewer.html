@@ -1925,5 +1925,30 @@ function colResizer(o) {
   window.addEventListener('resize', later); window.addEventListener('load', later); later();
 })();
 </script>
+<script>
+// 엔지니어 접속 알림 (5초마다): 고정 주소 입구에서 넣은 이름(?eng=)을 기억해 방장 PC에 알린다 → 드라이버 화면 · 프로그램 창에 엔지니어 목록으로 보인다.
+// 방장 PC의 임시 주소가 끊기면(방장 PC 교체 · 재시작) 고정 주소 입구로 돌아가 같은 방의 새 주소를 찾는다.
+(function () {
+  const ENTRY = 'https://kolly11.github.io/f1-teamradio-release/';
+  try {
+    const q = new URLSearchParams(location.search), e = q.get('eng');
+    if (e != null) { localStorage.setItem('tr.eng', e.trim().slice(0, 24)); q.delete('eng'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+  } catch (x) { }
+  let id = localStorage.getItem('tr.eid'); if (!id || !/^[a-z0-9]{1,16}$/.test(id)) { id = Math.random().toString(36).slice(2, 12).replace(/[^a-z0-9]/g, '') || 'e1'; localStorage.setItem('tr.eid', id); }
+  let fails = 0;
+  const beat = async () => {
+    try {
+      const r = await fetch('/eng?id=' + id + '&name=' + encodeURIComponent(localStorage.getItem('tr.eng') || ''), { cache: 'no-store' });
+      const t = r.ok ? await r.text() : '';
+      if (!t.startsWith('room:')) throw new Error('bad');
+      fails = 0; if (t.length > 5) localStorage.setItem('tr.room', t.slice(5));
+    } catch (x) {
+      const rm = localStorage.getItem('tr.room');
+      if (++fails >= 4 && rm && /\.trycloudflare\.com$/.test(location.hostname)) location.href = ENTRY + '?room=' + encodeURIComponent(rm);
+    }
+  };
+  beat(); setInterval(beat, 5000);
+})();
+</script>
 </body>
 </html>
