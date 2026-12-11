@@ -151,7 +151,7 @@
     body.fit .card { min-height: 0; } body.fit .card h2 { padding: 6px 10px; font-size: 14px; gap: 8px; }
     body.fit #strips { grid-column: 1 / 4; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     body.fit #nearCard { margin: 0; display: flex; align-items: center; } body.fit #nearCard h2 { border: 0; white-space: nowrap; flex: none; }
-    body.fit #nearBody { flex: 1; min-width: 0; padding: 4px 6px; } body.fit .nrc { flex-wrap: nowrap; overflow: hidden; gap: 0 12px; font-size: 14px; height: 26px; }   /* 타이어 아이콘 유무로 줄 높이가 26↔22px 바뀌어 아래 전체가 2px 움직이던 것 고정 */
+    body.fit #nearBody { flex: 1; min-width: 0; padding: 4px 6px; } body.fit .nrc { flex-wrap: nowrap; overflow: hidden; gap: 0 9px; font-size: 14px; height: 26px; } body.fit .nrref { height: 30px; justify-content: center; } body.fit #nearCard > h2 { display: none; }   /* 가운데 「기준 드라이버」 칸이 제목 역할 → 제목 글자 폭이 바뀌며 양옆이 움직이던 것 · 좁은 화면에서 잘리던 것 해결 */   /* 타이어 아이콘 유무로 줄 높이가 26↔22px 바뀌어 아래 전체가 2px 움직이던 것 고정 */
     /* 한눈에 보기에서 최종 순위 · 퀄리파잉 결과 카드를 열면 순위표 자리를 통째로 쓴다 (반씩 나누면 순위표가 너무 작아져 넘친다). 닫으면 순위표로 돌아온다 */
     body.fit.finalOn .left > .card:first-child, body.fit.qresOn .left > .card:first-child { display: none; }
     body.fit #qresCard { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } body.fit #qresCard .scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
@@ -279,11 +279,13 @@
   .kv > span:last-child:has(> .tt), .kv > span:last-child:has(> .wear) { flex: none; }
   .tt { display: grid; grid-template-columns: 36px 36px; gap: 0 6px; line-height: 1.25; font-size: 14px; text-align: right; }
   /* 앞차 · 뒷차 정보 */
-  #nearCard { margin: 12px 16px 0; } #nearBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; padding: 6px 10px; }
-  .nrc { min-width: 0; display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; border-left: 1px solid var(--line); padding-left: 10px; font-variant-numeric: tabular-nums; } .nrc:first-child { border-left: 0; padding-left: 0; }
-  .nrc .nrh { color: var(--dim); font-weight: 700; white-space: nowrap; } .nrc .nrn { font-weight: 700; border-left: 4px solid #64748b; padding-left: 6px; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+  #nearCard { margin: 12px 16px 0; } #nearBody { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 6px 10px; }
+  .nrc { min-width: 0; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; } .nrc:first-child { justify-content: safe flex-end; }   /* 앞차는 가운데(기준 드라이버) 쪽으로 붙인다 */
+  .nrref { display: flex; flex-direction: column; align-items: center; line-height: 1.1; padding: 2px 10px; border: 2px solid #64748b; border-radius: 8px; background: rgba(255,255,255,.05); white-space: nowrap; width: 170px; box-sizing: border-box; overflow: hidden; }   /* 폭 고정: 순위 숫자가 바뀌어도 양옆이 움직이지 않게 */
+  .nrref small { font-size: 10px; color: var(--dim); } .nrref b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nrc .nrh { font-weight: 800; white-space: nowrap; padding: 1px 7px; border-radius: 5px; } .nrc .nrh.f { color: #ffb4b4; background: rgba(235,98,99,.18); } .nrc .nrh.b { color: #9ff0ae; background: rgba(10,172,35,.18); } .nrc .nrn { font-weight: 700; border-left: 4px solid #64748b; padding-left: 6px; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
   .nrc .nrg { font-weight: 700; font-size: 1.12em; white-space: nowrap; } .nrc .nri { white-space: nowrap; } .nrc .nri small { color: var(--dim); margin-right: 4px; } .nrc .tyre { margin-right: 3px; }
-  @media (max-width: 1100px) { #nearBody { grid-template-columns: 1fr; gap: 6px; } .nrc { border-left: 0; padding-left: 0; } }
+  @media (max-width: 1100px) { #nearBody { grid-template-columns: 1fr; gap: 6px; } .nrc:first-child { justify-content: flex-start; } .nrref { flex-direction: row; gap: 6px; justify-self: start; } }
   #qresCard table td, #qresCard table th { text-align: left; }
   input.num { width: 64px; background: #0a0e14; color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font: inherit; }
 </style>
@@ -1104,7 +1106,7 @@ function nearPanel(s, cars, x, race) {
   if (!s || !R || !cars.length) { card.style.display = 'none'; return false; }
   card.style.display = '';
   const one = (c, front) => {
-    const head = '<span class="nrh">' + (front ? '▲ 앞차' : '▼ 뒷차') + '</span>';
+    const head = '<span class="nrh ' + (front ? 'f' : 'b') + '">' + (front ? '▲ 앞차' : '▼ 뒷차') + '</span>';
     if (!c) return '<div class="nrc">' + head + '<span class="dim">' + (front ? '없음 (맨 앞)' : '없음 (맨 뒤)') + '</span></div>';
     const col = (TEAMS[c.team] || ['', '#64748b'])[1]; let gap;
     if (race) { const laps = x.len ? Math.trunc((c.dist - R.dist) / x.len) : 0;
@@ -1119,7 +1121,10 @@ function nearPanel(s, cars, x, race) {
       (race ? '<span class="nri"><small>전랩</small>' + lapT(c.last) + '</span>' + (c.pit || c.la ? '<span class="pitb">PIT</span>' : '') + (c.pen ? '<span class="red">+' + c.pen + '초</span>' : '')
             : '<span class="nri"><small>최고</small>' + lapT(c.best) + '</span><span class="st ' + st[1] + '">' + STAT_EN[st[0]] + '</span>') + '</div>'; };
   const by = cars.slice().sort((a, b) => a.pos - b.pos), k = by.findIndex(c => c.i === R.i);
-  putH('nearBody', one(k > 0 ? by[k - 1] : null, true) + one(k >= 0 && k + 1 < by.length ? by[k + 1] : null, false));
+  // 가운데 = 기준 드라이버, 왼쪽 = 그 앞차, 오른쪽 = 그 뒷차 (두 칸을 가운데로 붙여 한눈에 읽게). 드라이버 2명 방이면 누구 기준인지 이름으로 표시
+  const rc = (TEAMS[R.team] || ['', '#64748b'])[1], two = (x.team || []).length >= 2 || !!x.d2;
+  const ref = '<div class="nrref" style="border-color:' + rc + '" title="앞차 · 뒷차는 이 드라이버 기준입니다 (순위표 행을 누르면 기준이 바뀜)"><small>' + (two ? '기준 드라이버' : '기준') + '</small><b>P' + R.pos + ' ' + esc(nameOf(R)) + '</b></div>';
+  putH('nearBody', one(k > 0 ? by[k - 1] : null, true) + ref + one(k >= 0 && k + 1 < by.length ? by[k + 1] : null, false));
   $('nearInfo').textContent = '기준: P' + R.pos + ' ' + nameOf(R) + (race ? ' · 간격 = 트랙 위 시간 차' : ' · 간격 = 최고 랩 차이');
   return true;
 }
