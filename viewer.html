@@ -174,11 +174,11 @@
 <div id="app">
   <header>
     <span class="brand">TEAMRADIO</span>
-  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><span id="nav" style="display:contents"><a class="nav" data-pg="live" href="#live">라이브 타이밍</a><a class="nav" data-pg="hist" href="#hist">세션 기록</a><a class="nav on" data-pg="cmp" href="#cmp">랩 비교 분석</a></span><select class="popsel" title="다른 화면을 별도 창(팝업)으로 띄워 여러 화면을 동시에 봅니다"><option value="">⧉ 팝업</option><option value="/compare?pop=1">실시간 랩 비교 — 손실 요약 (작은 창)</option><option value="/compare">실시간 랩 비교 — 전체</option><option value="/">전략</option><option value="/summary">세션 요약</option><option value="/viewer#live">라이브 타이밍</option><option value="/viewer#hist">세션 기록</option><option value="/viewer#cmp">랩 비교 분석</option></select></nav>
+  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><span id="nav" style="display:contents"><a class="nav" data-pg="live" href="#live">라이브 타이밍</a><a class="nav" data-pg="hist" href="#hist">세션 기록</a><a class="nav on" data-pg="cmp" href="#cmp">랩 비교 분석</a></span></nav>
     <span class="pill"><span id="stDot" class="dot"></span><span id="stText">레코더 확인 중…</span></span>
     <span class="sub" id="stExtra"></span>
     <span style="flex:1"></span>
-    <button id="reloadAll" title="지금 보고 있는 화면의 데이터를 다시 읽습니다">↻ 새로고침</button>
+    <button id="reloadAll" title="지금 보고 있는 화면의 데이터를 다시 읽습니다">↻ 새로고침</button><button class="popcur" title="지금 보고 있는 화면(탭)을 별도 창(팝업)으로 띄웁니다. 탭을 바꾼 뒤 누르면 그 탭이 팝업으로 뜹니다">⧉ 팝업</button>
     <span id="shareBox" style="display:none"></span>
     <button id="fitBtn" title="누를 때마다 바뀝니다. 한눈에 보기 = 라이브 타이밍을 스크롤 없이 한 화면에 맞춤 · 크게 보기 = 글자와 카드를 크게, 아래로 스크롤">화면</button>
     <button id="helpBtn"title="과거 기록 파일이 어디에 있고 어떻게 불러오는지">기록 파일 경로 안내</button>
@@ -1975,9 +1975,11 @@ function colResizer(o) {
   beat(); setInterval(beat, 5000);
 })();
 </script>
-<script>/* 팝업으로 보기: 고른 화면을 별도 창으로 띄운다 (같은 화면은 같은 창을 다시 씀) */
-(function(){ for(const s of document.querySelectorAll('.popsel')) s.addEventListener('change',()=>{ const u=s.value; s.value=''; s.blur(); if(!u) return; const small=u.indexOf('pop=1')>=0;
-  const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+(small?760:1500)+',height='+(small?860:950)); if(w) w.focus(); });
+<script>/* 팝업: 지금 보고 있는 화면을 별도 창으로 (같은 화면은 같은 창을 다시 씀) */
+(function(){ for(const b of document.querySelectorAll('.popcur')) b.addEventListener('click',()=>{
+    let u=b.dataset.pop; if(!u){ u=location.pathname+location.search; if(/^\/viewer/.test(location.pathname)) u='/viewer#'+((typeof H!=='undefined'&&H.page)||location.hash.slice(1)||'live'); else u+=location.hash; }
+    const small=u.indexOf('pop=1')>=0, W=Math.min(small?760:1600, screen.availWidth), Hh=Math.min(small?860:950, screen.availHeight);
+    const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+W+',height='+Hh); if(w) w.focus(); });
   if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
   if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
 </body>
