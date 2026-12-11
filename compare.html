@@ -121,6 +121,7 @@
   <span><label>세션</label><button id="kQ">퀄리파잉</button> <button id="kR">레이스</button></span>
   <span><label><i class="sw" style="background:var(--us)"></i>우리 드라이버</label><select id="selUs"></select> <select id="lapUs" title="비교할 우리 랩"></select></span>
   <span><label><i class="sw" style="background:var(--them)"></i>상대 드라이버</label><select id="selThem"></select> <select id="lapThem" title="비교할 상대 랩"></select></span>
+  <span id="avgBox" style="display:none"><label>평균</label><select id="avgN" title="레이스: 두 드라이버가 같은 번호로 달린 최근 여러 랩을 평균해 어디서 꾸준히 차이 나는지 봅니다 (1랩 · 무효 · 피트/SC 랩 제외)"><option value="1">한 랩</option><option value="3">최근 3랩 평균</option><option value="5">최근 5랩 평균</option><option value="10">최근 10랩 평균</option><option value="999">전체 평균</option></select></span>
   <span class="hint" id="lapHint"></span>
 </div>
 <div id="rivals"></div>
@@ -300,6 +301,30 @@ $('selThem').onchange = e => { S.them = +e.target.value; save(); tick(); };
 $('kQ').onclick = () => { S.kind = 'q'; S.lapU = S.lapT = 'auto'; tick(); };
 $('kR').onclick = () => { S.kind = 'r'; S.lapU = S.lapT = 'auto'; tick(); };
 $('lapUs').onchange = e => { S.lapU = e.target.value; tick(); };
+S.avg = +(localStorage.getItem('tr.cmp.avg') || 1) || 1; $('avgN').value = String(S.avg);
+$('avgN').onchange = e => { S.avg = +e.target.value || 1; localStorage.setItem('tr.cmp.avg', S.avg); S.key = ''; e.target.blur(); tick(); };
+// ---- 레이스 평균 비교: 두 드라이버가 같은 번호로 끝낸 최근 N랩(1랩 · 무효 · 중앙값보다 7% 넘게 느린 피트/SC 랩 제외)
+function avgLaps(u, t, N) {
+  const med = c => { const v = c.laps.map(l => l.ms).sort((a, b) => a - b); return v[v.length >> 1] || 0; }, mu = med(u), mt = med(t);
+  const ok = (l, m) => l && l.n > 1 && l.valid && l.ms <= m * 1.07;
+  const common = u.laps.filter(l => ok(l, mu) && ok(t.laps.find(x => x.n === l.n), mt)).map(l => l.n);
+  return common.slice(-N);
+}
+S.lapCache = new Map();
+async function getLive(car, n) {
+  const k = S.info.uid + '|' + car + '|' + n; if (S.lapCache.has(k)) return S.lapCache.get(k);
+  const r = await fetch('/api/livelap?uid=' + S.info.uid + '&car=' + car + '&lap=' + n); if (!r.ok) return null;
+  const j = fixT(await r.json()); if (S.lapCache.size > 120) S.lapCache.clear(); S.lapCache.set(k, j); return j;
+}
+// 여러 랩을 같은 거리 칸(1m)으로 맞춘 뒤 평균한 「평균 랩」 (compare() 에 그대로 넣을 수 있는 모양)
+function meanLap(laps, L) {
+  const n = L + 1, rs = laps.map(l => resample(l, n)), m = laps.length, avg = k => { const o = new Array(n).fill(0); for (const r of rs) { const a = r[k]; if (!a) return null; for (let i = 0; i < n; i++) o[i] += a[i] / m; } return o; };
+  const out = { d: Array.from({ length: n }, (_, i) => i), t: avg('t'), spd: avg('spd'), thr: avg('thr'), brk: avg('brk'), x: avg('x'), z: avg('z') };
+  const e = avg('ers'), dp = avg('dep'), hv = avg('harv'); if (e && dp && hv) { out.ers = e.map(v => v * 40); out.dep = dp.map(v => v * 1000); out.harv = hv.map(v => v * 1000); }
+  const mm = k => Math.round(laps.reduce((s, l) => s + (l.meta[k] || 0), 0) / m);
+  out.meta = Object.assign({}, laps[laps.length - 1].meta, { lapTimeMs: mm('lapTimeMs'), s1: mm('s1'), s2: mm('s2'), hasTel: laps.every(l => l.meta.hasTel), valid: true, avgN: m, lap: laps[0].meta.lap + '–' + laps[laps.length - 1].meta.lap, __fixT: 1 });
+  out.__fixT = 1; return out;
+}
 $('lapThem').onchange = e => { S.lapT = e.target.value; tick(); };
 function save() { localStorage.setItem('tr.cmp.us', S.us); localStorage.setItem('tr.cmp.them', S.them); }
 // 랩 고르기 목록: 자동 / 베스트 / 이 세션에서 끝낸 모든 랩
@@ -385,6 +410,27 @@ async function tick() {
     $('hTrack').textContent = (S.info.track || '—').replace(/_/g, ' '); $('hType').textContent = (S.info.sessionType || '—').replace(/_/g, ' ');
     fillSelects();
     loadResult();
+    $('avgBox').style.display = S.info.race ? '' : 'none';
+    const avgOn = S.info.race && S.avg > 1; $('lapUs').disabled = $('lapThem').disabled = avgOn;
+    if (avgOn) {
+      const u = S.info.cars.find(c => c.idx === S.us), t = S.info.cars.find(c => c.idx === S.them);
+      if (u && t) { S.lapU = fillLaps('lapUs', u, S.lapU); S.lapT = fillLaps('lapThem', t, S.lapT); }
+      const ns = u && t ? avgLaps(u, t, S.avg) : [];
+      if (ns.length < 2) { $('hStat').textContent = '평균낼 랩이 부족합니다'; if (!S.cmp || S.uid !== S.info.uid || !S.cmp.avg) wait('두 드라이버가 같은 번호로 끝낸 정상 랩(1랩 · 무효 · 피트/SC 랩 제외)이 2개 이상 있어야 평균을 낼 수 있습니다.'); S.key = ''; S.busy = false; return; }
+      const key = ['avg', S.info.uid, S.us, S.them, ns.join(','), ns.map(n => u.laps.find(l => l.n === n).ms + t.laps.find(l => l.n === n).ms).join(',')].join('|');
+      if (key !== S.key) {
+        $('hStat').textContent = ns.length + '랩 평균 계산 중…';
+        const A = (await Promise.all(ns.map(n => getLive(S.them, n)))).filter(Boolean), B = (await Promise.all(ns.map(n => getLive(S.us, n)))).filter(Boolean);
+        if (A.length >= 2 && B.length >= 2) {
+          const L = Math.round(A[0].meta.trackLength || Math.min(A[0].d[A[0].d.length - 1], B[0].d[B[0].d.length - 1]));
+          S.cmp = compare(meanLap(A, L), meanLap(B, L)); S.cmp.avg = ns.length; S.key = key; S.uid = S.info.uid; S.cursor = null; S.hot = -1;
+          render(true);
+        }
+      }
+      $('hStat').textContent = (S.info.live ? '랩이 끝날 때마다 자동 갱신' : '끝난 세션의 기록') + ' · ' + ns.length + '랩 평균';
+      $('lapHint').textContent = '평균: 두 드라이버가 같은 번호로 끝낸 정상 랩 ' + ns.join(', ') + '랩';
+      S.busy = false; return;
+    }
     const p = pickLaps();
     if (!p) {
       const u = S.info.cars.find(c => c.idx === S.us), t = S.info.cars.find(c => c.idx === S.them);
@@ -432,7 +478,7 @@ function insights(c) {
 function render(fresh) {
   const c = S.cmp; if (!c) return;
   const mA = c.lapA.meta, mB = c.lapB.meta;
-  const lapTxt = (S.info.kind === 'q' ? '퀄리파잉 · ' : S.info.kind === 'r' ? '레이스 · ' : '') + (mA.lap === mB.lap ? `${mB.lap}랩` : `우리 ${mB.lap}랩 · 상대 ${mA.lap}랩`);
+  const lapTxt = (S.info.kind === 'q' ? '퀄리파잉 · ' : S.info.kind === 'r' ? '레이스 · ' : '') + (mB.avgN ? `최근 ${mB.avgN}랩 평균 (${mB.lap}랩)` : mA.lap === mB.lap ? `${mB.lap}랩` : `우리 ${mB.lap}랩 · 상대 ${mA.lap}랩`);
   const haveErs = c.A.ers || c.B.ers;
   $('main').innerHTML = `
   <section class="card wide ${fresh ? 'new' : ''}"><div class="body">
