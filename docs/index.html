@@ -14,7 +14,7 @@
   p.sub { margin: 0 0 18px; color: var(--dim); font-size: 14px; }
   label { display: block; font-size: 14px; color: var(--dim); margin-bottom: 6px; }
   .row { display: flex; gap: 8px; }
-  #room { width: 100%; } input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 9px 12px; background: #0d0e10; color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+  #room { width: 100%; text-transform: uppercase; } input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 9px 12px; background: #0d0e10; color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
   input:focus { outline: 2px solid #4b5563; }
   button { font: inherit; font-weight: 700; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #111; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
@@ -75,11 +75,12 @@ async function resolve(k) {
   }
   return best;
 }
+$('room').addEventListener('input', e => { const el = e.target, a = el.selectionStart, b = el.selectionEnd; el.value = el.value.toUpperCase(); try { el.setSelectionRange(a, b); } catch (x) { } });
 const say = (t, cls) => { $('msg').textContent = t; $('msg').className = cls || ''; };
 let timer = 0;
 async function go(room, auto) {
   clearTimeout(timer);
-  room = room.trim(); if (!room) return;
+  room = room.trim().toUpperCase(); if (!room) return; $('room').value = room;   // 방 이름은 항상 대문자 (w1 과 W1 은 같은 방)
   if (!$('eng').value.trim()) { say('엔지니어 이름을 넣고 [입장]을 누르세요.', 'wait'); $('eng').focus(); return; }
   localStorage.setItem('tr.engName', $('eng').value.trim());
   $('go').disabled = true; say('방을 찾는 중…', 'wait'); $('link').textContent = '';
@@ -108,7 +109,7 @@ async function go(room, auto) {
   } finally { $('go').disabled = false; }
 }
 $('f').addEventListener('submit', e => {
-  e.preventDefault(); const room = $('room').value.trim(); if (!room) return;
+  e.preventDefault(); const room = $('room').value.trim().toUpperCase(); if (!room) return;
   const u = new URL(location.href); u.searchParams.set('room', room); history.replaceState(null, '', u);   // 이 주소를 즐겨찾기하면 다음부터 바로 입장
   go(room, false);
 });
