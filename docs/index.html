@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>TeamRadio · 방 입장</title>
+<style>
+  :root { --bg: #111214; --panel: #1a1b1e; --line: #2c2e33; --text: #e6e7ea; --dim: #8b9099; --accent: #f2f3f5; --green: #4ade80; --red: #f87171; --yellow: #facc15; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 15px/1.55 "Pretendard", "Segoe UI", "Malgun Gothic", sans-serif; }
+  main { width: min(460px, 92vw); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 26px 26px 22px; }
+  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .5px; } h1 b { font-weight: 800; }
+  p.sub { margin: 0 0 18px; color: var(--dim); font-size: 14px; }
+  label { display: block; font-size: 14px; color: var(--dim); margin-bottom: 6px; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 9px 12px; background: #0d0e10; color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+  input:focus { outline: 2px solid #4b5563; }
+  button { font: inherit; font-weight: 700; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #111; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #msg { margin-top: 16px; min-height: 24px; font-size: 15px; }
+  #msg.ok { color: var(--green); } #msg.err { color: var(--red); } #msg.wait { color: var(--yellow); }
+  #link { margin-top: 14px; font-size: 13px; color: var(--dim); word-break: break-all; }
+  #link a { color: var(--text); }
+  .foot { margin-top: 18px; font-size: 12.5px; color: var(--dim); border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><b>TEAMRADIO</b> · 방 입장</h1>
+  <p class="sub">방 이름만 넣으면 지금 열려 있는 방의 전략 화면으로 바로 이동합니다. 방장 PC의 주소가 바뀌어도 이 페이지 주소는 그대로입니다.</p>
+  <form id="f">
+    <label for="room">방 이름</label>
+    <div class="row"><input id="room" autocomplete="off" spellcheck="false" placeholder="예: w1" required><button id="go">입장</button></div>
+  </form>
+  <div id="msg"></div>
+  <div id="link"></div>
+  <div class="foot">이 페이지는 길 안내만 합니다. 화면과 데이터는 방을 만든 드라이버 PC의 TeamRadio 에서 나오므로, 그 PC에서 방이 열려 있어야 합니다. 방 이름을 아는 사람은 누구나 볼 수 있습니다.</div>
+</main>
+<script>
+// TeamRadio.cs 의 Room 과 같은 방식: 방 이름 → (PBKDF2-SHA1 20000회) → AES 키 · 서명 키 · 중계 채널 · 접속 토큰
+// 방장 PC가 ntfy.sh 채널에 암호화해 올린 "TR1|주소|시각" 중 가장 최근 것을 풀어 그 주소로 넘어간다.
+const $ = id => document.getElementById(id), enc = new TextEncoder();
+const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+async function derive(title) {
+  const t = title.trim();
+  const base = await crypto.subtle.importKey('raw', enc.encode('TeamRadio-open-room'), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-1', salt: enc.encode('TeamRadio-room|' + t.toLowerCase()), iterations: 20000 }, base, 92 * 8));
+  return { aes: bits.slice(0, 32), mac: bits.slice(32, 64), topic: 'tr' + hex(bits.slice(64, 80)), token: hex(bits.slice(80, 92)) };
+}
+async function open(k, b64) {
+  try {
+    const all = Uint8Array.from(atob(b64.trim()), ch => ch.charCodeAt(0));
+    if (all.length < 64) return null;
+    const body = all.slice(0, all.length - 32), sig = all.slice(all.length - 32);
+    const mk = await crypto.subtle.importKey('raw', k.mac, { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('HMAC', mk, sig, body)) return null;
+    const ak = await crypto.subtle.importKey('raw', k.aes, 'AES-CBC', false, ['decrypt']);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: body.slice(0, 16) }, ak, body.slice(16)));
+  } catch (e) { return null; }
+}
+async function resolve(k) {
+  const r = await fetch('https://ntfy.sh/' + k.topic + '/json?poll=1&since=12h', { cache: 'no-store' });
+  if (!r.ok) throw new Error('중계 서버 응답 ' + r.status);
+  let best = null, bestAt = 0n;
+  for (const line of (await r.text()).split('\n')) {
+    if (!line.trim()) continue;
+    let m; try { m = JSON.parse(line); } catch (e) { continue; }
+    if (!m || typeof m.message !== 'string') continue;
+    const plain = await open(k, m.message); if (!plain) continue;
+    const p = plain.split('|'); if (p.length !== 3 || p[0] !== 'TR1' || !/^https?:\/\//.test(p[1]) || !/^\d+$/.test(p[2])) continue;
+    const at = BigInt(p[2]); if (at > bestAt) { bestAt = at; best = p[1]; }
+  }
+  return best;
+}
+const say = (t, cls) => { $('msg').textContent = t; $('msg').className = cls || ''; };
+let timer = 0;
+async function go(room, auto) {
+  clearTimeout(timer);
+  room = room.trim(); if (!room) return;
+  $('go').disabled = true; say('방을 찾는 중…', 'wait'); $('link').textContent = '';
+  try {
+    const k = await derive(room), url = await resolve(k);
+    if (url) {
+      const dest = url.replace(/\/+$/, '') + '/?k=' + k.token;
+      say('방 「' + room + '」을 찾았습니다. 이동합니다…', 'ok');
+      $('link').innerHTML = '이동하지 않으면: <a rel="noreferrer"></a>'; const a = $('link').querySelector('a'); a.href = dest; a.textContent = dest;
+      location.replace(dest);
+      return;
+    }
+    say('방 「' + room + '」이 열려 있지 않습니다. 방장 PC에서 [방 만들기]를 누르면 자동으로 다시 찾습니다… (10초마다)', 'err');
+    timer = setTimeout(() => go(room, true), 10000);
+  } catch (e) {
+    say('방을 찾지 못했습니다: ' + e.message + ' — 10초 뒤 다시 시도합니다.', 'err');
+    timer = setTimeout(() => go(room, true), 10000);
+  } finally { $('go').disabled = false; }
+}
+$('f').addEventListener('submit', e => {
+  e.preventDefault(); const room = $('room').value.trim(); if (!room) return;
+  const u = new URL(location.href); u.searchParams.set('room', room); history.replaceState(null, '', u);   // 이 주소를 즐겨찾기하면 다음부터 바로 입장
+  go(room, false);
+});
+{ const q = new URLSearchParams(location.search).get('room'); if (q) { $('room').value = q; go(q, true); } else $('room').focus(); }
+</script>
+</body>
+</html>

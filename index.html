@@ -398,9 +398,9 @@ const TEAMS = { 0:['Mercedes','#27F4D2'], 1:['Ferrari','#E8002D'], 2:['Red Bull'
   5:['Alpine','#FF87BC'], 6:['Racing Bulls','#6692FF'], 7:['Haas','#B6BABD'], 8:['McLaren','#FF8000'], 9:['Sauber','#52E252'],
   476:['Mercedes','#27F4D2'], 477:['Ferrari','#E8002D'], 478:['Red Bull','#3671C6'], 479:['Williams','#64C4FF'], 480:['Aston Martin','#229971'],
   481:['Alpine','#FF87BC'], 482:['Racing Bulls','#6692FF'], 483:['Haas','#B6BABD'], 484:['McLaren','#FF8000'], 485:['Audi','#E0544A'], 486:['Cadillac','#C9A227'] };
-const TRACKS = { 0:'멜버른', 2:'상하이', 3:'바레인', 4:'카탈루냐', 5:'모나코', 6:'몬트리올', 7:'실버스톤', 9:'헝가로링', 10:'스파', 11:'몬차',
+const TRACKS = { 0:'멜버른', 1:'폴 리카르', 2:'상하이', 3:'바레인', 4:'카탈루냐', 5:'모나코', 6:'몬트리올', 7:'실버스톤', 9:'헝가로링', 10:'스파', 11:'몬차',
   12:'싱가포르', 13:'스즈카', 14:'아부다비', 15:'오스틴', 16:'인터라고스', 17:'오스트리아', 19:'멕시코', 20:'바쿠', 26:'잔드보르트', 27:'이몰라',
-  29:'제다', 30:'마이애미', 31:'라스베이거스', 32:'루사일', 39:'실버스톤(역방향)', 40:'오스트리아(역방향)', 41:'잔드보르트(역방향)', 42:'마드리드' };
+  28:'포르티망', 29:'제다', 30:'마이애미', 31:'라스베이거스', 32:'루사일', 39:'실버스톤(역방향)', 40:'오스트리아(역방향)', 41:'잔드보르트(역방향)', 42:'마드리드' };
 const TYPES = ['알 수 없음','연습 1','연습 2','연습 3','단축 연습','예선 Q1','예선 Q2','예선 Q3','단축 예선','원샷 예선',
   '스프린트 예선 1','스프린트 예선 2','스프린트 예선 3','단축 스프린트 예선','원샷 스프린트 예선','레이스','레이스 2','레이스 3','타임 트라이얼'];
 const WXI = ['☀️', '🌤️', '☁️', '🌦️', '🌧️', '⛈️'];
@@ -439,11 +439,12 @@ function vsCell(c, d, x) {
   const v = x.gap(c) - x.gap(d);
   return '<span class="' + (v < 0 ? 'green' : 'red') + '">' + gapT(v) + '</span>';
 }
-// 트랙별 피트 손실 기본값(초). M = 사용자의 실제 레이스 기록 52개(PnG)에서 측정한 값, 나머지는 실제 F1 기준 추정값.
-const PIT_TABLE = { 0:20.5, 2:24.5, 3:23, 4:21, 5:20, 6:18.5, 7:21, 9:21, 10:18, 11:24, 12:27, 13:23.5, 14:21.5, 15:21, 16:21, 17:20,
-  19:22, 20:20, 26:20, 27:28, 29:20, 30:21, 31:21, 32:22, 39:21, 40:20, 41:20, 42:22.5 };
-const PIT_MEASURED = { 0:1, 2:1, 4:1, 10:1, 12:1, 13:1, 15:1, 19:1, 26:1, 32:1, 42:1 };
-const na = c => '<span class="dim">' + (hidden(c) ? '비공개' : '—') + '</span>';
+// 트랙별 피트 손실 기준값(초) — 사용자가 정한 기준점(2026-12-11). 레이스를 할수록 아래 학습 값과 합쳐져 오차가 줄어든다.
+// 1 폴 리카르 · 28 포르티망 · 39 실버스톤(역방향)은 기준점이 비어 있어 추정값: 포르티망은 Pirelli 프리뷰의 피트 손실 약 25초와 실제 피트 레인 통과 21~23초 사이,
+// 폴 리카르는 2021년 피트 리미터 구간 연장 뒤 손실이 큰 편이라 추정, 실버스톤 역방향은 같은 피트 레인이라 실버스톤 값. 42 마드리드는 내 레이스 기록 측정값.
+const PIT_TABLE = { 0:18, 1:25, 2:22, 3:23, 4:21, 5:19, 6:16, 7:28, 9:20, 10:18, 11:24, 12:26, 13:22, 14:19, 15:20, 16:20, 17:19,
+  19:22, 20:18, 26:18, 27:27, 28:23, 29:18, 30:19, 31:20, 32:25, 39:28, 40:19, 41:18, 42:22.5 };
+const PIT_EST = { 1:1, 28:1, 39:1 }, PIT_MEASURED = { 42:1 };const na = c => '<span class="dim">' + (hidden(c) ? '비공개' : '—') + '</span>';
 function drvCell(c) {
   const t = TEAMS[c.team] || ['팀 ' + c.team, '#64748b'];
   return '<div class="drv"><span class="bar" style="background:' + t[1] + '"></span><div>' + esc(nameOf(c)) +
@@ -600,18 +601,34 @@ $('lossAuto').addEventListener('click', () => { if (lossKey) localStorage.remove
 
 // 피트 예측: 지금 피트인하면(또는 이미 피트 중이면) 어느 순위로 복귀하는지
 // 이 트랙의 피트 손실: 직접 입력 > 이번 레이스에서 학습 > 이전 레이스에서 학습해 저장한 값 > 트랙별 표 > 22초
+// 피트 손실 추정 = 기준값 + 지난 레이스들의 누적 표본 + 이번 레이스 표본을 합친 값 (정규 분포 베이즈 갱신).
+//  · 기준값은 표본 약 3개만큼의 무게(불확실성 ±3초)로 시작하고, 표본이 쌓일수록 실제 측정 쪽으로 옮겨 간다.
+//  · 이번 레이스 표본은 누적 표본에도 들어 있으므로 한 번 더 더해 2배 무게(같은 날 · 같은 조건)를 준다.
+//  · 오차 범위 = 95% 구간의 절반. 표본이 많고 고를수록 작아진다.
+// 퀄리 OUT LAP 시간 = 이번 세션 측정 + 이 트랙 누적(지난 세션들)을 표본 수로 가중 평균. 누적 무게는 최대 10회분 → 이번 세션 측정이 쌓이면 그쪽을 따른다
+function outEst(st, lapS) {
+  const n = st.outLap > 0 ? st.outLapN || 1 : 0, m = !st.demo && st.outSaved > 0 ? Math.min(10, st.outSavedN || 1) : 0;
+  if (n + m === 0) return { out: lapS * 1.3, learned: false, src: '베스트 랩의 1.3배로 추정' };
+  const out = (n * (st.outLap || 0) + m * (st.outSaved || 0)) / (n + m);
+  return { out, learned: true, src: [n ? '이 세션 ' + n + '회' : '', m ? '이 트랙 누적 ' + st.outSavedN + '회' : ''].filter(Boolean).join(' + ') + ' 측정' };
+}
 function lossInfo(st, s) {
   lossKey = 'pitwall.loss.' + s.track;
   const manual = parseFloat(localStorage.getItem(lossKey)), tname = TRACKS[s.track] || '이 트랙';
   if (manual > 0) return { loss: manual, src: '직접 입력한 값' };
-  if (st.pitLoss > 0 && st.pitLossN >= 3) return { loss: st.pitLoss, src: (st.demo ? '데모 레이스의 가상 피트스톱 ' + st.pitLossN + '회에서 계산한 값 — 실제 ' + tname + ' 값이 아니며 저장되지 않습니다 (실제 기본값 ' + (PIT_TABLE[s.track] || DEFAULT_LOSS) + '초)' : '이번 레이스의 피트스톱 ' + st.pitLossN + '회에서 학습한 값 ((인랩 + 아웃랩) − 평소 랩 × 2 의 중앙값, 세이프티카 중 피트 제외)') };
-  if (st.pitSaved > 0) return { loss: st.pitSaved, src: tname + ' 지금까지의 레이스에서 누적 학습한 값 (피트스톱 ' + st.pitSavedN + '회의 중앙값 · 레이스를 할수록 정확해집니다)' };
-  if (PIT_TABLE[s.track]) return { loss: PIT_TABLE[s.track], src: tname + ' 기본값 — ' + (PIT_MEASURED[s.track] ? '내 레이스 기록에서 측정' : '실제 F1 기준 추정') + ' · 레이스 중 자동 보정' };
-  return { loss: DEFAULT_LOSS, src: '공통 기본값 · 레이스 중 자동 보정' };
-}
-function pitModel(st, cars, s, li) {
+  const prior = PIT_TABLE[s.track] || DEFAULT_LOSS, P_SD = 3;
+  const sv = st.demo ? 0 : (st.pitSaved > 0 ? st.pitSavedN || 0 : 0), rn = st.pitLoss > 0 ? st.pitLossN || 0 : 0;
+  const sig = Math.max(0.8, Math.min(5, (sv >= 3 && st.pitSavedSd > 0 ? st.pitSavedSd : rn >= 3 && st.pitLossSd > 0 ? st.pitLossSd : 2.5)));   // 표본 1개의 흩어짐
+  let A = 1 / (P_SD * P_SD), B = prior * A;
+  if (sv) { A += sv / (sig * sig); B += st.pitSaved * sv / (sig * sig); }
+  if (rn) { A += rn / (sig * sig); B += st.pitLoss * rn / (sig * sig); }
+  const loss = Math.round(B / A * 10) / 10, pm = Math.round(1.96 / Math.sqrt(A) * 10) / 10;
+  const base = (PIT_MEASURED[s.track] ? '측정 기준값 ' : PIT_EST[s.track] ? '추정 기준값 ' : PIT_TABLE[s.track] ? '기준값 ' : '공통 기본값 ') + prior + '초';
+  const parts = [base]; if (sv) parts.push('누적 ' + sv + '회'); if (rn) parts.push((st.demo ? '데모 레이스 ' : '이번 레이스 ') + rn + '회');
+  return { loss, pm, src: tname + ' 예측 ' + loss + '초 ±' + pm + ' · ' + parts.join(' + ') + (st.demo ? ' (데모 값은 저장되지 않습니다)' : sv + rn ? '' : ' · 레이스를 할수록 정확해집니다') };
+}function pitModel(st, cars, s, li) {
   const loss = li.loss, src = li.src;
-  const lane = st.pitLane > 0 ? st.pitLane : loss + 3;   // 피트 레인 통과 시간
+  const lane = st.pitLane > 0 ? st.pitLane : st.laneSaved > 0 ? st.laneSaved : loss + 3;   // 피트 레인 통과 시간 (이번 레이스 → 이 트랙 누적 → 추정)
   const act = cars.filter(c => c.rs === 2);
   act.forEach(c => {
     c._in = !!(c.pit || c.la);
@@ -758,12 +775,12 @@ function ppOne(ref, x) {
 function lastRun(c, s, st, x) {
   const lapS = (c.best || x.overall || 0) / 1000;
   if (!lapS || !s.trackLength) return '<div class="qsub">랩 기록이 생기면 마지막 FLYING LAP 가능 시간을 계산합니다.</div>';
-  const learned = st.outLap > 0, out = learned ? st.outLap : lapS * 1.3, tl = s.timeLeft;
+  const oe = outEst(st, lapS), learned = oe.learned, out = oe.out, tl = s.timeLeft;
   const frac = Math.max(0, Math.min(1, (c.ld || 0) / s.trackLength)), so = statOf(c, x)[0];
   if (s.ext) return so === '어택 중' ? '<div class="qmsg yellow">퀄리파잉 종료 — 이번이 마지막 FLYING LAP</div><div class="qsub">추가 시간 ' + mmss(tl) + ' 안에 랩을 마쳐야 기록됩니다.</div>'
     : '<div class="qmsg red">퀄리파잉 종료</div><div class="qsub">제한 시간이 끝나 새 FLYING LAP 을 시작할 수 없습니다.</div>';
   const ok = (v, a, b) => '<div class="qmsg ' + (v > 0 ? (v > 15 ? 'green' : 'yellow') : 'red') + '">' + a + '</div><div class="qsub">' + b + '</div>';
-  const src = 'OUT LAP ' + Math.round(out) + '초 기준 (' + (learned ? '이 세션에서 ' + st.outLapN + '회 측정' : '베스트 랩의 1.3배로 추정') + ')';
+  const src = 'OUT LAP ' + Math.round(out) + '초 기준 (' + oe.src + ')';
   if (so === '차고' || so === '피트 레인') {
     const m = tl - out;
     return m > 0 ? ok(m, '남은 시간 ' + mmss(out) + ' 전에 출발', '출발 마감까지 ' + mmss(m) + ' · ' + src)
@@ -790,7 +807,7 @@ function qBar(st, s, cars, x, race, qm) {
   const bar = $('qBar'), none = new Set();
   if (!qm || !s || race) { bar.style.display = 'none'; qZero = null; return none; }
   bar.style.display = '';
-  const ref = x.d1 || cars[0], lapS = ((ref && ref.best) || x.overall || 0) / 1000, learned = st.outLap > 0, out = learned ? st.outLap : (lapS ? lapS * 1.3 : 100), tl = s.timeLeft, key = s.track + '|' + s.type;
+  const ref = x.d1 || cars[0], lapS = ((ref && ref.best) || x.overall || 0) / 1000, oe = outEst(st, lapS), learned = oe.learned, out = oe.learned ? oe.out : (lapS ? lapS * 1.3 : 100), tl = s.timeLeft, key = s.track + '|' + s.type;
   const extG = !!s.ext;   // 게임이 0:00 뒤에 추가 시간(3분)을 다시 세는 중 — 이때 남은 시간 값은 추가 시간이다
   if (tl > 0) qZero = null; else if (!qZero || qZero.key !== key) qZero = { key, at: Date.now() };
   const last = cars.filter(c => {
@@ -799,7 +816,7 @@ function qBar(st, s, cars, x, race, qm) {
     const b = (c.best || x.overall || 0) / 1000; if (!b || !s.trackLength) return false;
     return b * (1 - Math.max(0, Math.min(1, (c.ld || 0) / s.trackLength))) > tl;   // 이 랩이 끝나기 전에 시간이 끝난다
   }).sort((a, b) => a.pos - b.pos);
-  const src = 'OUT LAP 약 ' + Math.round(out) + '초 (' + (learned ? '이 세션에서 측정' : '추정') + ')';
+  const src = 'OUT LAP 약 ' + Math.round(out) + '초 (' + oe.src + ')';
   let cls = '', lbl = '남은 시간', time = mmss(tl), msg;
   if (extG) {
     cls = 'ext'; lbl = '종료 후 추가 시간'; time = '+' + mmss(tl);
@@ -996,7 +1013,8 @@ function wearModel(c, s) {
   // 실측이 1랩뿐이면 학습 값 비중이 크고, 5랩 이상 쌓이면 이번 스틴트의 실측만 쓴다.
   const lw = LEARN_W && LEARN_W[c.tyre] && LEARN_W[c.tyre].n >= 8 ? LEARN_W[c.tyre] : null; let src = span >= 1 ? 'meas' : 'age';
   const rate = WHEEL.map((_, k) => { let r = span >= 1 ? slope(h.pts.slice(-24), k) : null; const L = lw ? lw.r[k] : 0;
-    if (r > 0) { if (L > 0 && span < 5) { const wg = span / 5; r = r * wg + L * (1 - wg); src = 'blend'; } }
+    // 학습 값의 무게 = 표본 수에 따라 1~6랩분 (많이 학습할수록 스틴트 초반 실측의 흔들림을 더 잘 눌러 준다), 이번 스틴트 실측의 무게 = 측정한 랩 수
+    if (r > 0) { if (L > 0) { const k = Math.max(1, Math.min(6, lw.n / 40)); if (span < k * 4) { r = (r * span + L * k) / (span + k); src = 'blend'; } } }
     else if (L > 0) { r = L; src = 'learn'; }
     else if (age >= 0.5) r = c.wear[k] / age;
     return r > 0 ? r : 0; });
