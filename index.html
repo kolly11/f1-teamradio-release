@@ -54,6 +54,8 @@
   .wxplot { position: relative; height: 150px; margin: 2px 12px 8px; }
   .wxplot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .wxplot span { position: absolute; transform: translate(-50%, -50%); font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wxv { padding: 0 12px 6px; } .wxv .wxcol { font-size: 13px; font-weight: 700; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wxplot { height: 110px; }
   .wxplot span.dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--panel); }
   .wxrow { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid rgba(255,255,255,.06); }
   .wxrow:first-child { border-top: 0; }
@@ -140,8 +142,12 @@
       grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) minmax(0, 560px); }
     /* 머리줄은 한 줄로 고정: 옐로 플래그 · 상태 글자가 나타나거나 길어져도 두 줄로 바뀌어 아래 칸 높이가 출렁이지 않게 (넘치면 상태 글자만 … 으로 줄어든다) */
     body.fit > header { grid-column: 1 / 4; position: static; margin: 0 -10px; padding: 6px 12px; gap: 6px clamp(8px, 0.9vw, 18px); flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
-    body.fit > header > * { flex: none; } body.fit > header > .status { flex: 0 1 auto; min-width: 0; overflow: hidden; } body.fit > header #conn { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    body.fit > header > * { flex: none; } body.fit > header > .status { flex: none; margin-left: auto; }   /* 오른쪽 버튼은 항상 오른쪽 끝에 고정 (깃발 · 보기 글자 길이에 따라 좌우로 움직이지 않게) */ body.fit > header #conn { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     body.fit > header #hView, body.fit > header #hFlag { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+    /* 2300px 미만: 위 줄을 줄여 오른쪽 버튼(새로고침 · 화면 · 열 설정)이 잘리지 않게 */
+    @media (max-width: 2299px) { body.fit > header .brand { font-size: 14px; letter-spacing: .05em; } body.fit > header a.nav { font-size: 13px; padding: 4px 7px; } body.fit > header .mainnav { gap: 4px; }
+      body.fit > header .seg small, body.fit > header #conn, body.fit > header #hCode { display: none; } body.fit > header .status button { padding: 4px 8px; } body.fit > header .seg button { padding: 4px 8px; }
+      body.fit > header { gap: 6px 8px; } body.fit > header .hitem:has(#hWx), body.fit > header .hitem:has(#hTemp) { display: none; }   /* 날씨 · 온도는 아래 날씨 카드에 그대로 있음 */ }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
     /* 퀄리파잉 막대는 높이를 고정: 문구가 바뀌거나(종료 · 추가 시간 · 마지막 랩 차량) 길어져도 아래 칸들이 위아래로 움직이지 않게 한 줄씩 … 으로 줄인다 */
     body.fit > #qBar { padding: 3px 16px; height: 70px; box-sizing: border-box; overflow: hidden; } body.fit #qbTime { font-size: 40px; display: block; line-height: 42px; } body.fit .qbt small { font-size: 13px; line-height: 16px; }
@@ -151,7 +157,7 @@
     body.fit .card { min-height: 0; } body.fit .card h2 { padding: 6px 10px; font-size: 14px; gap: 8px; }
     body.fit #strips { grid-column: 1 / 4; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     body.fit #nearCard { margin: 0; display: flex; align-items: center; } body.fit #nearCard h2 { border: 0; white-space: nowrap; flex: none; }
-    body.fit #nearBody { flex: 1; min-width: 0; padding: 4px 6px; } body.fit .nrc { flex-wrap: nowrap; overflow: hidden; gap: 0 9px; font-size: 14px; height: 26px; } body.fit .nrref { height: 30px; justify-content: center; } body.fit #nearCard > h2 { display: none; }   /* 가운데 「기준 드라이버」 칸이 제목 역할 → 제목 글자 폭이 바뀌며 양옆이 움직이던 것 · 좁은 화면에서 잘리던 것 해결 */   /* 타이어 아이콘 유무로 줄 높이가 26↔22px 바뀌어 아래 전체가 2px 움직이던 것 고정 */
+    body.fit #nearBody { flex: 1; min-width: 0; padding: 4px 6px; } body.fit .nrc { flex-wrap: nowrap; overflow: hidden; gap: 0 9px; font-size: 14px; height: 26px; } body.fit .nrref { height: 26px; } body.fit #nearCard > h2 { display: none; }   /* 가운데 「기준 드라이버」 칸이 제목 역할 → 제목 글자 폭이 바뀌며 양옆이 움직이던 것 · 좁은 화면에서 잘리던 것 해결 */   /* 타이어 아이콘 유무로 줄 높이가 26↔22px 바뀌어 아래 전체가 2px 움직이던 것 고정 */
     /* 한눈에 보기에서 최종 순위 · 퀄리파잉 결과 카드를 열면 순위표 자리를 통째로 쓴다 (반씩 나누면 순위표가 너무 작아져 넘친다). 닫으면 순위표로 돌아온다 */
     body.fit.finalOn .left > .card:first-child, body.fit.qresOn .left > .card:first-child { display: none; }
     body.fit #qresCard { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } body.fit #qresCard .scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
@@ -228,7 +234,7 @@
     /* 퀄리 상단 막대: 마지막 트라이 차량이 있으면 설명 문구를 숨기고 차량 칩을 한 줄로 (높이 고정 70px 안에서 잘리지 않게) */
     body.fit #qbMsg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } body.fit #qBar:has(#qbLast:not(:empty)) #qbMsg small { display: none; }
     body.fit #qbLast { flex-wrap: nowrap; overflow: hidden; margin-top: 4px; } body.fit #qbLast:empty { display: none; } body.fit #qbLast > * { flex: none; }
-    body.fit .wxplot { height: 72px; } body.fit #wearBody canvas { height: clamp(110px, 14vh, 170px); margin-top: 4px; } body.fit .mate .hf { display: none; } body.fit .mate .sf { display: inline; } body.fit #team .mate { padding: 4px 8px; } body.fit #team .mate h3 { margin: 0 0 2px; } body.fit .body { padding: 6px 10px; } body.fit .pp h4 { margin: 4px 0; }
+    body.fit .wxplot { height: 46px; } body.fit .wxv { padding: 0 8px 2px; } body.fit .wxv .wxcol { font-size: 11px; line-height: 1.25; } body.fit #wearBody canvas { height: clamp(110px, 14vh, 170px); margin-top: 4px; } body.fit .mate .hf { display: none; } body.fit .mate .sf { display: inline; } body.fit #team .mate { padding: 4px 8px; } body.fit #team .mate h3 { margin: 0 0 2px; } body.fit .body { padding: 6px 10px; } body.fit .pp h4 { margin: 4px 0; }
     body.fit .left td { padding-top: 3px; padding-bottom: 3px; }
     body.fit table.tight th, body.fit table.tight td { padding-left: 3px; padding-right: 3px; } body.fit table.tight .ers { width: 38px; } body.fit table.tight .st { min-width: 72px; padding: 2px 3px; }
     body.fit table.tight .wear { grid-template-columns: 30px 30px; gap: 0 2px; }
@@ -281,8 +287,8 @@
   /* 앞차 · 뒷차 정보 */
   #nearCard { margin: 12px 16px 0; } #nearBody { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 6px 10px; }
   .nrc { min-width: 0; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; } .nrc:first-child { justify-content: safe flex-end; }   /* 앞차는 가운데(기준 드라이버) 쪽으로 붙인다 */
-  .nrref { display: flex; flex-direction: column; align-items: center; line-height: 1.1; padding: 2px 10px; border: 2px solid #64748b; border-radius: 8px; background: rgba(255,255,255,.05); white-space: nowrap; width: 170px; box-sizing: border-box; overflow: hidden; }   /* 폭 고정: 순위 숫자가 바뀌어도 양옆이 움직이지 않게 */
-  .nrref small { font-size: 10px; color: var(--dim); } .nrref b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nrref { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; line-height: 1.2; padding: 2px 10px; border: 2px solid #64748b; border-radius: 8px; background: rgba(255,255,255,.05); white-space: nowrap; width: 200px; box-sizing: border-box; overflow: hidden; }   /* 폭 고정: 순위 숫자가 바뀌어도 양옆이 움직이지 않게 */
+  .nrref small { font-size: 11px; color: var(--dim); flex: none; } .nrref b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .nrc .nrh { font-weight: 800; white-space: nowrap; padding: 1px 7px; border-radius: 5px; } .nrc .nrh.f { color: #ffb4b4; background: rgba(235,98,99,.18); } .nrc .nrh.b { color: #9ff0ae; background: rgba(10,172,35,.18); } .nrc .nrn { font-weight: 700; border-left: 4px solid #64748b; padding-left: 6px; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
   .nrc .nrg { font-weight: 700; font-size: 1.12em; white-space: nowrap; } .nrc .nri { white-space: nowrap; } .nrc .nri small { color: var(--dim); margin-right: 4px; } .nrc .tyre { margin-right: 3px; }
   @media (max-width: 1100px) { #nearBody { grid-template-columns: 1fr; gap: 6px; } .nrc:first-child { justify-content: flex-start; } .nrref { flex-direction: row; gap: 6px; justify-self: start; } }
@@ -294,7 +300,7 @@
 <body>
 <header>
   <span class="brand">TEAMRADIO</span>
-  <nav class="mainnav"><a class="nav on" href="/">전략</a><a class="nav" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a></nav>
+  <nav class="mainnav"><a class="nav on" href="/">전략</a><a class="nav" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a><select class="popsel" title="다른 화면을 별도 창(팝업)으로 띄워 여러 화면을 동시에 봅니다"><option value="">⧉ 팝업</option><option value="/compare?pop=1">실시간 랩 비교 — 손실 요약 (작은 창)</option><option value="/compare">실시간 랩 비교 — 전체</option><option value="/">전략</option><option value="/summary">세션 요약</option><option value="/viewer#live">라이브 타이밍</option><option value="/viewer#hist">세션 기록</option><option value="/viewer#cmp">랩 비교 분석</option></select></nav>
   <div class="hitem"><small>트랙</small><b id="hTrack">—</b></div>
   <div class="hitem"><small>세션</small><b id="hType">대기</b></div>
   <div class="hitem"><small id="hLapLbl">랩</small><b id="hLap">— / —</b></div>
@@ -322,7 +328,7 @@
   <div id="team"><div class="note">세션 없음</div></div>
 </section>
 <section class="card" id="wxCard">
-  <h2>날씨 예보 <select id="wxSel" title="예보를 볼 세션"></select> <span class="legend"><span style="color:#ff9f43">●</span> 노면 온도 · <span style="color:#5ab0ff">●</span> 기온 · <span style="color:#4f8fd9">▮</span> 강수 확률</span></h2>
+  <h2>날씨 예보 <select id="wxSel" title="예보를 볼 세션"></select> <span class="legend"><span style="color:#ff9f43">●</span> 노면 / <span style="color:#5ab0ff">●</span> 기온 · <span style="color:#39c5cf">●</span> 비 확률</span></h2>
   <div id="fc"><div class="note">예보 미수신</div></div>
 </section>
 </div>
@@ -907,7 +913,7 @@ function drawWx(s, groups) {
   sel.innerHTML = groups.map(q => '<option value="' + q.ty + '">' + (TYPES[q.ty] || '세션 ' + q.ty) + (q.ty === s.type ? ' (지금 세션)' : '') + '</option>').join(''); sel.value = ty;
   const N = list.length, cur = ty === s.type;
   let lo = 1e9, hi = -1e9; for (const f of list) { lo = Math.min(lo, f[2], f[3]); hi = Math.max(hi, f[2], f[3]); } if (hi - lo < 4) { hi += 2; lo -= 2; }
-  const X = k => (k + 0.5) / N * 100, YT = v => 18 + (1 - (v - lo) / (hi - lo)) * 22, RB = 96, RH = 24, YR = p => RB - p / 100 * RH;   // 온도는 위쪽, 강수 확률 꺾은선은 아래쪽
+  const X = k => (k + 0.5) / N * 100, YT = v => 10 + (1 - (v - lo) / (hi - lo)) * 36, RB = 92, RH = 32, YR = p => RB - p / 100 * RH;   // 온도는 위쪽, 강수 확률 꺾은선은 아래쪽
   const rcol = p => p >= 50 ? '#e5484d' : p >= 20 ? '#e0b93b' : '#39c5cf';
   let h = '<div class="wxg" style="grid-template-columns:repeat(' + N + ',1fr)">' + list.map(f => '<div class="wxcol"><small>' + (f[0] ? '+' + f[0] + '분' : (cur ? '지금' : '시작')) + '</small><i>' + (WXI[f[1]] || '') + '</i><b>' + (WX[f[1]] || '—') + '</b></div>').join('') + '</div>';
   h += '<div class="wxplot"><svg viewBox="0 0 100 100" preserveAspectRatio="none">';
@@ -919,10 +925,10 @@ function drawWx(s, groups) {
   list.forEach((f, k) => {
     const yt = YT(f[2]), ya = YT(f[3]), up = yt <= ya;   // 겹치지 않게: 위에 있는 선의 숫자는 위로, 아래 선의 숫자는 아래로
     h += '<span class="dot" style="left:' + X(k) + '%;top:' + yt + '%;background:#ff9f43"></span><span class="dot" style="left:' + X(k) + '%;top:' + ya + '%;background:#5ab0ff"></span>';
-    h += '<span style="left:' + X(k) + '%;top:calc(' + yt + '% ' + (up ? '- 12px' : '+ 12px') + ');color:#ff9f43">노면 ' + f[2] + '°</span><span style="left:' + X(k) + '%;top:calc(' + ya + '% ' + (up ? '+ 12px' : '- 12px') + ');color:#5ab0ff">기온 ' + f[3] + '°</span>';
     h += '<span class="dot" style="left:' + X(k) + '%;top:' + YR(f[4]) + '%;background:' + rcol(f[4]) + '"></span>';
-    h += '<span style="left:' + X(k) + '%;top:calc(' + YR(f[4]) + '% - 11px);color:' + rcol(f[4]) + '">비 ' + f[4] + '%</span>';
   });
+  // 숫자는 그래프 위에 띄우지 않고, 시간 칸에 맞춘 고정 줄로 표시 (값이 비슷하면 글자끼리 겹치던 문제 해결)
+  h += '</div><div class="wxg wxv" style="grid-template-columns:repeat(' + N + ',1fr)">' + list.map(f => '<div class="wxcol"><span style="color:#ff9f43" title="노면 온도">' + f[2] + '°</span> <span class="dim">/</span> <span style="color:#5ab0ff" title="기온">' + f[3] + '°</span><br><span style="color:' + rcol(f[4]) + '" title="강수 확률">비 ' + f[4] + '%</span></div>').join('');
   $('fc').innerHTML = h + '</div>';
   if (window.hoverPts) hoverPts($('fc').querySelector('.wxplot'), list.flatMap((f, k) => [{ xp: X(k), h: (f[0] ? '+' + f[0] + '분' : (cur ? '지금' : '시작')) + ' · ' + (WX[f[1]] || ''), t: hvDot('#ff9f43', '노면', f[2] + '°C') }, { xp: X(k), t: hvDot('#5ab0ff', '기온', f[3] + '°C') }, { xp: X(k), t: hvDot(rcol(f[4]), '비 확률', f[4] + '%') }]));
 }
@@ -1123,7 +1129,7 @@ function nearPanel(s, cars, x, race) {
   const by = cars.slice().sort((a, b) => a.pos - b.pos), k = by.findIndex(c => c.i === R.i);
   // 가운데 = 기준 드라이버, 왼쪽 = 그 앞차, 오른쪽 = 그 뒷차 (두 칸을 가운데로 붙여 한눈에 읽게). 드라이버 2명 방이면 누구 기준인지 이름으로 표시
   const rc = (TEAMS[R.team] || ['', '#64748b'])[1], two = (x.team || []).length >= 2 || !!x.d2;
-  const ref = '<div class="nrref" style="border-color:' + rc + '" title="앞차 · 뒷차는 이 드라이버 기준입니다 (순위표 행을 누르면 기준이 바뀜)"><small>' + (two ? '기준 드라이버' : '기준') + '</small><b>P' + R.pos + ' ' + esc(nameOf(R)) + '</b></div>';
+  const ref = '<div class="nrref" style="border-color:' + rc + '" title="앞차 · 뒷차는 이 드라이버 기준입니다 (순위표 행을 누르면 기준이 바뀜)"><small>기준</small><b>P' + R.pos + ' ' + esc(nameOf(R)) + '</b></div>';
   putH('nearBody', one(k > 0 ? by[k - 1] : null, true) + ref + one(k >= 0 && k + 1 < by.length ? by[k + 1] : null, false));
   $('nearInfo').textContent = '기준: P' + R.pos + ' ' + nameOf(R) + (race ? ' · 간격 = 트랙 위 시간 차' : ' · 간격 = 최고 랩 차이');
   return true;
@@ -1152,9 +1158,9 @@ function qresPanel(st) {
   $('qrHead').innerHTML = '<tr>' + (hasG ? '<th>출발 그리드</th>' : '') + '<th>퀄리 순위</th><th>팀 · 드라이버</th><th>베스트 랩</th><th>1위와 차</th><th>페널티</th><th>' + (hasG ? '그리드 변동' : '결과') + '</th></tr>';
   $('qrBody').innerHTML = rows.map(r => { const t = TEAMS[r.team] || ['팀 ' + r.team, '#64748b'], dg = hasG && r.sg ? r.sg - r.pos : 0;
     return '<tr>' + (hasG ? '<td><span class="pos">' + (r.sg || '—') + '</span></td>' : '') + '<td>' + (hasG ? 'P' + r.pos : '<span class="pos">' + r.pos + '</span>') + '</td>' +
-      '<td><div class="drv"><span class="bar" style="background:' + t[1] + '"></span><div>' + esc(r.name || ('Car ' + (r.i + 1))) + '<small>#' + r.num + ' · ' + esc(t[0]) + '</small></div></div></td>' +
+      '<td><div class="drv"><span class="bar" style="background:' + t[1] + '"></span><div>' + esc(r.name || ('Car ' + (r.i + 1))) + '<small>' + (r.num ? '#' + r.num + ' · ' : '') + esc(t[0]) + '</small></div></div></td>' +
       '<td class="' + (r.best && r.best === b0 ? 'purple' : '') + '">' + lapT(r.best) + '</td><td>' + (r.best ? (r.best === b0 ? '<span class="dim">1위</span>' : gapT(r.best - b0)) : '—') + '</td>' +
-      '<td>' + (r.penT || r.penN ? '<span class="red">+' + r.penT + '초</span> <span class="dim">(' + r.penN + '건)</span>' : '<span class="dim">없음</span>') + '</td>' +
+      '<td>' + (r.penT || r.penN ? (r.penT ? '<span class="red">+' + r.penT + '초</span> ' : '') + '<span class="dim">(' + r.penN + '건)</span>' : '<span class="dim">없음</span>') + '</td>' +
       '<td>' + (hasG ? (dg > 0 ? '<span class="red">▼' + dg + ' (그리드 페널티)</span>' : dg < 0 ? '<span class="green">▲' + (-dg) + '</span>' : '<span class="dim">—</span>') : (RESULT[r.rs] || '—')) + '</td></tr>'; }).join('');
 }
 
@@ -1175,7 +1181,7 @@ function finalPanel(st) {
     const t = TEAMS[r.team] || ['팀 ' + r.team, '#64748b'];
     const gap = fr ? (r.pos === 1 ? lapT(Math.round(tot(r) * 1000)) : (r.laps < f[0].laps ? '+' + (f[0].laps - r.laps) + ' LAP' : '+' + (tot(r) - tot(f[0])).toFixed(3)))
                    : (r.best ? (r.best === b0 ? '<span class="dim">1위</span>' : gapT(r.best - b0)) : '—');
-    return '<tr><td><span class="pos">' + r.pos + '</span></td><td><div class="drv"><span class="bar" style="background:' + t[1] + '"></span><div>' + esc(r.name || ('Car ' + (r.i + 1))) + '<small>#' + r.num + ' · ' + esc(t[0]) + '</small></div></div></td>' +
+    return '<tr><td><span class="pos">' + r.pos + '</span></td><td><div class="drv"><span class="bar" style="background:' + t[1] + '"></span><div>' + esc(r.name || ('Car ' + (r.i + 1))) + '<small>' + (r.num ? '#' + r.num + ' · ' : '') + esc(t[0]) + '</small></div></div></td>' +
       '<td class="' + (r.best && r.best === b0 ? 'purple' : '') + '">' + lapT(r.best) + '</td><td>' + gap + '</td><td>' + r.laps + '</td><td>' + (r.grid || '—') + '</td>' + (fr ? '<td>' + r.stops + '회</td>' : '') +
       '<td>' + (r.penT || r.penN ? '<span class="red">+' + r.penT + '초</span> <span class="dim">(' + r.penN + '건)</span>' : '<span class="dim">없음</span>') + '</td><td>' + (RESULT[r.rs] || '—') + '</td></tr>';
   }).join('');
@@ -1644,5 +1650,10 @@ function colResizer(o) {
   beat(); setInterval(beat, 5000);
 })();
 </script>
+<script>/* 팝업으로 보기: 고른 화면을 별도 창으로 띄운다 (같은 화면은 같은 창을 다시 씀) */
+(function(){ for(const s of document.querySelectorAll('.popsel')) s.addEventListener('change',()=>{ const u=s.value; s.value=''; s.blur(); if(!u) return; const small=u.indexOf('pop=1')>=0;
+  const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+(small?760:1500)+',height='+(small?860:950)); if(w) w.focus(); });
+  if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
+  if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
 </body>
 </html>
