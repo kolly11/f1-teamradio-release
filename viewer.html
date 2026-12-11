@@ -1126,9 +1126,31 @@ function normPng(o){
   });
   return {trackLength:si['track-length']||0, s2Start:si['sector-2-lap-distance-start']||0, s3Start:si['sector-3-lap-distance-start']||0, track:si['track-id']||'', sessionType:String(si['session-type']||''), weather:si.weather||'', trackTemp:si['track-temperature'], airTemp:si['air-temperature'], date:(dbg.timestamp||'').slice(0,19), cars, src:'png'};
 }
+// 최종 순위: 게임이 보낸 최종 결과(fin, 페널티 반영)가 있으면 그것을 쓰고, 없으면 랩 타임 합 + 페널티 초로 순위를 다시 계산한다(추정)
+const RS_TXT=['','미출전','','완주','DNF','실격','순위 없음','리타이어'];
+function finalize(sess,cars,isRace){
+  if(sess.src==='png'||sess.live) return;
+  const fmtTot=s=>{ if(!(s>0)) return ''; const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=(s%60).toFixed(3).padStart(6,'0'); return (h?h+':'+String(m).padStart(2,'0'):m)+':'+x; };
+  if(cars.some(c=>c.fin)){ for(const c of cars){ const f=c.fin; if(!f) continue; c.pos=f.pos; c.grid=f.grid; c.numPit=f.pits; c.penalties=f.penT; if(f.best) c.best=f.best;
+      c.totalTime=isRace&&f.total>0?fmtTot(f.total+f.penT)+(f.penT?' (+'+f.penT+'초 포함)':''):''; c.resultText=f.rs===3||f.rs===2?'':(RS_TXT[f.rs]||''); }
+    sess.finNote='게임 최종 결과(페널티 반영)'; return; }
+  if(!isRace) return;
+  // 마지막 랩 기록이 빠진 차가 많아 랩 타임 합만으로는 순서가 틀린다 → 게임이 마지막으로 보낸 순위를 기본 순서로 두고,
+  // 모두가 기록한 랩 수(K)까지의 타임 합으로 간격을 잡은 뒤 페널티 초만큼 뒤로 민다
+  const N=sess.totalLaps||Math.max(...cars.map(c=>c.laps.length)), fin=cars.filter(c=>c.result<4&&c.laps.length);
+  const K=Math.max(1,Math.min(N,...fin.map(c=>c.laps.filter(l=>l.ms>0).length)));
+  const sumK=c=>c.laps.filter(l=>l.ms>0).slice(0,K).reduce((s,l)=>s+l.ms,0)/1000;
+  const ord=fin.slice().sort((a,b)=>(a.pos||99)-(b.pos||99)); let prev=-1e9; const base=new Map();
+  for(const c of ord){ const v=Math.max(sumK(c), prev+0.001); base.set(c,v); prev=v; }
+  const rows=ord.map(c=>({c,t:base.get(c)+(c.penalties||0)})).sort((a,b)=>a.t-b.t);
+  const out=cars.filter(c=>!fin.includes(c)).sort((a,b)=>b.laps.length-a.laps.length);
+  rows.forEach((r,i)=>{ const c=r.c; c.pos=i+1; c.totalTime=(i?'+'+(r.t-rows[0].t).toFixed(3):'1위')+(c.penalties?' (페널티 '+c.penalties+'초 포함)':''); });
+  out.forEach((c,i)=>{ c.pos=rows.length+i+1; c.totalTime=''; c.resultText=RS_TXT[c.result]||''; });
+  sess.finNote='추정 — 게임 최종 결과가 저장되지 않아 랩 타임 합 + 페널티로 계산'; }
 function renderSession(sess, box, live, selKey){
   const cars=(sess.cars||[]).slice(); if(!cars.length){ box.innerHTML='<div class="card sub">아직 기록된 차량이 없습니다.</div>'; return; }
   const isRace=/race/i.test(sess.sessionType);
+  if(!live) finalize(sess,cars,isRace);
   cars.sort((a,b)=> (a.pos&&b.pos) ? a.pos-b.pos : (a.best||9e9)-(b.best||9e9));
   const all=cars.flatMap(c=>c.laps.filter(l=>l.valid));
   const minOf=k=>{ const v=all.map(l=>l[k]).filter(x=>x>0); return v.length?Math.min(...v):0; };
@@ -1142,7 +1164,7 @@ function renderSession(sess, box, live, selKey){
   let h=`<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><div><span class="big" style="font-size:18px">${esc(sess.track)} · ${esc(String(sess.sessionType).replace(/_/g,' '))}</span>
     <div class="sub">${esc(sess.date||'')}${sess.weather?' · '+esc(sess.weather):''}${sess.trackTemp!=null?' · 노면 '+sess.trackTemp+'°C / 기온 '+sess.airTemp+'°C':''}</div></div>
     <div class="sub" style="text-align:right">${expBtn}세션 최고 랩 <b class="sb">${fmtT(sb.ms)}</b> · S1 <b class="sb">${fmtS(sb.s1)}</b> · S2 <b class="sb">${fmtS(sb.s2)}</b> · S3 <b class="sb">${fmtS(sb.s3)}</b></div></div></div>`;
-  h+='<div class="sessgrid sess"><div class="card" style="overflow:auto"><h2>순위표 <span class="sub">— 행을 클릭하면 그 드라이버의 랩 기록 표시</span></h2><table><thead><tr><th style="text-align:left">P</th><th style="text-align:left">드라이버</th><th style="text-align:left">팀</th>'+
+  h+='<div class="sessgrid sess"><div class="card" style="overflow:auto"><h2>순위표 <span class="sub">— 행을 클릭하면 그 드라이버의 랩 기록 표시'+(sess.finNote&&!live?' · 최종 순위: '+esc(sess.finNote):'')+'</span></h2><table><thead><tr><th style="text-align:left">P</th><th style="text-align:left">드라이버</th><th style="text-align:left">팀</th>'+
     (isRace&&!live?'<th>그리드</th><th>총 시간</th>':'')+'<th>베스트</th><th>차이</th><th>S1</th><th>S2</th><th>S3</th>'+(live?'<th>최근 랩</th><th>현재</th>':'')+'<th>랩</th><th>타이어</th><th>피트</th><th>페널티</th></tr></thead><tbody>';
   for(const c of cars){ const b1=bestOf(c,'s1'), b2=bestOf(c,'s2'), b3=bestOf(c,'s3');
     const state = live ? (c.driverStatus===0?'차고':c.pitStatus?'피트':c.driverStatus===3?'아웃랩':c.driverStatus===2?'인랩':'S'+((c.sector||0)+1)+' '+fmtT(c.curMs)+(c.invalid?' ✕':'')) : '';
@@ -1163,7 +1185,7 @@ function renderSession(sess, box, live, selKey){
   if(!live) h+=compareCardHtml(sess,cars);
   box.innerHTML=h;
   box.onclick = e=>{ if(e.target.id==='expBtn'){ exportDlg(); return; } const tr=e.target.closest('tr[data-n]'); if(!tr) return; H[selKey]=tr.dataset.n; renderSession(sess, box, live, selKey); };
-  box.onchange = e=>{ if(e.target.id==='cmpA'){ H.cmpA=e.target.value; renderSession(sess, box, live, selKey); } if(e.target.id==='cmpB'){ H.cmpB=e.target.value; renderSession(sess, box, live, selKey); } };
+  box.onchange = e=>{ const id=e.target.id; if(id==='cmpA'){ H.cmpA=e.target.value; H.cmpLA=''; } else if(id==='cmpB'){ H.cmpB=e.target.value; H.cmpLB=''; } else if(id==='cmpLA'||id==='cmpLB') H[id]=e.target.value; else return; renderSession(sess, box, live, selKey); };
   if(!live) drawCompare(sess,cars);
 }
 
@@ -1197,6 +1219,9 @@ function strokeRange(g,m,T,f0,f1,q){ g.beginPath(); const n=Math.max(2,Math.roun
 // ---------------------------------------------------------------- driver comparison from stored session records (lap/sector times only)
 const bestLapOf=c=>{ const v=c.laps.filter(l=>l.valid&&l.ms>0); return v.length?v.reduce((a,b)=>a.ms<=b.ms?a:b):null; };
 const bestSec=(c,k)=>{ const v=c.laps.filter(l=>l.valid).map(l=>l[k]).filter(x=>x>0); return v.length?Math.min(...v):0; };
+// 비교에 쓸 랩: 드롭다운에서 고른 랩(번호), 없으면 베스트 랩
+const lapPick=(c,key)=>{ const v=H[key]; if(v){ const l=c.laps.find(l=>String(l.n)===String(v)&&l.ms>0); if(l) return l; } return bestLapOf(c); };
+const lapOpt=(c,key)=>{ const b=bestLapOf(c), v=H[key]||''; return `<option value="" ${v?'':'selected'}>베스트 (L${b?b.n:'-'} ${b?fmtT(b.ms):''})</option>`+c.laps.filter(l=>l.ms>0).map(l=>`<option value="${l.n}" ${String(l.n)===String(v)?'selected':''}>L${l.n} ${fmtT(l.ms)}${l.valid?'':' 무효'}${l.pit?' 피트':''}</option>`).join(''); };
 function cmpPair(sess,cars){
   const withLap=cars.filter(c=>bestLapOf(c)); if(withLap.length<2) return null;
   const me=withLap.find(c=>c.isPlayer); const fastest=withLap.slice().sort((a,b)=>bestLapOf(a).ms-bestLapOf(b).ms);
@@ -1205,16 +1230,16 @@ function cmpPair(sess,cars){
 }
 function compareCardHtml(sess,cars){
   const p=cmpPair(sess,cars); if(!p) return '';
-  const {A,B,withLap}=p, la=bestLapOf(A), lb=bestLapOf(B);
+  const {A,B,withLap}=p, la=lapPick(A,'cmpLA'), lb=lapPick(B,'cmpLB');
   const opt=(sel)=>withLap.map(c=>`<option value="${esc(c.name)}" ${c===sel?'selected':''}>${esc(c.name)} (${fmtT(bestLapOf(c).ms)})</option>`).join('');
   const d=(a,b)=> (a>0&&b>0) ? `<span class="${b-a>0?'lossT':'gainT'}">${sgn((b-a)/1000)}</span>` : '–';
   const row=(lab,a,b,f)=>`<tr><td>${lab}</td><td>${f(a)}</td><td>${f(b)}</td><td>${d(a,b)}</td></tr>`;
   const ia=bestSec(A,'s1')+bestSec(A,'s2')+bestSec(A,'s3'), ib=bestSec(B,'s1')+bestSec(B,'s2')+bestSec(B,'s3');
   return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">드라이버 비교 <span class="sub">— 저장된 랩·섹터 기록 기준</span></h2>
-    <div class="row"><span class="sw" style="background:var(--a)"></span>A 기준 <select id="cmpA" style="width:auto">${opt(A)}</select> <span class="sw" style="background:var(--b);margin-left:8px"></span>B 비교 <select id="cmpB" style="width:auto">${opt(B)}</select></div></div>
+    <div class="row"><span class="sw" style="background:var(--a)"></span>A 기준 <select id="cmpA" style="width:auto">${opt(A)}</select> <select id="cmpLA" title="A 의 비교할 랩" style="width:auto">${lapOpt(A,'cmpLA')}</select> <span class="sw" style="background:var(--b);margin-left:8px"></span>B 비교 <select id="cmpB" style="width:auto">${opt(B)}</select> <select id="cmpLB" title="B 의 비교할 랩" style="width:auto">${lapOpt(B,'cmpLB')}</select></div></div>
     <div class="sessgrid" style="grid-template-columns:minmax(260px,1fr) minmax(280px,1.2fr) minmax(320px,1.6fr);margin-top:8px">
       <div><table><thead><tr><th style="text-align:left"></th><th>A</th><th>B</th><th>B−A</th></tr></thead><tbody>
-        ${row('베스트 랩',la.ms,lb.ms,fmtT)}${row('　S1',la.s1,lb.s1,fmtS)}${row('　S2',la.s2,lb.s2,fmtS)}${row('　S3',la.s3,lb.s3,fmtS)}
+        ${row('비교 랩 (A L'+la.n+' · B L'+lb.n+')',la.ms,lb.ms,fmtT)}${row('　S1',la.s1,lb.s1,fmtS)}${row('　S2',la.s2,lb.s2,fmtS)}${row('　S3',la.s3,lb.s3,fmtS)}
         ${row('최고 S1',bestSec(A,'s1'),bestSec(B,'s1'),fmtS)}${row('최고 S2',bestSec(A,'s2'),bestSec(B,'s2'),fmtS)}${row('최고 S3',bestSec(A,'s3'),bestSec(B,'s3'),fmtS)}
         ${row('이론상 베스트',ia,ib,fmtT)}</tbody></table>
         <p class="sub" id="hovNote">이 기록에는 랩·섹터 타임만 있어 코너 단위 분석은 안 됩니다. 코너별 비교는 이 프로그램이 직접 녹화한 랩으로 「랩 비교 분석」 탭에서 가능합니다.</p></div>
@@ -1224,7 +1249,7 @@ function compareCardHtml(sess,cars){
     <div id="hovWrap" style="display:none;margin-top:16px;border-top:1px solid var(--grid);padding-top:12px"><h2 id="hovTitle"></h2><div id="hov"></div><div id="hovSec"></div></div></div>`;
 }
 async function drawCompare(sess,cars,noTel){
-  const p=cmpPair(sess,cars); if(!p||!$('cmpMap')) return; const {A,B}=p, la=bestLapOf(A), lb=bestLapOf(B);
+  const p=cmpPair(sess,cars); if(!p||!$('cmpMap')) return; const {A,B}=p, la=lapPick(A,'cmpLA'), lb=lapPick(B,'cmpLB');
   if(!noTel) histTel(A,B,sess,cars);
   // 텔레메트리 랩으로 계산한 코너별 손익이 있으면(이 프로그램이 직접 녹화한 세션) 맵을 코너 단위로 칠한다
   const hc=(H.hovCmp&&H.sel&&H.hovCmp.tok===H.sel+'|'+A.name+'|'+B.name)?H.hovCmp.cmp:null;
@@ -1270,12 +1295,12 @@ async function drawCompare(sess,cars,noTel){
 
 // 세션 기록: 이 세션에서 직접 녹화한 텔레메트리 랩이 있으면 실시간 랩 비교와 같은 코너별 맵 · 분석을 붙인다
 async function histTel(A,B,sess,cars){
-  const note=$('hovNote'); if(!$('hovWrap')||!H.sel) return; const i=H.sel.indexOf(':'), src=H.sel.slice(0,i), f=H.sel.slice(i+1), tok=H.sel+'|'+A.name+'|'+B.name; H.hovTok=tok;
+  const note=$('hovNote'); if(!$('hovWrap')||!H.sel) return; const i=H.sel.indexOf(':'), src=H.sel.slice(0,i), f=H.sel.slice(i+1), tok=H.sel+'|'+A.name+'|'+B.name+'|'+(H.cmpLA||'')+'|'+(H.cmpLB||''); H.hovTok=tok;
   if(H.hovCmp&&H.hovCmp.tok!==tok) H.hovCmp=null;
   if(src!=='own') return;
   if(!S.index.length) await loadIndex();
   const laps=allMeta().filter(m=>m.session===f && m.lapTimeMs>20000), of=c=>laps.filter(m=>m.driver===c.name).sort((x,y)=>(y.valid-x.valid)||x.lapTimeMs-y.lapTimeMs);
-  const la=of(A), lb=of(B); let ma=la[0], mb=lb[0], self='';
+  const la=of(A), lb=of(B), pickT=(arr,v)=>(v&&arr.find(m=>String(m.lap)===String(v)))||arr[0]; let ma=pickT(la,H.cmpLA), mb=pickT(lb,H.cmpLB), self='';
   let cross=false;
   if(!ma&&!mb){ if(note) note.textContent='이 세션에는 두 드라이버 모두 저장된 텔레메트리 랩이 없어 섹터 비교만 표시합니다.'; return; }
   if(!ma||!mb){ const own=mb?lb:la, who=mb?B:A, other=mb?A:B, trk=own[0].track, day=m=>esc(String(m.date||'').slice(0,16));
