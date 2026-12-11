@@ -103,6 +103,7 @@
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .card h2 { margin: 0; padding: 10px 12px; font-size: 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
   .legend { color: var(--dim); font-weight: 400; font-size: 13px; }
+  #drvCard > h2 { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; } #teamInfo { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 엔지니어 이름이 길어도 한 줄 (전체는 마우스를 올리면) */
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 8px; }
   .scroll { overflow-x: auto; }
   /* fit-to-width: tighter cells first, then the whole table is scaled down (see fitTables) */
@@ -1294,6 +1295,7 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
   $('teamInfo').textContent = resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
+  { const en = resp.engs || [], ti = $('teamInfo'); if (en.length) ti.textContent += (ti.textContent ? ' · ' : '') + '엔지니어 ' + en.length + '명: ' + en.join(', '); ti.title = en.length ? '접속한 엔지니어: ' + en.join(', ') : ''; }
   if (resp.role === 'solo' && team.length <= 1) {
     $('team').innerHTML = '<div class="note">방 없음. TeamRadio 프로그램 창에서 방 이름으로 방을 만들거나 입장하면 두 드라이버의 타이어·ERS·랩타임을 여기서 함께 봅니다.</div>' + fh;
     return;
@@ -1607,6 +1609,31 @@ function colResizer(o) {
   window.fitAllTables = later;
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', later); window.addEventListener('load', later); later();
+})();
+</script>
+<script>
+// 엔지니어 접속 알림 (5초마다): 고정 주소 입구에서 넣은 이름(?eng=)을 기억해 방장 PC에 알린다 → 드라이버 화면 · 프로그램 창에 엔지니어 목록으로 보인다.
+// 방장 PC의 임시 주소가 끊기면(방장 PC 교체 · 재시작) 고정 주소 입구로 돌아가 같은 방의 새 주소를 찾는다.
+(function () {
+  const ENTRY = 'https://kolly11.github.io/f1-teamradio-release/';
+  try {
+    const q = new URLSearchParams(location.search), e = q.get('eng');
+    if (e != null) { localStorage.setItem('tr.eng', e.trim().slice(0, 24)); q.delete('eng'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+  } catch (x) { }
+  let id = localStorage.getItem('tr.eid'); if (!id || !/^[a-z0-9]{1,16}$/.test(id)) { id = Math.random().toString(36).slice(2, 12).replace(/[^a-z0-9]/g, '') || 'e1'; localStorage.setItem('tr.eid', id); }
+  let fails = 0;
+  const beat = async () => {
+    try {
+      const r = await fetch('/eng?id=' + id + '&name=' + encodeURIComponent(localStorage.getItem('tr.eng') || ''), { cache: 'no-store' });
+      const t = r.ok ? await r.text() : '';
+      if (!t.startsWith('room:')) throw new Error('bad');
+      fails = 0; if (t.length > 5) localStorage.setItem('tr.room', t.slice(5));
+    } catch (x) {
+      const rm = localStorage.getItem('tr.room');
+      if (++fails >= 4 && rm && /\.trycloudflare\.com$/.test(location.hostname)) location.href = ENTRY + '?room=' + encodeURIComponent(rm);
+    }
+  };
+  beat(); setInterval(beat, 5000);
 })();
 </script>
 </body>
