@@ -16,6 +16,11 @@ F1 25 / F1 26 텔레메트리 프로그램입니다. 게임이 내보내는 UDP 
 
 트레이(시계 옆) 아이콘 우클릭 → **업데이트 확인** 으로 직접 확인할 수도 있습니다.
 
+## 업데이트 이력
+
+- [CHANGELOG.md](CHANGELOG.md): 버전별로 바뀐 내용을 한 페이지에서 봅니다.
+- [Releases](https://github.com/kolly11/f1-teamradio-release/releases): 버전별 설명과 그 버전의 파일을 봅니다. 예전 버전은 해당 버전의 **Source code (zip)** 을 받으면 됩니다(안에 `TeamRadio.exe` 포함).
+
 ## 참고
 
 - 다른 집에 있는 엔지니어와 방을 공유하려면 [cloudflared](https://github.com/cloudflare/cloudflared/releases) 의 `cloudflared-windows-amd64.exe` 를 받아 `cloudflared.exe` 로 이름을 바꿔 같은 폴더에 둡니다.
