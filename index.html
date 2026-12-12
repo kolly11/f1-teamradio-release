@@ -612,7 +612,7 @@ try { off = JSON.parse(localStorage.getItem('pitwall.cols') || '{}'); } catch (e
 if (!('nsetR' in off)) off.nsetR = true;   // 레이스 화면의 새 타이어 칸은 처음엔 꺼 둔다 (열이 많아 표가 너무 작아지지 않게) — 타이어 칸에 마우스를 올리면 같은 내용
 let refIdx = null, last = null, lossKey = null;
 let focus = null, focusSig = '';   // 순위표에서 고른 기준 드라이버 (차량 번호). null = 자동(D1)
-let view = new URLSearchParams(location.search).get('view') || '';
+let view = new URLSearchParams(location.search).get('view') ?? sessionStorage.getItem('tr.mate') ?? '';   // 다른 탭에 다녀와도 고른 드라이버를 유지한다
 let mode = localStorage.getItem('tr.mode') || 'a';
 ['a', 'q', 'r'].forEach(k => $('m' + k.toUpperCase()).onclick = () => { mode = k; localStorage.setItem('tr.mode', k); wxPick = null; wxSig = ''; if (last) render(last); });   // 화면을 바꾸면 날씨도 그 세션(퀄리/레이스) 예보로
 
@@ -1867,6 +1867,7 @@ function colResizer(o) {
 <script>/* 팝업: 지금 보고 있는 화면을 별도 창으로 (같은 화면은 같은 창을 다시 씀) */
 (function(){ for(const b of document.querySelectorAll('.popcur')) b.addEventListener('click',()=>{
     let u=b.dataset.pop; if(!u){ u=location.pathname+location.search; if(/^\/viewer/.test(location.pathname)) u='/viewer#'+((typeof H!=='undefined'&&H.page)||location.hash.slice(1)||'live'); else u+=location.hash; }
+    { const U=new URL(u,location.href), mt=window.TR_MATE!=null?window.TR_MATE:(sessionStorage.getItem('tr.mate')||''); U.searchParams.set(U.pathname==='/'?'view':'mate',mt); u=U.pathname+U.search+U.hash; }   // 고른 드라이버를 팝업에도 그대로 (드라이버마다 다른 창)
     const small=u.indexOf('pop=1')>=0, W=Math.min(small?760:1600, screen.availWidth), Hh=Math.min(small?860:950, screen.availHeight);
     const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+W+',height='+Hh); if(w) w.focus(); });
   if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');

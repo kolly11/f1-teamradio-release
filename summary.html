@@ -4,7 +4,7 @@
 <script>/* 다른 드라이버의 기록 보기: ?mate=<드라이버 번호> 이면 기록 요청(/api/...)을 그 드라이버 PC로 보낸다 (방장 PC가 중계) */
 (function(){ const q=new URLSearchParams(location.search); let m=q.get('mate'); if(m===null) m=sessionStorage.getItem('tr.mate')||''; else sessionStorage.setItem('tr.mate',m);
   if(!/^[A-Za-z0-9]{1,16}$/.test(m)) m=''; window.TR_MATE=m;
-  if(m){ const f=window.fetch.bind(window); window.fetch=(u,o)=>{ if(typeof u==='string'&&u.indexOf('/api/')===0) u='/m/'+m+u; return f(u,o); }; } })();</script>
+  if(m){ const f=window.fetch.bind(window); window.fetch=(u,o)=>{ if(typeof u==='string'&&u.indexOf('/api/')===0) { u='/m/'+m+u; return f(u,o).then(r=>{ if(r.status===502) r.clone().json().then(j=>{ window.TR_MATE_ERR=j.error||'연결 안 됨'; }).catch(()=>{ window.TR_MATE_ERR='연결 안 됨'; }); else window.TR_MATE_ERR=''; return r; }); } return f(u,o); }; } })();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TeamRadio — 세션 요약</title>
@@ -537,6 +537,7 @@ colResizer({ grid: '.wrap', col: 1, edge: 'r', v: '--side', key: 'rsz.sum.side',
 <script>/* 팝업: 지금 보고 있는 화면을 별도 창으로 (같은 화면은 같은 창을 다시 씀) */
 (function(){ for(const b of document.querySelectorAll('.popcur')) b.addEventListener('click',()=>{
     let u=b.dataset.pop; if(!u){ u=location.pathname+location.search; if(/^\/viewer/.test(location.pathname)) u='/viewer#'+((typeof H!=='undefined'&&H.page)||location.hash.slice(1)||'live'); else u+=location.hash; }
+    { const U=new URL(u,location.href), mt=window.TR_MATE!=null?window.TR_MATE:(sessionStorage.getItem('tr.mate')||''); U.searchParams.set(U.pathname==='/'?'view':'mate',mt); u=U.pathname+U.search+U.hash; }   // 고른 드라이버를 팝업에도 그대로 (드라이버마다 다른 창)
     const small=u.indexOf('pop=1')>=0, W=Math.min(small?760:1600, screen.availWidth), Hh=Math.min(small?860:950, screen.availHeight);
     const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+W+',height='+Hh); if(w) w.focus(); });
   if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
@@ -546,8 +547,19 @@ colResizer({ grid: '.wrap', col: 1, edge: 'r', v: '--side', key: 'rsz.sum.side',
   box.innerHTML='<small>기록 보기</small><select title="랩 비교 · 세션 기록 등을 어느 드라이버 PC의 기록으로 볼지 고릅니다"></select>';
   const hd=document.querySelector('header'), pb=hd&&hd.querySelector('.popcur'); if(!hd) return; if(pb) pb.before(box); else hd.appendChild(box);
   const s=box.querySelector('select'); let sig='';
+  // 고른 드라이버의 기록을 못 가져오면 까닭과 되돌아가기 버튼을 화면 아래에 보여 준다
+  const go=v=>{ const q=new URLSearchParams(location.search); q.set('mate',v); sessionStorage.setItem('tr.mate',v); location.search=q.toString(); };
+  const bar=document.createElement('div'); bar.className='matebar'; bar.style.display='none'; document.body.appendChild(bar); let bsig='', names={}, hidden=sessionStorage.getItem('tr.mateNote')==='1';
+  bar.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.go) go(''); else { hidden=true; sessionStorage.setItem('tr.mateNote','1'); note(); } });
+  function note(){ const cur=window.TR_MATE||'', err=window.TR_MATE_ERR||'', demo=cur==='demoD2'&&!/^\/compare/.test(location.pathname)&&!hidden, sg=err+'|'+demo; if(sg===bsig) return; bsig=sg;
+    if(cur&&err){ bar.className='matebar err'; bar.innerHTML='<span></span><button data-go="1">이 화면의 기본 드라이버로 보기</button>'; bar.firstChild.textContent='⚠ '+(names[cur]||'고른 드라이버')+'의 기록을 불러올 수 없습니다: '+err; }
+    else if(demo){ bar.className='matebar'; bar.innerHTML='<span>데모 D2는 가상의 드라이버라 지금 세션만 D2 기준이고, 저장된 기록은 이 PC의 것입니다.</span><button>확인</button>'; }
+    bar.style.display=cur&&(err||demo)?'':'none'; }
+  setInterval(note,700);
   async function load(){ try{ const j=await (await fetch('/state',{cache:'no-store'})).json(); const tm=(j.team||[]).filter(e=>e&&e.id);
-      const cur=window.TR_MATE||''; const key=tm.map(e=>e.id+e.name).join('|')+'#'+cur+'#'+j.self; if(key===sig) return; sig=key;
+      const cur=window.TR_MATE||''; tm.forEach(e=>{ names[e.id]=e.name; });
+      if(cur==='demoD2'&&!j.error&&!tm.some(e=>e.id===cur)){ go(''); return; }   // 데모를 끝냈으면 원래 드라이버로
+      const key=tm.map(e=>e.id+e.name).join('|')+'#'+cur+'#'+j.self; if(key===sig) return; sig=key;
       if(tm.length<2&&!cur){ box.style.display='none'; return; } box.style.display='';
       s.innerHTML=tm.map(e=>{ const v=e.id===j.self?'':e.id; return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+(e.name||'드라이버').replace(/[<&]/g,'')+(e.id===j.self?' (이 PC)':'')+'</option>'; }).join('')
         +(cur&&!tm.some(e=>e.id===cur)?'<option value="'+cur+'" selected>다른 드라이버 (방에 없음)</option>':'');
