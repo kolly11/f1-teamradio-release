@@ -1598,6 +1598,9 @@ function drawWeather(j){
   // 온도
   let lo=1e9, hi=-1e9; for(const f of fc){ lo=Math.min(lo,f.track,f.air); hi=Math.max(hi,f.track,f.air); } if(hi-lo<4){ hi+=2; lo-=2; }
   const TY=v=>t1-(t1-t0)*(v-lo)/(hi-lo), line=(ys,col)=>{ g.strokeStyle=col; g.lineWidth=2.5; g.lineJoin='round'; g.beginPath(); ys.forEach((y,i)=>i?g.lineTo(X(i),y):g.moveTo(X(i),y)); g.stroke(); };
+  // 세로 격자: 예보 시각마다 한 줄 + 그 사이 5분마다 더 옅은 줄
+  const vg=(x,o)=>{ g.strokeStyle='rgba(255,255,255,'+o+')'; g.lineWidth=1; const px=Math.round(x)+.5; for(const [a,b] of [[top+2,t1+14],[r0,r1]]){ g.beginPath(); g.moveTo(px,a); g.lineTo(px,b); g.stroke(); } };
+  fc.forEach((f,i)=>{ vg(X(i),.2); const n=fc[i+1]; if(n) for(let m=f.min+5;m<n.min;m+=5) vg(X(i)+(X(i+1)-X(i))*(m-f.min)/(n.min-f.min),.09); });
   line(fc.map(f=>TY(f.track)),TC); line(fc.map(f=>TY(f.air)),AC);
   fc.forEach((f,i)=>{ const x=X(i), yt=TY(f.track), ya=TY(f.air), up=yt<=ya;
     for(const [y,col,v,d] of [[yt,TC,f.track,up?-11:11],[ya,AC,f.air,up?11:-11]]){ g.fillStyle=col; g.strokeStyle='#111'; g.lineWidth=1.5; g.beginPath(); g.arc(x,y,4,0,7); g.fill(); g.stroke(); g.font='bold 12px '+F; g.fillText(v+'°',x,y+d); } });
@@ -1618,7 +1621,9 @@ function drawWearChart(j,d,dR,fRate,cRate){
   g.font='10px '+F; g.textBaseline='middle'; g.textAlign='right';
   for(const v of [0,25,50,75,100]){ if(v>mx) continue; g.strokeStyle=C.grid; g.beginPath(); g.moveTo(P.l,Y(v)+.5); g.lineTo(W-P.r,Y(v)+.5); g.stroke(); g.fillStyle=C.text2; g.fillText(v+'%',P.l-4,Y(v)); }
   g.strokeStyle='#eb6263'; g.setLineDash([4,3]); g.beginPath(); g.moveTo(P.l,Y(WEAR_LIMIT)); g.lineTo(W-P.r,Y(WEAR_LIMIT)); g.stroke(); g.setLineDash([]); g.fillStyle='#ff9c9c'; g.textAlign='left'; g.fillText('주의 '+WEAR_LIMIT+'%',P.l+4,Y(WEAR_LIMIT)-7);
-  g.textAlign='center'; g.fillStyle=C.text2; const stp=Math.max(1,Math.ceil((lap1-lap0)/8)); for(let n=Math.max(1,lap0+1);n<=lap1;n+=stp) g.fillText('L'+n,X(n),Hh-7);
+  g.textAlign='center'; g.fillStyle=C.text2; const stp=Math.max(1,Math.ceil((lap1-lap0)/8)), ln0=Math.max(1,lap0+1);
+  for(let n=ln0;n<=lap1+1;n++){ const px=Math.round(X(n))+.5; g.strokeStyle=(n-ln0)%stp?'rgba(255,255,255,.08)':'rgba(255,255,255,.18)'; g.lineWidth=1; g.beginPath(); g.moveTo(px,P.t); g.lineTo(px,Hh-P.b); g.stroke(); }   // 세로 격자: 랩마다 한 줄
+  for(let n=Math.max(1,lap0+1);n<=lap1;n+=stp) g.fillText('L'+n,X(n),Hh-7);
   const ref=cRate||fRate; if(ref){ g.strokeStyle='#8a8a8a'; g.lineWidth=1.5; g.beginPath(); g.moveTo(X(lap0),Y(0)); g.lineTo(X(lap1+1),Y(ref*(lap1+1-lap0))); g.stroke(); g.fillStyle='#8a8a8a'; g.textAlign='right'; g.fillText(cRate?'같은 타이어 평균':'전체 평균',W-P.r-2,Math.max(P.t+6,Y(ref*(lap1+1-lap0))-8)); }
   const col=teamCol(d); g.strokeStyle=col; g.fillStyle=col; g.lineWidth=2; g.beginPath(); g.moveTo(X(lap0),Y(0)); for(const p of dR.pts) g.lineTo(X(p.n+1),Y(p.w)); g.lineTo(X(lapNow+ (d.dist>0&&j.trackLength?d.dist/j.trackLength:0)),Y(cur)); g.stroke();
   for(const p of dR.pts){ g.beginPath(); g.arc(X(p.n+1),Y(p.w),3,0,7); g.fill(); }
