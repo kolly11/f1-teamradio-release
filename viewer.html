@@ -80,6 +80,8 @@
   .lossT{color:#ff9c9c} .gainT{color:#53c556}
   #empty{padding:60px 20px;text-align:center;color:var(--text2)}
   /* 내 랩 일관성 표 */
+  #coBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:6px 0} #coBar label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--text2)}
+  #coPick{margin:8px 0;padding:8px 10px;border:1px solid var(--line,#2c2f36);border-radius:8px} .cpl{display:flex;flex-wrap:wrap;gap:5px;max-height:170px;overflow:auto;scrollbar-width:thin} .cpl button{font-size:13px;padding:3px 9px;opacity:.65} .cpl button.on{opacity:1;border-color:#5ab0ff;background:rgba(90,176,255,.16)}
   .mx{width:auto;min-width:60%;margin:4px 0 6px} .mx th,.mx td{font-size:14px;padding:6px 12px;text-align:center;border:1px solid rgba(255,255,255,.09)} .mx th.l,.mx td.l{text-align:left}
   .mx thead th{background:rgba(255,255,255,.05);color:var(--text)} .mx th.sg{font-size:13px;letter-spacing:.06em;border-bottom:2px solid} .mx .se{border-left:2px solid rgba(255,255,255,.28)}
   .mx td.tm{text-align:left;font-weight:600} .mx tr.fastRow td.l,.mx tr.fastRow td.tm{background:rgba(22,163,74,.16)} .mx td.cb{background:rgba(22,163,74,.13)}
@@ -282,8 +284,14 @@
       <div class="card"><h2>사용량 분석 <span class="sub">— 배터리 · 스로틀 · 브레이크 (랩 전체)</span></h2><div id="usage"></div></div>
       <div class="card" style="overflow:auto"><h2>구간별 분석 <span class="sub">— 행을 클릭하면 해당 구간으로 확대 · 거리 차이는 B−A (음수 = B가 더 앞에서/일찍)</span></h2>
           <table id="corners"><thead><tr><th>구간</th><th>손익(초)</th><th>브레이킹 시작</th><th>최저속도 A→B</th><th>풀스로틀 복귀</th><th>구간 끝 속도</th><th title="구간 안에서 풀스로틀이었던 시간 비율 A → B">풀스로틀 %</th><th title="브레이크를 밟은 거리 A → B">브레이크 m</th><th title="구간에서 쓴 배터리 A → B (MJ)">배터리 MJ</th><th style="text-align:left">진단</th></tr></thead><tbody></tbody></table></div>
-      <div class="card"><details id="consDet"><summary>내 랩 일관성 · 이론상 베스트 (이 세션의 내 유효 랩 · 1개뿐이면 같은 트랙의 다른 세션 포함)</summary>
-        <div id="cons" style="margin-top:8px;overflow:auto"></div></details></div>
+      <div class="card"><h2>내 랩 일관성 · 이론상 베스트 <span class="sub">— 같은 트랙에서 달린 내 유효 랩을 코너별 · 섹터별로 비교</span></h2>
+        <div id="coBar">
+          <label>랩 고르기 <select id="coOrd" style="width:190px"><option value="new">최신 랩</option><option value="fast">가장 빠른 랩</option><option value="old">오래된 랩</option><option value="slow">가장 느린 랩</option><option value="sess">세션별 가장 빠른 랩</option><option value="pick">직접 고르기…</option></select></label>
+          <label>범위 <select id="coScope" style="width:250px"><option value="auto">이 세션 먼저, 모자라면 다른 세션</option><option value="sess">이 세션만</option><option value="track">이 트랙의 모든 세션</option><option value="q">이 트랙의 퀄리파잉만</option><option value="r">이 트랙의 레이스만</option><option value="d7">이 트랙 · 최근 7일</option><option value="d30">이 트랙 · 최근 30일</option></select></label>
+          <label>랩 수 <select id="coN" style="width:100px"><option value="5">5개</option><option value="10">10개</option><option value="15" selected>15개</option><option value="20">20개</option><option value="30">30개</option><option value="50">50개</option><option value="100">100개</option></select></label>
+          <span class="sub" id="coInfo"></span></div>
+        <div id="coPick" style="display:none"></div>
+        <div id="cons" style="margin-top:8px;overflow:auto"></div></div>
     </div>
   </main>
 </div>
@@ -798,7 +806,7 @@ function drawTimeline(){
       y+=12; } y+=4; }
   // light tint of the sections over the graphs + time ticks
   for(const s of cmp.segs){ const c=tint(s.loss); if(!c) continue; g.globalAlpha=.07; g.fillStyle=c; const x0=X(tOf(s.start)), x1=X(tOf(s.end)); g.fillRect(x0,top,x1-x0,y-top-4); } g.globalAlpha=1;
-  let step=tMax>150?30:tMax>60?10:5; while(pw/(tMax/step)<56) step*=2;
+  let step=tMax>150?30:tMax>60?10:5; while(step<tMax&&pw/(tMax/step)<56) step*=2;   // 창이 아주 좁아 그릴 폭이 없어도 끝나게
   g.fillStyle='#262a31'; g.fillRect(TL.l,y,pw,22); rowLab('랩 시간 (분:초)',y,22);
   for(let t=0;t<=tMax;t+=step){ const tx=X(t); g.font='bold 13px '+F; g.fillStyle='#fff'; g.textAlign=t===0?'left':tx>W-TL.r-22?'right':'center'; g.fillText(Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),t===0?tx+5:tx,y+11.5);
     g.strokeStyle='rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(tx+.5,y); g.lineTo(tx+.5,y+4); g.stroke(); g.strokeStyle='rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(tx+.5,top); g.lineTo(tx+.5,y-2); g.stroke(); }
@@ -897,7 +905,7 @@ function renderCompare(){
   hudMiniVis();
   stopPlay(); S.tNow=null; $('tpT').value=0;
   S.view=[0,cmp.L]; S.cursor=null; drawAll();
-  if($('consDet').open) renderConsistency();
+  renderConsistency();
 }
 // share of the time each ERS / aero mode was on between two points (from the recorded flags)
 function modeShare(R,i0,i1){ if(!R.fl) return {}; let T=0,b=0,o=0,s=0; for(let i=i0;i<i1;i++){ const dt=(R.t[i+1]-R.t[i])/1000; if(!(dt>0)) continue; T+=dt; const f=R.fl[i]; if(f&1) b+=dt; if(f&2) o+=dt; if(f&4) s+=dt; }
@@ -953,17 +961,41 @@ function usageHtml(cmp){
     if(b.coastSec-a.coastSec>=0.3) tips.push(`B의 타력 주행(아무 페달도 밟지 않는 시간)이 <b>${(b.coastSec-a.coastSec).toFixed(2)}초</b> 김.`); }
   return h+(tips.length?'<ul style="margin:10px 0 0;padding-left:18px">'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'');
 }
-async function renderConsistency(){
-  const cmp=S.cmp; if(!cmp) return; const box=$('cons');
-  const track=cmp.lapB.meta.track, sess=cmp.lapB.meta.session;
-  // 이 세션의 내 유효 랩. 퀄리파잉처럼 한 세션에 유효 랩이 1개뿐이면 같은 트랙의 다른 세션 랩까지 넓혀서 본다 (최근 14개)
+// 일관성 표에 넣을 랩 고르기. 드롭다운(고르는 기준 · 범위 · 랩 수)대로 뽑고, 「직접 고르기」면 누른 랩만 쓴다
+const CO={token:0, track:'', picks:null, shown:[], sig:''};
+function consLaps(track, sess){
+  const ord=$('coOrd').value, sc=$('coScope').value, N=+$('coN').value, dt=m=>String(m.date||''), key=m=>dt(m)+String(m.lap).padStart(3,'0');
   const okLap=m=>m.isPlayer && m.valid && m.track===track && m.lapTimeMs>20000 && !m.approxTime;
-  let mine=allMeta().filter(m=>m.session===sess && okLap(m)).sort((x,y)=>x.lap-y.lap).slice(-14), wide=false;
-  if(mine.length<2){ const all=allMeta().filter(okLap), bt=all.length?Math.min(...all.map(m=>m.lapTimeMs)):0; mine=all.filter(m=>m.lapTimeMs<=bt*1.07).sort((x,y)=>String(x.date).localeCompare(String(y.date))).slice(-14); wide=true; }
-  if(mine.length<2){ box.innerHTML='<span class="sub">이 트랙('+esc(track)+')에 내 유효 랩이 아직 '+mine.length+'개뿐입니다. 2개 이상 쌓이면 표시됩니다 (세션이 달라도 같은 트랙이면 합쳐서 봅니다).</span>'; return; }
-  box.innerHTML='<span class="sub">계산 중…</span>';
+  const all=allMeta().filter(m=>okLap(m) && (sc==='sess'?m.session===sess:sc==='q'||sc==='r'?kindOfType(m.sessionType||'')===sc:sc==='d7'||sc==='d30'?inPeriod(dt(m).slice(0,10),sc):true));
+  const by={new:(a,b)=>key(b).localeCompare(key(a)), old:(a,b)=>key(a).localeCompare(key(b)), slow:(a,b)=>b.lapTimeMs-a.lapTimeMs}[ord]||((a,b)=>a.lapTimeMs-b.lapTimeMs);
+  if(CO.track!==track){ CO.track=track; CO.picks=null; CO.shown=[]; }
+  if(ord==='pick'){ if(!CO.picks) CO.picks=new Set(CO.shown); const pool=all.slice().sort((a,b)=>key(b).localeCompare(key(a)));
+    return {pool, laps:allMeta().filter(m=>okLap(m)&&CO.picks.has(m.file)).sort((a,b)=>key(b).localeCompare(key(a))), n:pool.length, slow:0}; }
+  CO.picks=null;
+  // 베스트의 107%보다 느린 랩(트래픽 · 세이프티카 등)은 손해 값을 흐리므로 뺀다. 연료 차이가 크므로 베스트는 레이스 · 퀄리파잉 · 연습을 따로 잡는다
+  const bt={}; for(const m of all){ const k=kindOfType(m.sessionType||''); bt[k]=Math.min(bt[k]||1e9,m.lapTimeMs); } let ok=all.filter(m=>m.lapTimeMs<=bt[kindOfType(m.sessionType||'')]*1.07); const slow=all.length-ok.length;
+  if(ord==='sess'){ const b=new Map(); for(const m of ok){ const c=b.get(m.session); if(!c||m.lapTimeMs<c.lapTimeMs) b.set(m.session,m); } ok=[...b.values()]; }
+  ok.sort(by);
+  if(sc==='auto'){ const here=ok.filter(m=>m.session===sess).slice(0,N), rest=ok.filter(m=>m.session!==sess).slice(0,N-here.length); return {laps:here.concat(rest).sort(by), n:ok.length, slow}; }
+  return {laps:ok.slice(0,N), n:ok.length, slow};
+}
+function consPickHtml(pool){
+  return '<div class="sub" style="margin-bottom:6px">비교할 랩을 눌러 고르세요 (최신 순 · 다시 누르면 빠집니다) <button data-all="0">모두 해제</button></div><div class="cpl">'+
+    pool.map(m=>`<button data-f="${esc(m.file)}" title="${esc(m.session)}">${esc(String(m.date||'').slice(5,16))} · L${m.lap} · <b>${fmtT(m.lapTimeMs)}</b></button>`).join('')+'</div>';
+}
+async function renderConsistency(){
+  const cmp=S.cmp; if(!cmp) return; const box=$('cons'), tok=++CO.token;
+  const track=cmp.lapB.meta.track, sess=cmp.lapB.meta.session;
+  const sel=consLaps(track,sess), mine=sel.laps, wide=mine.some(m=>m.session!==mine[0].session), pick=!!sel.pool; $('coN').disabled=pick; $('coPick').style.display=pick?'':'none';
+  if(pick){ const sig=sel.pool.map(m=>m.file).join('|'); if(CO.sig!==sig||!$('coPick').firstChild){ CO.sig=sig; $('coPick').innerHTML=consPickHtml(sel.pool); }
+    for(const b of $('coPick').querySelectorAll('[data-f]')) b.classList.toggle('on',CO.picks.has(b.dataset.f)); }
+  $('coInfo').textContent=pick?`${mine.length}개 고름`:`조건에 맞는 랩 ${sel.n}개 중 ${mine.length}개`+(sel.slow?` · 너무 느린 랩 ${sel.slow}개 제외 (베스트의 107% 초과)`:'');
+  if(mine.length<2){ box.innerHTML='<span class="sub">'+(pick?'위에서 랩을 2개 이상 고르면 표가 나옵니다.':'이 조건에 맞는 내 유효 랩이 '+mine.length+'개뿐입니다. 2개 이상이어야 표시됩니다. 범위를 넓혀 보세요 ('+esc(track)+').')+'</span>'; return; }
+  if(!box.querySelector('table')) box.innerHTML='<span class="sub">계산 중…</span>';
   const secs=(cmp.secs||[]).length===3?cmp.secs:null;
-  const rows=[]; for(const m of mine){ try{ const lap=await getLap(m.file); const R=resample(lap,cmp.n); rows.push({m, seg:cmp.segs.map(s=>(R.t[s.end]-R.t[s.start])/1000), sec:secs?secs.map(s=>(R.t[s.end]-R.t[s.start])/1000):null}); }catch(e){} }
+  const rows=[]; for(let i=0;i<mine.length;i+=6){ const part=await Promise.all(mine.slice(i,i+6).map(m=>getLap(m.file).catch(()=>null))); if(tok!==CO.token) return;   // 그 사이 다른 조건을 골랐으면 그만둔다
+    part.forEach((lap,j)=>{ if(!lap) return; try{ const R=resample(lap,cmp.n); rows.push({m:mine[i+j], seg:cmp.segs.map(s=>(R.t[s.end]-R.t[s.start])/1000), sec:secs?secs.map(s=>(R.t[s.end]-R.t[s.start])/1000):null}); }catch(e){} }); }
+  if(!pick) CO.shown=rows.map(r=>r.m.file);
   if(rows.length<2){ box.innerHTML='<span class="sub">랩을 읽지 못했습니다.</span>'; return; }
   const best=cmp.segs.map((_,k)=>Math.min(...rows.map(r=>r.seg[k]))); const theo=best.reduce((a,b)=>a+b,0)*1000; const myBest=Math.min(...rows.map(r=>r.m.lapTimeMs));
   const spread=cmp.segs.map((_,k)=>{ const v=rows.map(r=>r.seg[k]-best[k]); return v.reduce((a,b)=>a+b,0)/v.length; });
@@ -974,8 +1006,8 @@ async function renderConsistency(){
   const BEST='<span class="bestB">BEST</span>';
   const cell=(v,b,scale,extra)=>{ const d=v-b; if(d<0.0005) return `<td class="cb${extra||''}" title="${v.toFixed(3)}초">${BEST}</td>`; const al=Math.min(0.85,0.10+d/scale*0.75); return `<td class="${extra||''}" style="background:rgba(235,98,99,${al.toFixed(2)})" title="${v.toFixed(3)}초">+${d.toFixed(2)}</td>`; };
   const edge=k=>k>0&&sIdx[k]!==sIdx[k-1]?' se':'';   // 섹터가 바뀌는 칸의 왼쪽에 굵은 선
-  const lapLab=r=>wide?esc(String(r.m.date||"").slice(5,16)):"L"+r.m.lap, timeTd=r=>`<td class="tm${r.m.lapTimeMs===myBest?' fast':''}">${fmtT(r.m.lapTimeMs)}${r.m.lapTimeMs===myBest?' '+BEST:''}</td>`;
-  let h=(wide?`<p class="sub">이 세션에는 내 유효 랩이 1개뿐이라 <b style="color:var(--text)">같은 트랙의 다른 세션 랩까지 합쳐</b> ${rows.length}개를 비교했습니다 (베스트의 107% 이내, 최근 순).</p>`:"")+`<p>이론상 베스트(구간별 최고 합산): <b>${fmtT(Math.round(theo))}</b> · 실제 베스트 ${fmtT(myBest)} 대비 <b class="gainT">${sgn((theo-myBest)/1000)}초</b> · 가장 들쭉날쭉한 구간: <b>${cmp.segs[worstK].name}</b> (평균 +${spread[worstK].toFixed(3)}초)</p>`;
+  const lapLab=r=>wide?esc(String(r.m.date||"").slice(5,16))+' <span class="sub">L'+r.m.lap+'</span>':"L"+r.m.lap, timeTd=r=>`<td class="tm${r.m.lapTimeMs===myBest?' fast':''}">${fmtT(r.m.lapTimeMs)}${r.m.lapTimeMs===myBest?' '+BEST:''}</td>`;
+  let h=`<p>이론상 베스트(구간별 최고 합산): <b>${fmtT(Math.round(theo))}</b> · 고른 랩 중 베스트 ${fmtT(myBest)} 대비 <b class="gainT">${sgn((theo-myBest)/1000)}초</b> · 가장 들쭉날쭉한 구간: <b>${cmp.segs[worstK].name}</b> (평균 +${spread[worstK].toFixed(3)}초)</p>`;
   // ① 코너별
   h+='<h3 class="mxh">① 코너별 — 각 랩이 그 코너에서 내 최고 기록보다 몇 초 느렸나</h3><table id="matrix" class="mx"><thead>';
   if(secs){ h+='<tr><th colspan="2"></th>'; for(let s=0;s<3;s++){ const n=sIdx.filter(x=>x===s).length; if(n) h+=`<th colspan="${n}" class="sg se" style="color:${SC[s]};border-bottom-color:${SC[s]}">SECTOR ${s+1}</th>`; } h+='</tr>'; }
@@ -1020,7 +1052,10 @@ for(const id of ['tTrack','tType','tDate']) $(id).addEventListener('change', ren
 $('qRival').addEventListener('click', ()=>quick('rival')); $('qSelf').addEventListener('click', ()=>quick('self'));
 $('zoomOut').addEventListener('click', ()=>{ if(S.cmp){ S.view=[0,S.cmp.L]; schedule(); } });
 $('flip').addEventListener('click', ()=>{ S.flip=!S.flip; schedule(); for(const k in OV) ovDraw(k); });
-$('consDet').addEventListener('toggle', ()=>{ if($('consDet').open) renderConsistency(); });
+for(const id of ['coOrd','coScope','coN']){ const v=localStorage.getItem('tr.'+id); if(v&&[...$(id).options].some(o=>o.value===v)) $(id).value=v;
+  $(id).addEventListener('change', ()=>{ localStorage.setItem('tr.'+id,$(id).value); renderConsistency(); }); }
+$('coPick').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||!CO.picks) return;
+  if(b.dataset.all==='0') CO.picks.clear(); else if(b.dataset.f){ if(!CO.picks.delete(b.dataset.f)) CO.picks.add(b.dataset.f); } else return; renderConsistency(); });
 $('corners').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-i]'); if(!tr) return; const s=S.cmp.segs[+tr.dataset.i]; S.view=[Math.max(0,s.start-100), Math.min(S.cmp.L,s.end+40)]; schedule(); $('charts').scrollIntoView({behavior:'smooth',block:'center'}); });
 S.mapZ={k:1,ox:0,oy:0}; S.mapFollow=false;
 attachZoom($('map'), S.mapZ, ()=>schedule(), ()=>{ S.mapFollow=false; $('mapFollow').checked=false; });
