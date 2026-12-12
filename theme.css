@@ -34,6 +34,22 @@ header .hitem b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .card h2 { font-size: 16px; font-weight: 600; }
 button, select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+/* 드롭다운: 화면 배경과 같은 어두운 메뉴. 크롬 · 엣지 135 이상은 펼친 목록까지(base-select), 그 밖의 브라우저는 닫힌 모양만 바뀐다. 값 · change 이벤트는 기본 select 그대로 */
+select { appearance: none; cursor: pointer; padding-right: 26px !important; white-space: nowrap; text-overflow: ellipsis; transition: border-color .12s, background-color .12s;
+  background: var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b9099' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center !important; }
+select:hover { border-color: #5a606b; } select:focus-visible { outline: none; border-color: var(--accent); } select:disabled { opacity: .45; cursor: default; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { min-block-size: 0; min-inline-size: 0; overflow: hidden; align-items: center; } select::picker-icon { display: none; }
+  select:open { border-color: var(--accent); background-color: #2e3137 !important; }
+  ::picker(select) { background: #1d1f23; color: var(--text); border: 1px solid #3d4048; border-radius: 10px; padding: 5px; margin: 5px 0; box-shadow: 0 14px 36px rgba(0, 0, 0, .55);
+    min-inline-size: anchor-size(self-inline); max-inline-size: min(460px, 92vw); max-block-size: min(400px, 62vh); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4a4f59 transparent;
+    opacity: 0; translate: 0 -4px; transition: opacity .12s, translate .12s, display .12s allow-discrete, overlay .12s allow-discrete; }
+  ::picker(select):popover-open { opacity: 1; translate: 0 0; @starting-style { opacity: 0; translate: 0 -4px; } }
+  select option { display: flex; align-items: center; gap: 8px; min-block-size: 0; padding: 6px 12px 6px 8px; border-radius: 6px; font-size: 14px; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; }
+  select option::checkmark { content: ''; flex: none; width: 3px; height: 14px; border-radius: 2px; background: #5ab0ff; opacity: 0; } select option:checked::checkmark { opacity: 1; }
+  select option:hover, select option:focus-visible { background: #2e3137; outline: none; } select option:checked { font-weight: 700; background: rgba(90, 176, 255, .13); } select option:disabled { color: var(--dim); opacity: .6; }
+}
 button { cursor: pointer; padding: 5px 10px; }
 button:hover { border-color: var(--accent); }
 th { color: var(--dim); font-weight: 600; font-size: 13px; }
