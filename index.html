@@ -1084,7 +1084,7 @@ function drawWx(s, groups) {
   let ax = '';
   // 세로 격자: 예보 시각마다 한 줄 + 그 사이 5분마다 더 옅은 줄 (칸 간격이 5분 · 15분으로 달라도 시간이 가늠되게)
   const vl = (xp, o) => '<line x1="' + xp.toFixed(2) + '" x2="' + xp.toFixed(2) + '" y1="4" y2="' + RB + '" stroke="rgba(255,255,255,' + o + ')" vector-effect="non-scaling-stroke"/>';
-  list.forEach((f, k) => { h += vl(X(k), .16); const n = list[k + 1]; if (n) for (let m = (Math.floor(f[0] / 5) + 1) * 5; m < n[0]; m += 5) h += vl(X(k) + (X(k + 1) - X(k)) * (m - f[0]) / (n[0] - f[0]), .07); });
+  list.forEach((f, k) => { h += vl(X(k), .32); const n = list[k + 1]; if (n) for (let m = (Math.floor(f[0] / 5) + 1) * 5; m < n[0]; m += 5) h += vl(X(k) + (X(k + 1) - X(k)) * (m - f[0]) / (n[0] - f[0]), .16); });
   for (const v of tTicks) { h += '<line x1="0" x2="100" y1="' + YT(v) + '" y2="' + YT(v) + '" stroke="rgba(255,159,67,.13)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>'; ax += '<span class="ax l' + (v !== tTicks[0] && v !== tTicks[tTicks.length - 1] ? ' mid' : '') + '" style="top:' + YT(v) + '%">' + v + '°</span>'; }
   for (const v of rTicks) { if (v) h += '<line x1="0" x2="100" y1="' + YR(v) + '" y2="' + YR(v) + '" stroke="rgba(57,197,207,.13)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>'; ax += '<span class="ax r' + (v === 50 ? ' mid' : '') + '" style="top:' + YR(v) + '%">' + v + '%</span>'; }
   h += '<polygon fill="rgba(57,197,207,.16)" points="' + X(0) + ',' + RB + ' ' + list.map((f, k) => X(k) + ',' + YR(f[4])).join(' ') + ' ' + X(N - 1) + ',' + RB + '"/>';
@@ -1256,7 +1256,10 @@ function drawWear(cv, m, s, col) {
   g.font = '12px "Segoe UI","Malgun Gothic",sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'right';
   for (const v of [0, 25, 50, 75, 100]) { if (v > top) continue; g.strokeStyle = '#303339'; g.lineWidth = 1; g.beginPath(); g.moveTo(P.l, Y(v) + .5); g.lineTo(W - P.r, Y(v) + .5); g.stroke(); g.fillStyle = '#8b9099'; g.fillText(v + '%', P.l - 5, Y(v)); }
   g.strokeStyle = '#f87171'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(P.l, Y(WEAR_LIMIT)); g.lineTo(W - P.r, Y(WEAR_LIMIT)); g.stroke(); g.setLineDash([]);
-  g.textAlign = 'center'; g.fillStyle = '#8b9099'; const st = Math.max(1, Math.ceil((xb - xa) / 8)); for (let n = xa; n <= xb; n += st) g.fillText('L' + (n + 1), X(n), H - 9);
+  g.textAlign = 'center'; g.fillStyle = '#8b9099'; const st = Math.max(1, Math.ceil((xb - xa) / 8));
+  // 세로 격자: 랩마다 한 줄 (랩 번호가 적힌 줄은 조금 더 진하게)
+  g.lineWidth = 1; for (let n = xa; n <= xb; n++) { const px = Math.round(X(n)) + .5; g.strokeStyle = (n - xa) % st ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(px, P.t); g.lineTo(px, H - P.b); g.stroke(); }
+  for (let n = xa; n <= xb; n += st) g.fillText('L' + (n + 1), X(n), H - 9);
   g.strokeStyle = g.fillStyle = col; g.lineWidth = 2.5; g.beginPath(); m.h.pts.forEach((q, i) => { i ? g.lineTo(X(q.x), Y(q.w[k])) : g.moveTo(X(q.x), Y(q.w[k])); }); g.lineTo(X(m.prog), Y(m.cur[k])); g.stroke();
   g.setLineDash([6, 4]); g.beginPath(); g.moveTo(X(m.prog), Y(m.cur[k])); g.lineTo(X(xb), Y(m.end[k])); g.stroke(); g.setLineDash([]);
   g.beginPath(); g.arc(X(m.prog), Y(m.cur[k]), 4.5, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();

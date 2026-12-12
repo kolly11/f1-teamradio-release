@@ -25,7 +25,9 @@
   .hitem b { font-size: 13px; }
   .bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
   .bar label { color: var(--dim); font-size: 14px; margin-right: 4px; }
-  .bar select { min-width: 150px; } #lapUs, #lapThem { min-width: 190px; } #avgN { min-width: 160px; } #rngA, #rngB { min-width: 145px; } #rngBox { white-space: nowrap; }
+  .bar select { min-width: 150px; } #lapUs, #lapThem { min-width: 190px; } #avgBox > button { margin-right: 4px; } #autoTxt { display: inline-block; min-width: 5.6em; text-align: center; font-variant-numeric: tabular-nums; }
+  #rngBox { white-space: nowrap; margin-left: 8px; padding-left: 12px; border-left: 1px solid var(--line); }
+  #rngBox input { width: 58px; box-sizing: border-box; background: #0c0d10; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; text-align: center; margin-right: 4px; appearance: textfield; } #rngBox input::-webkit-inner-spin-button { display: none; } #rngBox input:focus { outline: none; border-color: var(--accent); }
   select, button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; }
   button { cursor: pointer; } button.on { border-color: var(--accent); color: var(--accent); }
   .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
@@ -122,8 +124,9 @@
   <span><label>세션</label><button id="kQ">퀄리파잉</button> <button id="kR">레이스</button></span>
   <span><label><i class="sw" style="background:var(--us)"></i>우리 드라이버</label><select id="selUs"></select> <select id="lapUs" title="비교할 우리 랩"></select></span>
   <span><label><i class="sw" style="background:var(--them)"></i>상대 드라이버</label><select id="selThem"></select> <select id="lapThem" title="비교할 상대 랩"></select></span>
-  <span id="avgBox" style="display:none"><label>평균</label><select id="avgN" title="레이스: 두 드라이버가 같은 번호로 달린 최근 여러 랩을 평균해 어디서 꾸준히 차이 나는지 봅니다 (1랩 · 무효 · 피트/SC 랩 제외)"><option value="1">한 랩</option><option value="2">최근 2랩 평균</option><option value="3">최근 3랩 평균</option><option value="4">최근 4랩 평균</option><option value="5">최근 5랩 평균</option><option value="6">최근 6랩 평균</option><option value="7">최근 7랩 평균</option><option value="8">최근 8랩 평균</option><option value="9">최근 9랩 평균</option><option value="10">최근 10랩 평균</option><option value="11">최근 11랩 평균</option><option value="12">최근 12랩 평균</option><option value="13">최근 13랩 평균</option><option value="14">최근 14랩 평균</option><option value="15">최근 15랩 평균</option><option value="16">최근 16랩 평균</option><option value="17">최근 17랩 평균</option><option value="18">최근 18랩 평균</option><option value="19">최근 19랩 평균</option><option value="20">최근 20랩 평균</option><option value="21">최근 21랩 평균</option><option value="22">최근 22랩 평균</option><option value="23">최근 23랩 평균</option><option value="24">최근 24랩 평균</option><option value="25">최근 25랩 평균</option><option value="26">최근 26랩 평균</option><option value="27">최근 27랩 평균</option><option value="28">최근 28랩 평균</option><option value="29">최근 29랩 평균</option><option value="30">최근 30랩 평균</option><option value="999">전체 평균</option><option value="range">구간 직접 선택…</option></select>
-    <span id="rngBox" style="display:none"><select id="rngA" title="평균을 시작할 랩"></select> ~ <select id="rngB" title="평균을 끝낼 랩"></select></span></span>
+  <span id="avgBox" style="display:none"><label>비교할 랩</label><button data-avg="1" title="한 랩끼리 비교합니다. 랩은 드라이버 옆 목록에서 고릅니다">한 랩</button>
+    <button data-avg="auto" title="1랩부터 지금까지 끝난 랩을 모두 평균합니다. 랩이 끝날 때마다 자동으로 늘어납니다 (1랩 · 무효 · 피트/SC 랩은 평균에서 제외)">자동 · <span id="autoTxt">1랩 ~ 현재 랩</span> 평균</button>
+    <span id="rngBox" title="두 드라이버가 같은 번호로 달린 이 구간의 랩을 평균합니다 (1랩 · 무효 · 피트/SC 랩은 제외)"><label for="rngA">측정 랩</label><input id="rngA" type="number" min="1" max="200" inputmode="numeric" placeholder="1"> ~ <label for="rngB">종료 랩</label><input id="rngB" type="number" min="1" max="200" inputmode="numeric" placeholder="현재"><button id="rngGo">구간 평균</button></span></span>
   <span class="hint" id="lapHint"></span>
 </div>
 <div id="rivals"></div>
@@ -303,19 +306,30 @@ $('selThem').onchange = e => { S.them = +e.target.value; save(); tick(); };
 $('kQ').onclick = () => { S.kind = 'q'; S.lapU = S.lapT = 'auto'; tick(); };
 $('kR').onclick = () => { S.kind = 'r'; S.lapU = S.lapT = 'auto'; tick(); };
 $('lapUs').onchange = e => { S.lapU = e.target.value; tick(); };
-S.avg = localStorage.getItem('tr.cmp.avg') === 'range' ? 'range' : +(localStorage.getItem('tr.cmp.avg') || 1) || 1; $('avgN').value = String(S.avg);
-$('avgN').onchange = e => { S.avg = e.target.value === 'range' ? 'range' : +e.target.value || 1; localStorage.setItem('tr.cmp.avg', S.avg); S.key = ''; e.target.blur(); tick(); };
-// 구간 직접 선택: 시작 랩 ~ 끝 랩. 시작이 끝보다 뒤면 반대쪽을 같은 랩으로 맞춘다. 끝을 「최신 랩」으로 두면 랩이 끝날 때마다 늘어난다
+// 비교할 랩: 1 = 한 랩 · 'auto' = 1랩 ~ 현재 랩 평균 · 'range' = 측정 랩 ~ 종료 랩 평균 (종료 랩을 비우면 현재 랩까지)
+{ const v = localStorage.getItem('tr.cmp.avg') || '1'; S.avg = v === '1' ? 1 : v === 'range' ? 'range' : 'auto'; }
 S.rA = 0; S.rB = 0;
-$('rngA').onchange = e => { S.rA = +e.target.value; if (S.rB && S.rB < S.rA) S.rB = S.rA; S.key = ''; e.target.blur(); tick(); };
-$('rngB').onchange = e => { S.rB = +e.target.value; if (S.rB && S.rA > S.rB) S.rA = S.rB; S.key = ''; e.target.blur(); tick(); };
-function fillRange(u, t) {
-  const ns = u && t ? u.laps.filter(l => t.laps.some(x => x.n === l.n)).map(l => l.n) : [], max = ns.length ? ns[ns.length - 1] : 0;
-  if (!ns.includes(S.rA)) S.rA = ns.find(n => n >= S.rA && n > 1) || ns[ns.length - 1] || 0;
-  if (S.rB && !ns.includes(S.rB)) S.rB = S.rB > max ? 0 : ns.filter(n => n <= S.rB).pop() || 0;
-  const lab = n => { const l = u.laps.find(x => x.n === n); return `<option value="${n}">${n}랩 · ${fmtT(l.ms)}</option>`; }, o = ns.map(lab).join('') || '<option value="0">아직 랩 없음</option>';
-  for (const [id, h, v] of [['rngA', o, S.rA], ['rngB', '<option value="0">최신 랩까지</option>' + (ns.length ? o : ''), S.rB]]) { const el = $(id); if (el.dataset.o !== h) { el.innerHTML = h; el.dataset.o = h; } if (el.value !== String(v)) el.value = String(v); }
-  return [S.rA, S.rB || max];
+function setAvg(v) { S.avg = v; localStorage.setItem('tr.cmp.avg', v); S.key = ''; tick(); }
+for (const b of document.querySelectorAll('#avgBox [data-avg]')) b.onclick = () => setAvg(b.dataset.avg === 'auto' ? 'auto' : 1);
+function applyRange() {
+  const num = id => { const v = Math.floor(+$(id).value); return v >= 1 ? v : 0; }; let a = num('rngA') || 1, b = num('rngB');
+  if (b && b < a) [a, b] = [b, a];   // 거꾸로 넣으면 바꿔 준다
+  S.rA = a; S.rB = b; $('rngA').value = a; $('rngB').value = b || '';
+  localStorage.setItem('tr.cmp.rng', JSON.stringify([S.info && S.info.uid, a, b])); setAvg('range');
+}
+$('rngGo').onclick = applyRange;
+for (const id of ['rngA', 'rngB']) $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); applyRange(); } };
+// 세션이 바뀌면 입력한 구간을 비운다. 같은 세션을 다시 연 것이면 넣었던 구간을 되살린다
+function resetRange() {
+  let q = []; try { q = JSON.parse(localStorage.getItem('tr.cmp.rng')) || []; } catch (e) { }
+  const same = q[0] === S.info.uid; S.rA = same ? q[1] : 0; S.rB = same ? q[2] : 0; $('rngA').value = S.rA || ''; $('rngB').value = S.rB || '';
+  if (!same && S.avg === 'range') S.avg = 'auto';
+}
+// 평균할 [시작, 끝]. 끝은 두 드라이버가 모두 끝낸 마지막 랩을 넘지 않는다
+function rangeOf(u, t) {
+  const last = c => c && c.laps.length ? Math.max(...c.laps.map(l => l.n)) : 0, max = Math.min(last(u), last(t));
+  $('autoTxt').textContent = '1랩 ~ ' + (max ? max + '랩' : '현재 랩'); $('rngB').placeholder = max || '현재';
+  return S.avg === 'range' ? [S.rA || 1, Math.min(S.rB || max, max), max] : [1, max, max];
 }
 // 고른 구간 안에서 평균에 넣지 않은 랩과 이유
 function rangeSkips(u, t, a, b, used) {
@@ -323,12 +337,12 @@ function rangeSkips(u, t, a, b, used) {
     out.push(n + '랩(' + (!x || !y ? '피트 등으로 기록 없음' : n === 1 ? '출발 랩' : !x.valid || !y.valid ? '무효' : '피트/SC') + ')'); }
   return out;
 }
-// ---- 레이스 평균 비교: 두 드라이버가 같은 번호로 끝낸 최근 N랩(1랩 · 무효 · 중앙값보다 7% 넘게 느린 피트/SC 랩 제외)
-function avgLaps(u, t, N) {
+// ---- 레이스 평균 비교: 두 드라이버가 같은 번호로 끝낸 구간 안의 랩(1랩 · 무효 · 중앙값보다 7% 넘게 느린 피트/SC 랩 제외)
+function avgLaps(u, t, [a, b]) {
   const med = c => { const v = c.laps.map(l => l.ms).sort((a, b) => a - b); return v[v.length >> 1] || 0; }, mu = med(u), mt = med(t);
   const ok = (l, m) => l && l.n > 1 && l.valid && l.ms <= m * 1.07;
   const common = u.laps.filter(l => ok(l, mu) && ok(t.laps.find(x => x.n === l.n), mt)).map(l => l.n);
-  return Array.isArray(N) ? common.filter(n => n >= N[0] && n <= N[1]) : common.slice(-N);
+  return common.filter(n => n >= a && n <= b);
 }
 S.lapCache = new Map();
 async function getLive(car, n) {
@@ -425,18 +439,20 @@ async function tick() {
     if (rs && rs.ok) { try { S.team = (await rs.json()).team || []; } catch (e) { } }
     $('kQ').className = S.info.kind === 'q' ? 'on' : ''; $('kR').className = S.info.kind === 'r' ? 'on' : '';
     $('kQ').disabled = !S.info.hasQ; $('kR').disabled = !S.info.hasR;
-    if (S.info.uid !== S.seenUid) { S.seenUid = S.info.uid; S.lapU = S.lapT = 'auto'; S.rA = S.rB = 0; }
+    if (S.info.uid !== S.seenUid) { S.seenUid = S.info.uid; S.lapU = S.lapT = 'auto'; resetRange(); }
     if (!S.info.cars) { $('hStat').textContent = '게임 데이터 대기 중'; S.busy = false; return; }
     $('hTrack').textContent = (S.info.track || '—').replace(/_/g, ' '); $('hType').textContent = (S.info.sessionType || '—').replace(/_/g, ' ');
     fillSelects();
     loadResult();
     $('avgBox').style.display = S.info.race ? '' : 'none';
-    const rng = S.avg === 'range', avgOn = S.info.race && (rng || S.avg > 1); $('rngBox').style.display = rng ? '' : 'none'; $('lapUs').disabled = $('lapThem').disabled = avgOn;
+    const avgOn = S.info.race && S.avg !== 1; for (const b of document.querySelectorAll('#avgBox [data-avg]')) b.classList.toggle('on', b.dataset.avg === String(S.avg)); $('rngGo').classList.toggle('on', S.avg === 'range');
+    if (S.info.race) rangeOf(S.info.cars.find(c => c.idx === S.us), S.info.cars.find(c => c.idx === S.them));
+    $('lapUs').disabled = $('lapThem').disabled = avgOn;
     if (avgOn) {
       const u = S.info.cars.find(c => c.idx === S.us), t = S.info.cars.find(c => c.idx === S.them);
       if (u && t) { S.lapU = fillLaps('lapUs', u, S.lapU); S.lapT = fillLaps('lapThem', t, S.lapT); }
-      const rr = rng ? fillRange(u, t) : null, ns = u && t ? avgLaps(u, t, rr || S.avg) : [], need = rng ? 1 : 2;
-      if (rng && !ns.length) { $('hStat').textContent = '고른 구간에 정상 랩이 없습니다'; $('lapHint').textContent = u && t && rr[0] ? '제외: ' + rangeSkips(u, t, rr[0], rr[1], ns).join(', ') : ''; wait(!(rr && rr[0]) ? '두 드라이버가 같은 번호로 끝낸 랩이 아직 없습니다. 랩이 끝나면 자동으로 나타납니다.' : '고른 구간에 두 드라이버가 모두 정상으로 끝낸 랩이 없습니다.<br>(1랩 · 무효 · 피트/SC 랩은 평균에서 제외합니다) 다른 구간을 골라 주세요.'); S.key = ''; S.busy = false; return; }
+      const rr = rangeOf(u, t), ns = u && t ? avgLaps(u, t, rr) : [], need = 1;
+      if (!ns.length) { const none = rr[2] < rr[0], sk = u && t && !none ? rangeSkips(u, t, rr[0], rr[1], ns) : []; $('hStat').textContent = none ? '랩이 끝나기를 기다리는 중' : '고른 구간에 정상 랩이 없습니다'; $('lapHint').textContent = sk.length ? '제외: ' + sk.join(', ') : ''; wait(none ? (rr[0] > 1 ? '측정 랩(' + rr[0] + '랩)을 두 드라이버가 아직 끝내지 않았습니다. 끝나면' : '두 드라이버가 끝낸 랩이 아직 없습니다. 랩이 끝나면') + ' 자동으로 나타납니다.' : '고른 구간에 두 드라이버가 모두 정상으로 끝낸 랩이 없습니다.<br>(1랩 · 무효 · 피트/SC 랩은 평균에서 제외합니다) 다른 구간을 넣거나 다음 랩을 기다려 주세요.'); S.key = ''; S.busy = false; return; }
       if (ns.length < need) { $('hStat').textContent = '평균낼 랩이 부족합니다'; if (!S.cmp || S.uid !== S.info.uid || !S.cmp.avg) wait('두 드라이버가 같은 번호로 끝낸 정상 랩(1랩 · 무효 · 피트/SC 랩 제외)이 2개 이상 있어야 평균을 낼 수 있습니다.'); S.key = ''; S.busy = false; return; }
       const key = ['avg', S.info.uid, S.us, S.them, ns.join(','), ns.map(n => u.laps.find(l => l.n === n).ms + t.laps.find(l => l.n === n).ms).join(',')].join('|');
       if (key !== S.key) {
@@ -449,7 +465,7 @@ async function tick() {
         }
       }
       $('hStat').textContent = (S.info.live ? '랩이 끝날 때마다 자동 갱신' : '끝난 세션의 기록') + ' · ' + ns.length + '랩 평균';
-      const sk = rr ? rangeSkips(u, t, rr[0], rr[1], ns) : [];
+      const sk = rangeSkips(u, t, rr[0], rr[1], ns);
       $('lapHint').textContent = '평균: 두 드라이버가 같은 번호로 끝낸 정상 랩 ' + ns.join(', ') + '랩' + (sk.length ? ' · 제외 ' + sk.join(', ') : '');
       S.busy = false; return;
     }
@@ -500,7 +516,7 @@ function insights(c) {
 function render(fresh) {
   const c = S.cmp; if (!c) return;
   const mA = c.lapA.meta, mB = c.lapB.meta;
-  const lapTxt = (S.info.kind === 'q' ? '퀄리파잉 · ' : S.info.kind === 'r' ? '레이스 · ' : '') + (mB.avgN && c.rng ? `${c.rng[0]}~${c.rng[1]}랩 구간 평균 (${mB.avgN}랩 사용)` : mB.avgN ? `최근 ${mB.avgN}랩 평균 (${mB.lap}랩)` : mA.lap === mB.lap ? `${mB.lap}랩` : `우리 ${mB.lap}랩 · 상대 ${mA.lap}랩`);
+  const lapTxt = (S.info.kind === 'q' ? '퀄리파잉 · ' : S.info.kind === 'r' ? '레이스 · ' : '') + (mB.avgN && c.rng ? `${c.rng[0]}~${c.rng[1]}랩 평균 (${mB.avgN}랩 사용)` : mA.lap === mB.lap ? `${mB.lap}랩` : `우리 ${mB.lap}랩 · 상대 ${mA.lap}랩`);
   const haveErs = c.A.ers || c.B.ers;
   $('main').innerHTML = `
   <section class="card wide ${fresh ? 'new' : ''}"><div class="body">
