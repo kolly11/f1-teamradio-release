@@ -83,7 +83,8 @@
   <aside class="card side">
     <div class="pad">
       <div class="seg" id="kindSeg"><button data-k="">전체</button><button data-k="r">레이스</button><button data-k="q">퀄리파잉</button><button data-k="p">연습</button></div>
-      <select id="selDate"></select>
+      <select id="selTrack" style="margin-bottom:4px" title="트랙"></select>
+      <select id="selDate" title="기간 · 날짜"></select>
       <div class="small" id="listInfo"></div>
     </div>
     <div id="list"></div>
@@ -130,17 +131,22 @@ function renderList() {
     b.textContent = (b.dataset.k ? KIND[b.dataset.k] : '전체') + ' ' + n; b.title = n ? '' : '저장된 세션이 없습니다'; b.style.opacity = n ? '' : '.5';
     if (b.dataset.k === 'p') b.style.display = n ? '' : 'none'; });   // 연습 · 타임 트라이얼 기록이 하나도 없으면 버튼을 숨긴다 (생기면 다시 나타남)
   if (S.kind === 'p' && !S.list.some(x => x.kind === 'p')) S.kind = '';
-  const byKind = S.list.filter(x => !S.kind || x.kind === S.kind);
+  const byK0 = S.list.filter(x => !S.kind || x.kind === S.kind), tn = t => String(t || '').replace(/_/g, ' '), tracks = [...new Set(byK0.map(x => tn(x.track)))].sort();
+  if (S.track && !tracks.includes(S.track)) S.track = '';
+  $('selTrack').innerHTML = '<option value="">전체 트랙 (' + byK0.length + '개)</option>' + tracks.map(t => `<option value="${esc(t)}" ${t === S.track ? 'selected' : ''}>${esc(t)} (${byK0.filter(x => tn(x.track) === t).length}개)</option>`).join('');
+  const byKind = byK0.filter(x => !S.track || tn(x.track) === S.track);
   const dates = [...new Set(byKind.map(x => x.date))].sort().reverse();
-  if (S.date && !dates.includes(S.date)) S.date = '';
-  $('selDate').innerHTML = '<option value="">전체 날짜 (' + byKind.length + '개)</option>' + dates.map(d => `<option value="${d}" ${d === S.date ? 'selected' : ''}>${d} (${byKind.filter(x => x.date === d).length}개)</option>`).join('');
-  const rows = byKind.filter(x => !S.date || x.date === S.date).slice(0, 400);
+  const PER = { d7: ['최근 7일', 6], d30: ['최근 30일', 29] }, from = PER[S.date] ? (() => { const t = new Date(), p = n => String(n).padStart(2, '0'); t.setDate(t.getDate() - PER[S.date][1]); return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()); })() : '';
+  if (S.date && !from && !dates.includes(S.date)) S.date = '';
+  $('selDate').innerHTML = '<option value="">전체 날짜 (' + byKind.length + '개)</option>' + Object.keys(PER).map(k => `<option value="${k}" ${k === S.date ? 'selected' : ''}>${PER[k][0]}</option>`).join('') + dates.map(d => `<option value="${d}" ${d === S.date ? 'selected' : ''}>${d} (${byKind.filter(x => x.date === d).length}개)</option>`).join('');
+  const rows = byKind.filter(x => !S.date || (from ? x.date >= from : x.date === S.date)).slice(0, 400);
   $('listInfo').textContent = rows.length ? 'TeamRadio = 이 프로그램이 저장한 기록 · PnG = 가져온 과거 기록' : '';
   $('list').innerHTML = rows.length ? rows.map(x => `<div class="it ${S.cur && S.cur.id === x.id ? 'on' : ''}" data-id="${esc(x.id)}"><b>${esc(String(x.track).replace(/_/g, ' '))}</b><span class="tagk ${x.src === 'live' ? 'live' : x.kind}">${x.src === 'live' ? '지금 세션' : KIND[x.kind]}</span><small>${x.date} ${x.time} · ${esc(String(x.type || '').replace(/_/g, ' '))}${x.auto ? ' · 자동 저장' : ''}</small><small>${x.src === 'own' ? 'TeamRadio' : x.src === 'png' ? 'PnG' : ''}</small></div>`).join('')
-    : '<div class="note">저장된 세션이 없습니다. 레이스나 퀄리파잉을 한 번 끝내면 여기에 나타납니다.</div>';
+    : S.list.length ? '<div class="note">고른 트랙 · 기간에 맞는 세션이 없습니다.</div>' : '<div class="note">저장된 세션이 없습니다. 레이스나 퀄리파잉을 한 번 끝내면 여기에 나타납니다.</div>';
 }
 $('kindSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.kind = b.dataset.k; localStorage.setItem('tr.sum.kind', S.kind); renderList(); };
 $('selDate').onchange = e => { S.date = e.target.value; renderList(); };
+$('selTrack').onchange = e => { S.track = e.target.value; renderList(); };
 $('list').onclick = e => { const el = e.target.closest('.it'); if (el) openSession(S.list.find(x => x.id === el.dataset.id)); };
 
 // ------------------------------------------------------------------ 기록을 공통 형태로 바꾸기
@@ -233,6 +239,7 @@ async function openSession(x, keep) {
     const j = await r.json(); const M = enrich(x.src === 'png' ? fromPng(j) : fromOwn(j));
     if (!M.track) M.track = x.track; if (!M.type) M.type = x.type; if (!M.date) M.date = x.date + ' ' + x.time;
     if (S.cur !== x) return;
+    if (keep && document.activeElement && document.activeElement.closest('#main select')) { S.timer = setTimeout(() => openSession(x, true), 2000); return; }   // 드롭다운을 펼친 동안에는 다시 그리지 않는다
     const prevF = keep && S.M && S.focus != null ? S.focus : null, prevC = keep ? S.cmp : null;
     S.M = M;
     const me = M.cars.find(c => c.isPlayer) || M.cars[0];

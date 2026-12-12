@@ -34,11 +34,11 @@
   .left { display: flex; flex-direction: column; gap: 14px; min-width: 0; align-self: stretch; }
   .left > .card:first-child { flex: 1 1 auto; }   /* 순위표 카드가 오른쪽 칸 높이까지 늘어나 아래 선이 맞는다 */
   #tbody tr { cursor: pointer; }
-  #focusSel { font-size: 15px; padding: 3px 8px; margin: 0 10px; max-width: 240px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
+  #focusSel { font-size: 15px; padding: 3px 8px; margin: 0 10px; width: 180px; }
   #topRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 12px 16px 0; align-items: stretch; }
   @media (max-width: 1100px) { #topRow { grid-template-columns: 1fr; } }
   #wxCard { margin: 0; }
-  #wxSel { font-size: 15px; padding: 3px 8px; margin: 0 10px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
+  #wxSel { font-size: 15px; padding: 3px 8px; margin: 0 10px; width: 175px; }
   .wxg { display: grid; padding: 6px 12px 0; }
   .wxcol { text-align: center; border-left: 1px solid rgba(255,255,255,.06); padding: 2px 4px; } .wxcol:first-child { border-left: 0; }
   .wxcol small { display: inline-block; color: var(--dim); font-size: 13px; margin-right: 4px; } .wxcol i { font-style: normal; font-size: 26px; line-height: 30px; vertical-align: middle; margin-right: 4px; } .wxcol b { font-size: 14px; white-space: nowrap; }
@@ -94,7 +94,7 @@
   #qbLast .lt { background: #ffd60a; color: #111; font-weight: 700; border-radius: 6px; padding: 3px 9px; border-left: 6px solid #111; white-space: nowrap; }
   tr.lastTry { background: rgba(255, 214, 10, .13) !important; } tr.lastTry td:first-child { box-shadow: inset 5px 0 0 #ffd60a; }
   .st.lastlap { background: #ffd60a; color: #111; font-weight: 800; }
-  #qCmp { font-size: 15px; padding: 3px 8px; margin-left: 8px; max-width: 250px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
+  #qCmp { font-size: 15px; padding: 3px 8px; margin-left: 8px; width: 250px; max-width: calc(100% - 120px); }
   .qtime { font-size: 54px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   .qd + .qd { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
   .qd h4 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -210,7 +210,7 @@
     body.fit #wxCard { grid-column: 3; grid-row: 6; overflow: auto; max-height: 26vh; }
     body.fit #wearCard, body.fit #qCard { grid-column: 3; grid-row: 7 / 9; overflow: auto; }
     body.fit #wearCard .body > .dim, body.fit #ppCard:not([data-d="0"]) #ppLapNote { display: none; } body.fit #lossSrc { font-size: 11px !important; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    body.fit #wxCard h2 .legend { display: none; } body.fit #wxSel { font-size: 13px; margin: 0 4px; padding: 1px 6px; }
+    body.fit #wxCard h2 .legend { display: none; } body.fit #wxSel { font-size: 13px; margin: 0 4px; padding: 1px 6px; width: 150px; }
     body.fit .wxplot { margin: 0 42px 2px 40px; } body.fit .wxplot span.ax { font-size: 10px; } body.fit .wxplot span { font-size: 11px; }
     body.fit .wxg { padding: 2px 8px 0; } body.fit .wxcol i { font-size: 20px; line-height: 22px; } body.fit .wxcol b { font-size: 12px; } body.fit .wxcol small { font-size: 11px; }
     body.fit #team { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } body.fit div.mate { padding: 6px 10px; } body.fit div.mate h3 { margin: 0 0 4px; font-size: 14px; }
@@ -293,6 +293,10 @@
   #nearCard { margin: 12px 16px 0; } #nearBody { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 6px 10px; }
   .nrc { min-width: 0; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; } .nrc:first-child { justify-content: safe flex-end; }   /* 앞차는 가운데(기준 드라이버) 쪽으로 붙인다 */
   .nrref { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; line-height: 1.2; padding: 2px 10px; border: 2px solid #64748b; border-radius: 8px; background: rgba(255,255,255,.05); white-space: nowrap; width: 200px; box-sizing: border-box; overflow: hidden; }   /* 폭 고정: 순위 숫자가 바뀌어도 양옆이 움직이지 않게 */
+  .nrref.pl { border-color: var(--line); } .nrref.pl.sc { border-color: var(--yellow); background: rgba(250,204,21,.14); } .nrref.pl.sc b { color: var(--yellow); }
+  .nrc:nth-child(4) { justify-content: safe flex-end; } .nrc .nrh.p { color: #c9cdd5; background: rgba(255,255,255,.08); } .nrc .dn { font-weight: 700; white-space: nowrap; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+  .nrc .dvd { font-weight: 800; white-space: nowrap; padding: 0 8px; border-radius: 5px; background: rgba(255,255,255,.07); color: #c9cdd5; } .nrc .dvd.g { color: #9ff0ae; background: rgba(10,172,35,.2); } .nrc .dvd.r { color: #ffb4b4; background: rgba(235,98,99,.22); } .nrc .dvd.y { color: #fde68a; background: rgba(250,204,21,.16); }
+  .nrc .dv { display: inline-block; min-width: 5.3em; }
   .nrref small { font-size: 11px; color: var(--dim); flex: none; } .nrref b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .nrc .nrh { font-weight: 800; white-space: nowrap; padding: 1px 7px; border-radius: 5px; } .nrc .nrh.f { color: #ffb4b4; background: rgba(235,98,99,.18); } .nrc .nrh.b { color: #9ff0ae; background: rgba(10,172,35,.18); } .nrc .nrn { font-weight: 700; border-left: 4px solid #64748b; padding-left: 6px; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
   .nrc .nrg { font-weight: 700; font-size: 1.12em; white-space: nowrap; } .nrc .nri { white-space: nowrap; } .nrc .nri small { color: var(--dim); margin-right: 4px; } .nrc .tyre { margin-right: 3px; }
@@ -669,36 +673,142 @@ function lossInfo(st, s) {
   const base = (PIT_MEASURED[s.track] ? '측정 기준값 ' : PIT_EST[s.track] ? '추정 기준값 ' : PIT_TABLE[s.track] ? '기준값 ' : '공통 기본값 ') + prior + '초';
   const parts = [base]; if (sv) parts.push('누적 ' + sv + '회'); if (rn) parts.push((st.demo ? '데모 레이스 ' : '이번 레이스 ') + rn + '회');
   return { loss, pm, src: tname + ' 예측 ' + loss + '초 ±' + pm + ' · ' + parts.join(' + ') + (st.demo ? ' (데모 값은 저장되지 않습니다)' : sv + rn ? '' : ' · 레이스를 할수록 정확해집니다') };
-}function pitModel(st, cars, s, li) {
-  const loss = li.loss, src = li.src;
-  const lane = st.pitLane > 0 ? st.pitLane : st.laneSaved > 0 ? st.laneSaved : loss + 3;   // 피트 레인 통과 시간 (이번 레이스 → 이 트랙 누적 → 추정)
-  const act = cars.filter(c => c.rs === 2);
+}
+// ---- 세이프티카 · VSC: 트랙 위 차들이 평소보다 k배 느리게 달리므로, 피트에 있는 동안 잃는 거리도 그만큼 줄어든다.
+//  손실(레이스 페이스 기준) = (평소 손실 + 피트 구간을 트랙으로 달리는 시간) / k − 피트 구간을 트랙으로 달리는 시간
+//  k 는 지금 트랙 위 차들의 실제 속도로 잰다(차마다 15초 이상 · 5대 이상). 그 전에는 VSC 1.4 · SC 1.6 으로 본다
+const SCT = { key: '', cars: {} };
+function scLoss(st, s, cars, loss, lane) {
+  if (s.sc !== 1 && s.sc !== 2) { SCT.key = ''; return null; }
+  const key = st.uid + '|' + s.sc; if (SCT.key !== key) { SCT.key = key; SCT.cars = {}; }
+  const ks = [];
+  for (const c of cars) {
+    const q = SCT.cars[c.i] || (SCT.cars[c.i] = { t: 0, d: 0 }), ok = c.rs === 2 && !c.pit && !c.la;
+    if (ok && q.ok && q.lap === c.lap && c.cur > q.cur && c.cur - q.cur < 20000 && c.dist >= q.dist) { q.t += (c.cur - q.cur) / 1000; q.d += c.dist - q.dist; }
+    q.ok = ok; q.lap = c.lap; q.cur = c.cur; q.dist = c.dist;
+    const p = paceOf(c) / 1000; if (q.t >= 15 && q.d > 100 && p && s.trackLength) ks.push(s.trackLength / p * q.t / q.d);
+  }
+  ks.sort((a, b) => a - b);
+  const meas = ks.length >= 5, k = Math.max(1.1, Math.min(2.5, meas ? ks[ks.length >> 1] : s.sc === 2 ? 1.4 : 1.6)), ref = Math.max(2, lane - loss);
+  const eff = Math.round(Math.max(3, (loss + ref) / k - ref) * 10) / 10;
+  return { name: s.sc === 2 ? 'VSC' : 'SC', k, meas, loss: eff, gain: Math.round((loss - eff) * 10) / 10 };
+}
+function pitModel(st, cars, s, li) {
+  const base = li.loss, src = li.src;
+  const lane = st.pitLane > 0 ? st.pitLane : st.laneSaved > 0 ? st.laneSaved : base + 3;   // 피트 레인 통과 시간 (이번 레이스 → 이 트랙 누적 → 추정)
+  const act = cars.filter(c => c.rs === 2), sc = scLoss(st, s, act, base, lane), loss = sc ? sc.loss : base;
+  li.sc = sc; li.eff = loss;
+  // 세이프티카 중에는 느린 속도 때문에 시간 간격이 부풀므로, 거리 차이를 레이스 페이스로 환산한 간격을 쓴다
+  const lead = act.reduce((m, c) => !m || c.dist > m.dist ? c : m, null), lp = lead ? paceOf(lead) : 0;
   act.forEach(c => {
+    c._g = sc && lp && s.trackLength ? (lead.dist - c.dist) / s.trackLength * lp : c.gap;
     c._in = !!(c.pit || c.la);
     c._rem = c._in ? Math.max(0, lane - (c.lane || 0) / 1000) : 0;
-    c._eff = c.gap + c._rem * (loss / lane) * 1000;       // 피트 중인 차는 남은 손실을 미리 반영
+    c._eff = c._g + c._rem * (loss / lane) * 1000;       // 피트 중인 차는 남은 손실을 미리 반영
   });
   act.forEach(c => {
-    const T = c._in ? c._eff : c.gap + loss * 1000;
+    const T = c._in ? c._eff : c._g + loss * 1000;
     const others = act.filter(k => k !== c).sort((a, b) => a._eff - b._eff);
     let pos = 1, ahead = null, behind = null;
     for (const o of others) { if (o._eff < T) { pos++; ahead = o; } else { behind = o; break; } }
-    c.pp = { pos, inPit: c._in, rem: c._rem, lane,
+    c.pp = { pos, inPit: c._in, rem: c._rem, lane, posN: sc && !c._in ? 1 + others.filter(o => o._eff < c._g + base * 1000).length : 0,
       ahead: ahead && { name: nameOf(ahead), d: T - ahead._eff }, behind: behind && { name: nameOf(behind), d: behind._eff - T } };
   });
   return { loss, src, lane };
+}
+
+// ---- 언더컷 · 오버컷 판정: 두 차가 모두 피트를 마친 뒤의 예상 간격을 초로 계산한다 (+ = 내가 앞, − = 내가 뒤)
+//  타이어 손해(초/랩) = 새 타이어보다 느린 정도. 마모 %로 추정하고, 이번 레이스에서 피트한 차들의 실제 전후 페이스로 보정(FG)
+const FG = [], OUT_WARM = 0.5;   // 새 타이어 첫 랩의 예열 손해(초)
+const tyreW = c => c.wear && c.wear.some(v => v > 0) ? c.wear.reduce((a, v) => a + v, 0) / c.wear.length : null;
+const tyreLossRaw = (c, x, extra) => { const w0 = tyreW(c), w = w0 == null ? (c.age || 0) * x.wrate : w0, r = w0 != null && c.age >= 3 ? w0 / c.age : x.wrate, v = Math.min(100, w + (extra || 0) * r); return 0.010 * v + 0.00018 * v * v; };
+const tyreLoss = (c, x, extra) => tyreLossRaw(c, x, extra) * x.fgk;
+function duelCtx(x, act) {
+  const r = act.filter(c => c.age >= 3 && tyreW(c) != null).map(c => tyreW(c) / c.age).sort((a, b) => a - b), f = FG.slice().sort((a, b) => a - b);
+  x.wrate = r.length ? r[r.length >> 1] : 3; x.fgk = f.length >= 3 ? Math.max(0.4, Math.min(2.5, f[f.length >> 1])) : 1;
+}
+// 피트 직후에는 최근 랩에 헌 타이어 랩이 섞여 있으므로, 피트 전 페이스에서 타이어 손해를 뺀 값을 쓴다
+function paceNow(c) { const e = ENG[c.i]; return e && e.paceB && (c._in || (c.stops > 0 && c.age <= 3)) ? e.paceB / 1000 - (e.cost || 0) : paceOf(c) / 1000; }
+// 앞으로 피트가 더 필요한가: (10랩 이상에서) 아직 한 번도 안 했거나, 지금 타이어로 끝까지 가면 마모가 75%를 넘을 것으로 보일 때
+function needStop(c, x) { if (!x.totalLaps || (!c.stops && x.totalLaps >= 10)) return true;   // 10랩 미만 레이스는 의무 피트가 없다고 본다
+  const w0 = tyreW(c), w = w0 == null ? (c.age || 0) * x.wrate : w0, r = w0 != null && c.age >= 3 ? w0 / c.age : x.wrate; return w + r * Math.max(0, x.totalLaps - c.lap + 1 - (c.ld || 0) / (x.len || 1)) > 75; }
+// 한쪽이라도 더 들어갈 필요가 없으면 언더컷 · 오버컷 싸움이 아니다 → 그 이유를 글로 보여 준다
+function duelNone(R, C, x) {
+  if (C._in) return needStop(R, x) ? '' : '나는 추가 피트 없이 완주 예상';
+  const a = needStop(R, x), b = needStop(C, x);
+  return a && b ? '' : a ? '나만 추가 피트 필요 (상대는 완주 예상)' : b ? '상대만 추가 피트 필요 (나는 완주 예상)' : '두 차 모두 추가 피트 없이 완주 예상';
+}
+function duel(R, C, x, li) {
+  if (!R || !C || R === C || R.rs !== 2 || C.rs !== 2 || R._in || !x.len || Math.abs(C.dist - R.dist) > x.len * 0.9) return null;
+  const pr = paceNow(R), pc = paceNow(C); if (!pr || !pc) return null;
+  if (x.totalLaps && x.totalLaps - R.lap < 2) return null;
+  if (duelNone(R, C, x)) return null;
+  const G = (C._g - R._g) / 1000, L = li.eff, cl = (v, m) => Math.max(-m, Math.min(m, v)), left = c => Math.max(0, Math.min(1, 1 - (c.ld || 0) / x.len)), dp = cl(pc - pr, 1.5);
+  if (C._in || C.stops > R.stops) {   // 상대가 먼저 피트했다 → 내가 이번 랩 · 다음 랩에 피트하면 그 차 앞으로 나오나
+    const now = (C._eff - R._g) / 1000 - L + left(R) * cl(pc - pr, 4) - OUT_WARM;
+    return { kind: 'under', G, now, next: now + cl(pc - pr, 4) };
+  }
+  if (C.stops < R.stops) {   // 나는 피트했고 상대는 버티는 중 → 상대가 이번 랩 · 다음 랩에 피트하면 내가 앞인가
+    const now = G + L + left(C) * cl(pc - pr, 4) + OUT_WARM;
+    return { kind: 'over', G, now, next: now + cl(pc - pr, 4) };
+  }
+  if (li.sc) { const g = li.loss - L; return { kind: 'sc', G, now: G + g, next: G + g, first: G - g }; }   // 세이프티카: 먼저 들어간 쪽이 줄어든 손실만큼 이득
+  const d = Math.abs(G) < 1.2 ? 0 : dp, f = left(R), FR = tyreLoss(R, x), FC = tyreLoss(C, x), FR1 = tyreLoss(R, x, 1), FC1 = tyreLoss(C, x, 1);   // 바짝 붙어 있으면 뒤차는 앞차 페이스에 묶인다
+  return { kind: 'eq', G,
+    now: G + f * d + dp + FR - OUT_WARM,                                   // 내가 이번 랩, 상대는 한 랩 뒤
+    next: G + (f + 1) * d + dp + (FC1 - FC) - (FR1 - FR) + FR1 - OUT_WARM, // 둘 다 한 랩 더 달리고 내가 먼저
+    first: G + f * d + dp - FC + OUT_WARM };                               // 상대가 이번 랩, 나는 한 랩 뒤
+}
+const duelTxt = v => Math.abs(v) < 0.3 ? '접전 ' + (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) + '초' : v > 0 ? '앞 +' + v.toFixed(1) + '초' : '뒤 −' + Math.abs(v).toFixed(1) + '초';
+function duelVerdict(u, front) {
+  const W = 0.3;
+  if (u.kind === 'under') return u.now > W ? ['g', '지금 피트하면 앞'] : u.now > -W ? ['y', '언더컷 접전'] : ['r', '언더컷 당함'];
+  if (u.kind === 'over') return u.now > W ? ['g', '오버컷 막음'] : u.now > -W ? ['y', '오버컷 접전'] : ['r', '오버컷 당함'];
+  if (u.kind === 'sc') return front ? (u.now > W ? ['g', '지금 피트하면 역전'] : ['y', '지금 피트가 이득']) : (u.first < -W ? ['r', '상대 피트 시 역전당함'] : ['g', '순위 유지']);
+  if (front) return u.now > W ? ['g', '언더컷 가능'] : u.first > W ? ['g', '오버컷 유리'] : Math.max(u.now, u.next, u.first) > -W ? ['y', '접전'] : u.now > u.G + W ? ['y', '간격만 줄어듦'] : ['d', '이득 없음'];
+  return u.first < -W ? ['r', '언더컷 위험'] : u.now < -W ? ['r', '오버컷 위험'] : Math.min(u.now, u.first) < W ? ['y', '접전'] : ['g', '순위 유지'];
+}
+// 앞차 · 뒷차 막대 아래 줄: 왼쪽 = 앞쪽 상대, 오른쪽 = 뒤쪽 상대. 피트 횟수가 다른 상대가 4초 안에서 겨루면 그 차를 먼저 보여 준다
+function duelCell(R, adj, front, x, li) {
+  const mate = c => (x.k1 && c.i === x.k1.i) || (x.k2 && c.i === x.k2.i);
+  let C = adj, u = null;
+  const pool = x.ppc.act.filter(c => c !== R && !mate(c) && (front ? c.stops < R.stops && !c._in : c._in || c.stops > R.stops)).map(c => ({ c, u: duel(R, c, x, li) })).filter(q => q.u && Math.abs(q.u.now) < 4).sort((a, b) => Math.abs(a.u.now) - Math.abs(b.u.now))[0];
+  if (pool) { C = pool.c; u = pool.u; } else if (adj) u = duel(R, adj, x, li);
+  const head = '<span class="nrh p">' + (front ? '앞' : '뒤') + ' 피트 승부</span>';
+  if (!C) return '<div class="nrc">' + head + '<span class="dim">상대 없음</span></div>';
+  const nm = '<span class="dn" title="' + esc(nameOf(C)) + '">' + esc(nameOf(C)) + '</span>';
+  const none = !u && !R._in && !(x.totalLaps && x.totalLaps - R.lap < 2) && duelNone(R, C, x);
+  if (none) return '<div class="nrc">' + head + nm + '<span class="' + (none.startsWith('나만') ? 'red' : none.startsWith('상대만') ? 'green' : 'dim') + '" title="지금 타이어로 끝까지 갔을 때 예상 마모 75%를 기준으로 판단합니다">' + none + '</span></div>';
+  if (!u || Math.abs(u.now) > 15) return '<div class="nrc">' + head + nm + '<span class="dim">' + (R._in ? '피트 중' : x.totalLaps && x.totalLaps - R.lap < 2 ? '남은 랩 부족' : u ? '피트로 겨룰 거리가 아님' : '계산할 기록 부족') + '</span></div>';
+  const v = duelVerdict(u, front), cls = n => Math.abs(n) < 0.3 ? 'yellow' : n > 0 ? 'green' : 'red';
+  const cell = (l, n, t) => '<span class="nri" title="' + t + '"><small>' + l + '</small><b class="dv ' + cls(n) + '">' + duelTxt(n) + '</b></span>';
+  const st = u.kind === 'under' ? (C._in ? '상대 피트 중' : '상대 먼저 피트') : u.kind === 'over' ? '상대 오버컷 시도' : '';
+  const tail = '두 차가 모두 피트를 마친 뒤의 예상 간격입니다 (앞 = 내가 앞).';
+  return '<div class="nrc">' + head + nm + '<span class="dvd ' + v[0] + '">' + v[1] + '</span>' + (st ? '<span class="orange" style="font-weight:700;white-space:nowrap">' + st + '</span>' : '') +
+    (u.kind === 'over' ? cell('상대 이번 랩', u.now, '상대가 이번 랩에 피트할 때. ' + tail) + cell('상대 다음 랩', u.next, '상대가 다음 랩에 피트할 때. ' + tail)
+      : cell('이번 랩 피트', u.now, (u.kind === 'under' ? '내가 이번 랩에 피트할 때. ' : u.kind === 'sc' ? '내가 지금 피트하고 상대는 세이프티카가 끝난 뒤 피트할 때. ' : '내가 이번 랩, 상대가 한 랩 뒤에 피트할 때. ') + tail) +
+        (u.kind === 'sc' ? '' : cell('다음 랩 피트', u.next, (u.kind === 'under' ? '내가 다음 랩에 피트할 때. ' : '둘 다 한 랩 더 달리고 내가 먼저 피트할 때. ') + tail)) +
+        (u.first != null ? cell('상대 먼저', u.first, (u.kind === 'sc' ? '상대만 지금 피트하고 나는 세이프티카가 끝난 뒤 피트할 때. ' : '상대가 이번 랩, 내가 한 랩 뒤에 피트할 때. ') + tail) : '')) + '</div>';
+}
+function lossCell(li) {
+  const sc = li.sc;
+  return sc ? '<div class="nrref pl sc" title="' + esc('지금 피트하면 손실 약 ' + sc.loss + '초 (평소 ' + li.loss + '초). 트랙 위 차들이 평소보다 ' + sc.k.toFixed(2) + '배 느립니다' + (sc.meas ? ' (지금 속도로 측정)' : ' (측정 전 추정값)')) + '"><small>' + sc.name + ' 피트 이득</small><b>' + sc.gain.toFixed(1) + '초</b></div>'
+    : '<div class="nrref pl" title="' + esc(li.src) + '"><small>피트 손실</small><b>' + li.loss.toFixed(1) + '초</b></div>';
 }
 
 // ---- 엔지니어 알림: 기준 드라이버(D1 · D2 · 선택한 드라이버) 주변 경쟁 차량의 피트 · 언더컷 · 페널티 · 경고 · 타이어 · 배터리 · OT
 const ENG = {};   // 차량별 직전 상태: 피트 진입 때의 갭, 피트에서 나온 시각, 경고 · 페널티가 늘어난 시각
 const putH = (id, h) => { const e = $(id); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
 function engPanel(st, s, cars, x, li) {
-  const now = Date.now(), loss = li ? li.loss : DEFAULT_LOSS, out = [];
+  const now = Date.now(), loss = li ? li.eff || li.loss : DEFAULT_LOSS, out = [];
   const refs = [[x.l1, x.d1], ['D2', x.d2]].filter(r => r[1] && r[1].rs === 2);
   const act = cars.filter(c => c.rs === 2);
   act.forEach(c => { const e = ENG[c.i] || (ENG[c.i] = { warn: c.warn, pen: c.pen, inPit: false }), inPit = !!(c.pit || c.la);
-    if (inPit && !e.inPit) e.pitGap = c.gap;
-    if (!inPit && e.inPit) e.outAt = now;
+    if (inPit && !e.inPit) { e.pitGap = c.gap; e.paceB = paceOf(c); e.cost = e.c0 || tyreLoss(c, x); e.raw = e.r0 || 0; e.fg = !s.sc && e.raw > 0.15; }
+    if (!inPit) { if (!e.inPit) { e.c0 = tyreLoss(c, x); e.r0 = tyreLossRaw(c, x); } else e.outAt = now; }
+    if (s.sc) e.fg = false;
+    // 피트 전후 실제 페이스 차이 → 타이어 손해 추정값을 보정하는 표본 (새 타이어로 온전한 2랩을 마친 뒤)
+    if (e.fg && !inPit && c.age >= 3) { e.fg = false; const h = (c.h || []).slice(0, 2).map(q => q[0]), lim = (c.best || 0) * 1.07; if (h.length === 2 && h.every(v => v > 0 && v <= lim)) { FG.push((e.paceB - (h[0] + h[1]) / 2) / 1000 / e.raw); if (FG.length > 40) FG.shift(); } }
     e.inPit = inPit;
     if (c.warn > e.warn) e.warnAt = now; e.warn = c.warn;
     if (c.pen > e.pen) e.penAt = now; e.pen = c.pen; });
@@ -725,20 +835,25 @@ function engPanel(st, s, cars, x, li) {
       if (e.inPit) { const g0 = e.pitGap != null ? (e.pitGap - R.gap) / 1000 : g;
         if (eR.inPit) return;
         ctx = { key: ri + ':' + c.i, side: g0 < 0 ? 'f' : 'b', tag, car: c, g: g0, pit: true };
-        if (g0 > 0 && g0 <= 5) add(3, '언더컷 주의', '피트인 → 새 타이어로 역전 시도 · 막으려면 다음 랩 피트');
-        else if (g0 < 0 && g0 >= -5) add(2, '앞차 피트', '피트인 → 앞이 비었음 · 오버컷이면 지금 푸시');
+        const u = li && duel(R, c, x, li), ut = u ? ' · 이번 랩 피트 시 ' + duelTxt(u.now) + ', 다음 랩 ' + duelTxt(u.next) : '';
+        if (g0 > 0 && g0 <= 5) add(3, '언더컷 시도', '피트인 → 언더컷 시도' + (ut || ' · 막으려면 다음 랩 피트'));
+        else if (g0 < 0 && g0 >= -5) add(2, '앞차 피트', '피트인' + (ut || ' → 앞이 비었음') + (u && u.next > u.now ? ' · 오버컷이면 지금 푸시' : ''));
         else if (Math.abs(g0) <= win) add(1, '피트인', '피트인' + (c.pp ? ' → P' + c.pp.pos + ' 복귀 예상' : ''));
         return; }
       ctx = { key: ri + ':' + c.i, side: g < 0 ? 'f' : 'b', tag, car: c, g };
       // 나보다 피트를 더 한 뒤차: 내가 지금 피트하면 그 차 앞으로 나올 수 있나
-      if (!eR.inPit && c.stops > R.stops && c.pos > R.pos) { const m = (c.gap - (R.gap + loss * 1000)) / 1000;
-        if (m < 0 && m > -8) add(3, '언더컷 당함', '피트 완료 · 지금 피트하면 ' + sec(m) + ' 뒤로 복귀');
-        else if (m >= 0 && m < 4) add(2, '언더컷 사정권', '피트 완료 · 지금 피트하면 +' + sec(m) + ' 앞 복귀 (랩마다 줄어듦)'); }
+      if (!eR.inPit && c.stops > R.stops && c.pos > R.pos) { const u = li && duel(R, c, x, li), m = u ? u.now : 99;
+        if (m < 0 && m > -8) add(3, '언더컷 당함', '피트 완료 · 이번 랩 피트 시 ' + duelTxt(m));
+        else if (m >= 0 && m < 4) add(2, '언더컷 사정권', '피트 완료 · 이번 랩 피트 시 ' + duelTxt(m) + ', 다음 랩 ' + duelTxt(u.next)); }
+      // 나는 피트했는데 아직 버티는 앞차: 오버컷 시도
+      if (!eR.inPit && c.stops < R.stops && c.pos < R.pos) { const u = li && duel(R, c, x, li);
+        if (u && Math.abs(u.now) < 5) add(u.now < 0.3 ? 2 : 1, '오버컷 시도', '피트 안 하고 버티는 중 · 이번 랩에 피트하면 내가 ' + duelTxt(u.now), u.now >= 0.3 ? 'g' : ''); }
       if (e.outAt && now - e.outAt < 45000 && Math.abs(g) <= win) add(1, '피트 아웃', '새 타이어로 복귀');
       const wmax = c.wear && !(hidden(c) && !c.wear.some(v => v > 0)) ? Math.max.apply(null, c.wear) : 0;
       // 바로 앞차를 언더컷할 기회
-      if (!eR.inPit && g < 0 && g >= -3 && c.stops === R.stops && (wmax >= 50 || (c.tyre && R.tyre && c.age >= R.age + 4)))
-        add(1, '언더컷 기회', '언더컷 기회' + (R.pp ? ' (지금 피트하면 P' + R.pp.pos + ')' : ''), 'g');
+      if (!eR.inPit && li && c.stops === R.stops && Math.abs(g) <= 4) { const u = duel(R, c, x, li);
+        if (u && g < 0 && u.now > 0.3) add(1, '언더컷 기회', '언더컷 가능 (이번 랩 피트 시 ' + duelTxt(u.now) + (R.pp ? ', 복귀 P' + R.pp.pos : '') + ')', 'g');
+        else if (u && g > 0 && u.first < -0.3 && tyreLoss(c, x) > 0.6) add(1, '언더컷 위험', '상대가 먼저 피트하면 ' + duelTxt(u.first)); }
       if ((c.pen || c.dt || c.sg) && Math.abs(g) <= win) { const p = (c.pen ? '+' + c.pen + '초 페널티' : '') + (c.dt ? ' DT×' + c.dt : '') + (c.sg ? ' SG×' + c.sg : '');
         if (g < 0 && c.pen > -g) add(2, '상대 페널티', fresh(e.penAt) + p + ' → 실질적으로 내가 앞 (갭 ' + c.pen + '초 안 유지)', 'g');
         else add(1, '상대 페널티', fresh(e.penAt) + p); }
@@ -782,7 +897,7 @@ function paceOf(c) {
 function ppAt(ref, x, lap) {
   const pc = x.ppc, pr = paceOf(ref);
   const k = Math.max(0, lap - ref.lap) + (pc.len ? Math.max(0, 1 - (ref.ld || 0) / pc.len) : 0);   // 피트 입구까지 남은 랩 수
-  const T = ref.gap + pc.loss * 1000, proj = o => { const po = paceOf(o); return o._eff + (pr && po ? k * (po - pr) : 0); };
+  const T = ref._g + pc.loss * 1000, proj = o => { const po = paceOf(o); return o._eff + (pr && po ? k * (po - pr) : 0); };
   const others = pc.act.filter(o => o !== ref).map(o => ({ o, e: proj(o) })).sort((a, b) => a.e - b.e);
   let pos = 1, ahead = null, behind = null;
   for (const q of others) { if (q.e < T) { pos++; ahead = q; } else { behind = q; break; } }
@@ -806,10 +921,10 @@ function ppOne(ref, x) {
   }
   return (ref.pp.inPit
       ? '<div class="kv"><span>트랙 복귀까지</span><span class="big">' + Math.ceil(ref.pp.rem) + '<small style="font-size:13px"> 초</small></span></div>'
-      : '<div class="kv"><span>' + (at ? '<b class="yellow">' + at + '랩 끝</b>에 피트인하면' : '지금 피트인하면') + '</span><span class="dim">레인 통과 약 ' + Math.round(p.lane) + '초</span></div>') +
+      : '<div class="kv"><span>' + (at ? '<b class="yellow">' + at + '랩 끝</b>에 피트인하면' : '지금 피트인하면') + '</span>' + (pc && pc.sc ? '<span class="yellow" title="' + pc.sc.name + ' 중 피트 손실 · 평소 손실과의 차이">손실 ' + pc.sc.loss.toFixed(1) + '초 (' + pc.sc.gain.toFixed(1) + '초 이득)</span>' : '<span class="dim">레인 통과 약 ' + Math.round(p.lane) + '초</span>') + '</div>') +
     (ppLap && !at && !ref.pp.inPit ? '<div class="dim" style="font-size:12px;margin:2px 0"><span class="yellow">피트할 랩 ' + ppLap + '</span> 은 ' + (ppLap < cur ? '이미 지난 랩' : '레이스 랩 수를 넘는 값') + '이라 지금 기준으로 표시합니다 (현재 ' + cur + '랩).</div>' : '') +
     strip +
-    '<div class="kv"><span>예상 복귀 순위</span><span class="big">P' + p.pos + ' <small class="dim" style="font-size:12px">현재 P' + ref.pos + '</small></span></div>' +
+    '<div class="kv"><span>예상 복귀 순위</span><span class="big">P' + p.pos + ' <small class="dim" style="font-size:12px">현재 P' + ref.pos + (!at && ref.pp.posN ? ' · 평소면 P' + ref.pp.posN : '') + '</small></span></div>' +
     '<div class="kv"><span>복귀 시 앞차</span><span>' + (p.ahead ? esc(p.ahead.name) + ' <span class="red">+' + (p.ahead.d / 1000).toFixed(1) + '</span>' : '없음 (선두)') + '</span></div>' +
     '<div class="kv"><span>복귀 시 뒷차</span><span>' + (p.behind ? esc(p.behind.name) + ' <span class="green">' + (p.behind.d / 1000).toFixed(1) + '</span>' : '없음') + '</span></div>';
 }
@@ -894,7 +1009,7 @@ function qualiPanel(st, s, cars, x, race) {
   // 비교 대상: 기본은 1위, 드롭다운에서 다른 드라이버를 고를 수 있다
   { const sel = $('qCmp'), sig = cars.map(c => c.i + ':' + c.pos + ':' + nameOf(c)).join('|');
     if (qPick != null && !cars.some(c => c.i === qPick)) qPick = null;
-    if (sig !== qCmpSig && document.activeElement !== sel) { qCmpSig = sig;
+    if (sig !== qCmpSig && !sel.contains(document.activeElement)) { qCmpSig = sig;
       sel.innerHTML = '<option value="">1위 (자동)</option>' + cars.map(c => '<option value="' + c.i + '">P' + c.pos + ' · ' + esc(nameOf(c)) + (c.best ? ' · ' + lapT(c.best) : '') + '</option>').join('');
       sel.value = qPick == null ? '' : String(qPick); } }
   const p1 = (qPick != null && cars.find(c => c.i === qPick)) || cars[0], cols = ds.map(d => d[1]);
@@ -967,6 +1082,9 @@ function drawWx(s, groups) {
   // 좌우 축: 왼쪽 = 온도(°C, 위쪽 선), 오른쪽 = 비 올 확률(%, 아래쪽 영역). 눈금마다 옅은 가로선
   const tTicks = [...new Set([Math.round(hi), Math.round((hi + lo) / 2), Math.round(lo)])], rTicks = [100, 50, 0];
   let ax = '';
+  // 세로 격자: 예보 시각마다 한 줄 + 그 사이 5분마다 더 옅은 줄 (칸 간격이 5분 · 15분으로 달라도 시간이 가늠되게)
+  const vl = (xp, o) => '<line x1="' + xp.toFixed(2) + '" x2="' + xp.toFixed(2) + '" y1="4" y2="' + RB + '" stroke="rgba(255,255,255,' + o + ')" vector-effect="non-scaling-stroke"/>';
+  list.forEach((f, k) => { h += vl(X(k), .16); const n = list[k + 1]; if (n) for (let m = (Math.floor(f[0] / 5) + 1) * 5; m < n[0]; m += 5) h += vl(X(k) + (X(k + 1) - X(k)) * (m - f[0]) / (n[0] - f[0]), .07); });
   for (const v of tTicks) { h += '<line x1="0" x2="100" y1="' + YT(v) + '" y2="' + YT(v) + '" stroke="rgba(255,159,67,.13)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>'; ax += '<span class="ax l' + (v !== tTicks[0] && v !== tTicks[tTicks.length - 1] ? ' mid' : '') + '" style="top:' + YT(v) + '%">' + v + '°</span>'; }
   for (const v of rTicks) { if (v) h += '<line x1="0" x2="100" y1="' + YR(v) + '" y2="' + YR(v) + '" stroke="rgba(57,197,207,.13)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>'; ax += '<span class="ax r' + (v === 50 ? ' mid' : '') + '" style="top:' + YR(v) + '%">' + v + '%</span>'; }
   h += '<polygon fill="rgba(57,197,207,.16)" points="' + X(0) + ',' + RB + ' ' + list.map((f, k) => X(k) + ',' + YR(f[4])).join(' ') + ' ' + X(N - 1) + ',' + RB + '"/>';
@@ -1161,7 +1279,7 @@ function drawWear(cv, m, s, col) {
 }
 
 // ---- 앞차 · 뒷차: 기준 드라이버(선택한 차량) 바로 앞 · 뒤 순위 차량의 간격 · 타이어 · 마모 · 배터리 · 랩타임
-function nearPanel(s, cars, x, race) {
+function nearPanel(s, cars, x, race, li) {
   // 기준: 순위표에서 고른 차 > [D1]/[D2] 버튼 > 드라이버 카드의 「기준」(선택한 드라이버) > D1
   const R = (!x.foc && drvPick === 'both' && x.vw) || x.d1, card = $('nearCard');
   if (!s || !R || !cars.length) { card.style.display = 'none'; return false; }
@@ -1185,7 +1303,8 @@ function nearPanel(s, cars, x, race) {
   // 가운데 = 기준 드라이버, 왼쪽 = 그 앞차, 오른쪽 = 그 뒷차 (두 칸을 가운데로 붙여 한눈에 읽게). 드라이버 2명 방이면 누구 기준인지 이름으로 표시
   const rc = (TEAMS[R.team] || ['', '#64748b'])[1], two = (x.team || []).length >= 2 || !!x.d2;
   const ref = '<div class="nrref" style="border-color:' + rc + '" title="앞차 · 뒷차는 이 드라이버 기준입니다 (순위표 행을 누르면 기준이 바뀜)"><small>기준</small><b>P' + R.pos + ' ' + esc(nameOf(R)) + '</b></div>';
-  putH('nearBody', one(k > 0 ? by[k - 1] : null, true) + ref + one(k >= 0 && k + 1 < by.length ? by[k + 1] : null, false));
+  const fA = k > 0 ? by[k - 1] : null, bA = k >= 0 && k + 1 < by.length ? by[k + 1] : null;
+  putH('nearBody', one(fA, true) + ref + one(bA, false) + (race && li && x.ppc ? duelCell(R, fA, true, x, li) + lossCell(li) + duelCell(R, bA, false, x, li) : ''));
   $('nearInfo').textContent = '기준: P' + R.pos + ' ' + nameOf(R) + (race ? ' · 간격 = 트랙 위 시간 차' : ' · 간격 = 최고 랩 차이');
   return true;
 }
@@ -1220,7 +1339,7 @@ function qresPanel(st) {
   const cur = list.find(e => e.uid === qresSelId) || list[0];
   const sig = list.map(e => e.uid + (e.gridAt || '')).join('|') + '#' + (cur ? cur.uid : '');
   if (sig === qresSig) return; qresSig = sig;
-  if (document.activeElement !== $('qresSel')) $('qresSel').innerHTML = list.length ? list.map(e => '<option value="' + esc(e.uid) + '"' + (cur && e.uid === cur.uid ? ' selected' : '') + '>' + esc(e.date) + ' · ' + (TRACKS[e.track] || '트랙') + ' · ' + (TYPES[e.type] || '예선') + (e.demo ? ' (데모)' : '') + '</option>').join('') : '<option>저장된 결과 없음</option>';
+  if (!$('qresSel').contains(document.activeElement)) $('qresSel').innerHTML = list.length ? list.map(e => '<option value="' + esc(e.uid) + '"' + (cur && e.uid === cur.uid ? ' selected' : '') + '>' + esc(e.date) + ' · ' + (TRACKS[e.track] || '트랙') + ' · ' + (TYPES[e.type] || '예선') + (e.demo ? ' (데모)' : '') + '</option>').join('') : '<option>저장된 결과 없음</option>';
   if (!cur) { $('qresNote').textContent = '퀄리파잉을 한 번 끝내면 결과가 자동으로 저장됩니다'; $('qrHead').innerHTML = ''; $('qrBody').innerHTML = ''; return; }
   if (cur.type >= 15 && cur.type <= 17) { raceResult(cur); return; }
   const rows = (cur.rows || []).slice(), hasG = rows.some(r => r.sg > 0), b0 = rows.reduce((m, r) => (r.best && (!m || r.best < m)) ? r.best : m, 0);
@@ -1496,7 +1615,7 @@ function render(resp) {
   { const fc = focus != null ? cars.find(c => c.i === focus) : null;
     if (fc && !(d1 && fc.i === d1.i)) { d1 = fc; n1 = nameOf(fc); foc = true; if (d2f && d2f.i === fc.i) d2f = null; }
     const sig = cars.map(c => c.i + ':' + nameOf(c)).sort().join('|') + '#' + (foc ? focus : '');
-    if (sig !== focusSig && document.activeElement !== $('focusSel')) { focusSig = sig;
+    if (sig !== focusSig && !$('focusSel').contains(document.activeElement)) { focusSig = sig;
       $('focusSel').innerHTML = '<option value="">자동 (D1 · 내 차량)</option>' + cars.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b))).map(c => '<option value="' + c.i + '"' + (foc && c.i === focus ? ' selected' : '') + '>' + esc(nameOf(c)) + '</option>').join(''); } }
   // 드라이버가 2명이면 [둘 다 | D1 | D2] 버튼으로 카드에 보일 드라이버를 고른다 (순위표의 D1 대비 · D2 대비 열은 그대로)
   const k1 = d1, k2 = d2f, kl1 = foc ? '선택' : 'D1', n2 = nm(t2, d2f);
@@ -1517,15 +1636,17 @@ function render(resp) {
   const leaderBest = cars.length ? cars[0].best : 0;
   const li = s ? lossInfo(st, s) : null;
   if (race && s) pitModel(st, cars, s, li);
+  if (li && li.sc) { const f = $('hFlag').querySelector('.flag'); if (f) f.insertAdjacentHTML('beforeend', ' · 피트 이득 ' + li.sc.gain.toFixed(1) + '초'); }
   const fs = [0, 1, 2].map(k => cars.reduce((m, c) => (c.bs && c.bs[k] && (!m || c.bs[k] < m)) ? c.bs[k] : m, 0));
   const topTrap = cars.reduce((m, c) => Math.max(m, c.trap || 0), 0);
-  const x = { d1, d2: d2s, n1, n2: n2s, l1, k1, k2, kl1, foc, vw: cars.find(c => c.mateId && c.mateId === resp.viewId) || null, totalLaps: s ? s.totalLaps : 0, ppc: race && s && li ? { act: cars.filter(c => c.rs === 2), loss: li.loss, total: s.totalLaps || 0, len: s.trackLength || 0 } : null, overall, race, fs, topTrap, len: s ? s.trackLength : 0,
+  const x = { d1, d2: d2s, n1, n2: n2s, l1, k1, k2, kl1, foc, vw: cars.find(c => c.mateId && c.mateId === resp.viewId) || null, totalLaps: s ? s.totalLaps : 0, ppc: race && s && li ? { act: cars.filter(c => c.rs === 2), loss: li.eff, sc: li.sc, total: s.totalLaps || 0, len: s.trackLength || 0 } : null, overall, race, fs, topTrap, len: s ? s.trackLength : 0,
     gap: c => race ? c.gap : (c.best && leaderBest ? c.best - leaderBest : 0),
     interval: c => {
       if (race) return gapT(c.int);
       const a = cars[c.pos - 2];
       return (c.best && a && a.best) ? gapT(c.best - a.best) : DASH; },
     leader: c => race ? gapT(c.gap) : (c.best && leaderBest ? gapT(c.best - leaderBest) : DASH) };
+  if (x.ppc) duelCtx(x, x.ppc.act);
   const vis = COLS.filter(c => !off[c.id] && (!c.m || c.m === (qm ? 'q' : 'r')) && (race || c.id !== 'pp') && (t2 || c.id !== 'd2') && (qm || !COL_DROP.slice(0, colDrop.n).includes(c.id)));
   document.body.classList.toggle('qm', qm);
   $('qNote').style.display = qm ? '' : 'none';
@@ -1539,7 +1660,7 @@ function render(resp) {
   drawMap(s, cars, x);
   $('engCard').style.display = race && !qm ? '' : 'none';
   if (race && !qm) engPanel(st, s, cars, x, li);
-  const nearOn = nearPanel(s, cars, x, race);
+  const nearOn = nearPanel(s, cars, x, race, li);
   $('strips').style.display = nearOn || (race && !qm) ? '' : 'none';
   qresPanel(st);
   $('wearCard').style.display = qm ? 'none' : '';
@@ -1563,7 +1684,7 @@ function render(resp) {
   putH('ppBody', ppPanel(x, race));
   if (li) {
     if (document.activeElement !== $('lossIn')) $('lossIn').value = li.loss;
-    $('lossSrc').textContent = $('lossSrc').title = li.src + (race && s.sc ? ' · 세이프티카 중에는 실제 손실이 더 작습니다' : '');
+    $('lossSrc').textContent = $('lossSrc').title = (li.sc ? li.sc.name + ' 중 손실 ' + li.sc.loss + '초 (평소보다 ' + li.sc.gain + '초 이득) · ' : '') + li.src;
   } else { if (document.activeElement !== $('lossIn')) $('lossIn').value = ''; $('lossSrc').textContent = '게임 데이터를 받으면 트랙에 맞는 값이 표시됩니다.'; }
   teamPanel(resp, cars, s, x);
   fitStandings();

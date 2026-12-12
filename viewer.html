@@ -209,8 +209,15 @@
     <div id="recSide">
       <div class="sub" style="margin-bottom:4px">트랙</div>
       <select id="rTrack"></select>
-      <div class="sub" style="margin:8px 0 4px">날짜 <span style="opacity:.7">(최신 순)</span></div>
-      <select id="rDate"></select>
+      <div class="sub" style="margin:8px 0 4px">기간</div>
+      <select id="rDate" title="이 기간 안의 세션에서 드라이버별 최고 랩을 뽑습니다"></select>
+      <div class="row" id="rRange" style="display:none;margin-top:4px;flex-wrap:nowrap"><select id="rFrom" style="flex:1;min-width:0" title="시작 날짜"></select><span class="sub">~</span><select id="rTo" style="flex:1;min-width:0" title="끝 날짜"></select></div>
+      <div class="sub" style="margin:8px 0 4px">세션 종류 · 몇 번째 세션</div>
+      <select id="rKind" style="margin-bottom:4px" title="세션 종류"><option value="">모든 종류</option><option value="r">레이스</option><option value="q">퀄리파잉</option><option value="p">연습 · 기타</option></select>
+      <select id="rSess" title="그날 달린 순서대로 1번째, 2번째 …"></select>
+      <div class="sub" style="margin:8px 0 4px">위 범위의 최고 랩 넣기 <span style="opacity:.7">(넣은 랩은 범위를 바꿔도 유지)</span></div>
+      <div id="rPut" style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><button data-w="A" data-me="0" title="범위 안에서 가장 빠른 랩을 A(기준)로">전체 최고 → A</button><button data-w="B" data-me="0" title="범위 안에서 가장 빠른 랩을 B(비교)로">전체 최고 → B</button><button data-w="A" data-me="1" title="범위 안에서 내 가장 빠른 랩을 A(기준)로">내 최고 → A</button><button data-w="B" data-me="1" title="범위 안에서 내 가장 빠른 랩을 B(비교)로">내 최고 → B</button></div>
+      <button id="rAuto" style="display:none;margin-top:4px;width:100%" title="직접 고른 A · B를 풀고, 범위를 바꿀 때마다 자동으로 고릅니다">↺ A · B 자동 선택으로</button>
       <label class="sub" style="display:block;margin:8px 0 4px"><input type="checkbox" id="rBestOnly" checked> 드라이버별 최고 기록만</label>
       <label class="sub" style="display:block;margin:4px 0"><input type="checkbox" id="rAll"> 랩별로 고르기 <span style="opacity:.7">(세션의 모든 랩)</span></label>
       <select id="rDrv" style="display:none;margin-bottom:4px"></select>
@@ -339,8 +346,8 @@ function renderSessions(){
   const every=[...map.entries()].sort((x,y)=> y[1].date.localeCompare(x[1].date)), ty=v=>v.type.replace(/_/g,' ');
   const tc=countBy(every,x=>x[1].track), ft=fillSel('tTrack',[...tc.keys()].sort((a,b)=>a.localeCompare(b)).map(k=>[k,k+' ('+tc.get(k)+')']),'전체 트랙 ('+every.length+')');
   const a1=every.filter(x=>!ft||x[1].track===ft), yc=countBy(a1,x=>ty(x[1])), fy=fillSel('tType',[...yc.keys()].sort((a,b)=>a.localeCompare(b)).map(k=>[k,k+' ('+yc.get(k)+')']),'전체 세션');
-  const a2=a1.filter(x=>!fy||ty(x[1])===fy), dc=countBy(a2,x=>x[1].date.slice(0,10)), fd=fillSel('tDate',[...dc.keys()].sort().reverse().map(k=>[k,k+' ('+dc.get(k)+')']),'전체 날짜');
-  const arr=a2.filter(x=>!fd||x[1].date.slice(0,10)===fd);
+  const a2=a1.filter(x=>!fy||ty(x[1])===fy), dc=countBy(a2,x=>x[1].date.slice(0,10)), fd=fillSel('tDate',PER_OPTS.concat([...dc.keys()].sort().reverse().map(k=>[k,k+' ('+dc.get(k)+')'])),'전체 날짜');
+  const arr=a2.filter(x=>inPeriod(x[1].date.slice(0,10),fd));
   // a session folder that carries a name after "track_session" was exported by someone -> show whose record it is
   const tagOf=(k,v)=>{ const m=k.match(/^\d{8}_\d{4}_(.*)$/); if(!m) return ''; const base=(v.track+'_'+v.type).replace(/[^\p{L}\p{N}_-]/gu,'_'); return m[1].startsWith(base+'_')?' · 📥 '+m[1].slice(base.length+1):''; };
   S.sessKeys=new Set(arr.map(x=>x[0])); const totalLaps=arr.reduce((n,x)=>n+x[1].n,0);
@@ -1095,14 +1102,15 @@ function splitLabel(label, trackLast){ const n=String(label||'').trim(), lo=n.to
 function fillSel(id, vals, allLabel){ const s=$(id), prev=s.value;
   s.innerHTML=`<option value="">${esc(allLabel)}</option>`+vals.map(v=>`<option value="${esc(v[0])}">${esc(v[1])}</option>`).join('');
   s.value=[...s.options].some(o=>o.value===prev)?prev:''; return s.value; }
+const PER_OPTS=[['d7','최근 7일'],['d30','최근 30일']];
 const countBy=(arr,fn)=>{ const m=new Map(); for(const x of arr){ const k=fn(x); if(k) m.set(k,(m.get(k)||0)+1); } return m; };
 function renderHistList(){
   const hide=$('hJic').checked, base=H.list.filter(x=>!hide||!x.jic);
   for(const x of base) if(!x.track){ const sp=splitLabel(x.label, x.src==='png'); x.track=sp[0]; x.type=sp[1]||'기타'; }
   const tc=countBy(base,x=>x.track), ft=fillSel('hTrack',[...tc.keys()].sort((a,b)=>a.localeCompare(b)).map(k=>[k,k+' ('+tc.get(k)+')']),'전체 트랙 ('+base.length+')');
   const b1=base.filter(x=>!ft||x.track===ft), yc=countBy(b1,x=>x.type), fy=fillSel('hType',[...yc.keys()].sort((a,b)=>a.localeCompare(b)).map(k=>[k,k+' ('+yc.get(k)+')']),'전체 세션');
-  const b2=b1.filter(x=>!fy||x.type===fy), dc=countBy(b2,x=>x.date.slice(0,10)), fd=fillSel('hDate',[...dc.keys()].sort().reverse().map(k=>[k,k+' ('+dc.get(k)+')']),'전체 날짜');
-  const items=b2.filter(x=>!fd||x.date.slice(0,10)===fd);
+  const b2=b1.filter(x=>!fy||x.type===fy), dc=countBy(b2,x=>x.date.slice(0,10)), fd=fillSel('hDate',PER_OPTS.concat([...dc.keys()].sort().reverse().map(k=>[k,k+' ('+dc.get(k)+')'])),'전체 날짜');
+  const items=b2.filter(x=>inPeriod(x.date.slice(0,10),fd));
   $('hList').innerHTML = `<div class="sub" style="margin-bottom:4px">${items.length}개 세션 · ★ = 이 프로그램이 직접 기록 · PnG = Pits n' Giggles 저장 파일</div>` +
     items.slice(0,600).map(x=>`<div class="hrow ${H.sel===x.src+':'+x.f?'on':''}" data-k="${esc(x.src+':'+x.f)}"><b>${esc(x.label)}</b>${x.jic?'<span class="tag">중간저장</span>':''}<br><span class="sub">${esc(x.date)} · ${x.src==='own'?'★ 직접 기록':'PnG'}</span></div>`).join('');
 }
@@ -1654,46 +1662,67 @@ async function initRec(){
   if(sel.value!==R.track || !R.rows.length) loadTrackRows(sel.value); else renderRecList();
 }
 async function loadTrackRows(track){
-  R.track=track; R.rows=[]; R.A=R.B=null; R.zoom.k=1; R.zoom.ox=R.zoom.oy=0; R.follow=false; const my=++R.token;
+  R.track=track; R.rows=[]; R.A=R.B=null; R.pA=R.pB=false; R.zoom.k=1; R.zoom.ox=R.zoom.oy=0; R.follow=false; const my=++R.token;
   const list=H.list.filter(x=>!x.jic&&trackOf(x.label)===track).slice(0,80); let i=0;
   for(const x of list){
     $('rProg').textContent=`세션 읽는 중… ${++i}/${list.length}`;
     const key=x.src+':'+x.f; let rows=R.cache.get(key);
     if(!rows){ rows=[]; try{ const r=await api((x.src==='own'?'/api/session?f=':'/api/png?f=')+encodeURIComponent(x.f)); if(r.ok){ const j=await r.json(); const s=x.src==='own'?j:normPng(j);
-        for(const c of s.cars||[]){ const l=bestLapOf(c); if(l) rows.push({id:key+'|'+c.name, laps:c.laps.filter(q=>q.ms>0), driver:c.name, isPlayer:!!c.isPlayer, team:c.team||'', date:x.date, type:x.label, lap:l, L:s.trackLength||0, s2:s.s2Start||0, s3:s.s3Start||0, tyre:l.tyre||''}); } } }catch(e){}
+        for(const c of s.cars||[]){ const l=bestLapOf(c); if(l) rows.push({id:key+'|'+c.name, sess:key, laps:c.laps.filter(q=>q.ms>0), driver:c.name, isPlayer:!!c.isPlayer, team:c.team||'', date:x.date, type:x.label, lap:l, L:s.trackLength||0, s2:s.s2Start||0, s3:s.s3Start||0, tyre:l.tyre||''}); } } }catch(e){}
       R.cache.set(key,rows); }
     if(my!==R.token) return; R.rows.push(...rows);
   }
   R.rows.sort((a,b)=>a.lap.ms-b.lap.ms);
   // 날짜 목록 (최신 날짜가 맨 위). 처음에는 가장 최근 날짜만 보여 준다.
-  const days=new Map(); for(const r of R.rows){ const d=dayOf(r); if(!days.has(d)) days.set(d,new Set()); days.get(d).add(r.type); }
-  const arr=[...days.keys()].sort().reverse();
-  $('rDate').innerHTML=arr.map(d=>`<option value="${esc(d)}">${esc(d)} (${days.get(d).size}세션)</option>`).join('')+(arr.length>1?'<option value="">전체 날짜</option>':'');
-  R.date=arr[0]||''; $('rDate').value=R.date; R.nSess=list.length;
+  // 세션 목록: 날짜별로 달린 순서(1번째, 2번째 …)
+  const sm=new Map(); for(const r of R.rows) if(!sm.has(r.sess)) sm.set(r.sess,{k:r.sess,date:r.date,day:dayOf(r),type:r.type,kind:kindOfType(r.type)});
+  R.sess=[...sm.values()].sort((a,b)=>a.date.localeCompare(b.date)); const cnt=new Map(); for(const s of R.sess){ const n=(cnt.get(s.day)||0)+1; cnt.set(s.day,n); s.no=n; } R.sess.reverse(); R.sessBy=sm;
+  const arr=[...cnt.keys()].sort().reverse();
+  $('rDate').innerHTML='<option value="">전체 기간</option><option value="d7">최근 7일</option><option value="d30">최근 30일</option><option value="range">기간 직접 선택…</option>'+arr.map(d=>`<option value="${esc(d)}">${esc(d)} (${cnt.get(d)}세션)</option>`).join('');
+  $('rFrom').innerHTML=$('rTo').innerHTML=arr.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join(''); $('rFrom').value=arr[arr.length-1]||''; $('rTo').value=arr[0]||'';
+  R.date=arr[0]||''; $('rDate').value=R.date; $('rKind').value=''; $('rSess').value=''; R.nSess=list.length; fillRecSess();
   pickRecDefault(); renderRecList(); renderRec();
 }
 function dayOf(r){ return String(r.date||'').slice(0,10); }
-function recRows(){ return R.date ? R.rows.filter(r=>dayOf(r)===R.date) : R.rows.slice().sort((a,b)=>dayOf(b).localeCompare(dayOf(a))||a.lap.ms-b.lap.ms); }
-function pickRecDefault(){
-  const rows=recRows().slice().sort((a,b)=>a.lap.ms-b.lap.ms);
-  const mine=rows.find(r=>r.isPlayer); R.B=(mine||rows[1]||rows[0]||{}).id||null; const ref=rows.find(r=>r.id!==R.B&&(!mine||r.driver!==mine.driver)); R.A=ref?ref.id:null;
+const kindOfType=t=>/race/i.test(t)?'r':/quali|shootout/i.test(t)?'q':'p', KIND_KO={r:'레이스',q:'퀄리파잉',p:'연습 · 기타'};
+// 기간 값(전체 '' · d7 · d30 · range · 날짜)에 맞는 날인지
+function inPeriod(day, v){ if(!v) return true; if(v==='range') return day>=$('rFrom').value&&day<=$('rTo').value;
+  if(v==='d7'||v==='d30'){ const t=new Date(); t.setDate(t.getDate()-(v==='d7'?6:29)); const p=n=>String(n).padStart(2,'0'); return day>=t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate()); }
+  return day===v; }
+// 기간 · 종류에 맞는 세션만 「몇 번째 세션」 목록에 넣는다 (고른 세션이 남아 있으면 유지)
+function fillRecSess(){
+  $('rRange').style.display=R.date==='range'?'flex':'none';
+  const kd=$('rKind').value, l=(R.sess||[]).filter(s=>inPeriod(s.day,R.date)&&(!kd||s.kind===kd)), prev=$('rSess').value, one=/^\d/.test(R.date||'');
+  $('rSess').innerHTML=`<option value="">모든 세션 (${l.length}개)</option>`+l.map(s=>`<option value="${esc(s.k)}">${one?'':esc(s.day.slice(5))+' · '}${s.no}번째 세션 · ${esc(s.date.slice(11,16))} ${KIND_KO[s.kind]}</option>`).join('');
+  $('rSess').value=l.some(s=>s.k===prev)?prev:''; R.sessN=l.length; R.ok=new Set(($('rSess').value?l.filter(s=>s.k===$('rSess').value):l).map(s=>s.k));
 }
+function recRangeTxt(){ const s=$('rSess').value&&(R.sess||[]).find(x=>x.k===$('rSess').value); if(s) return s.day+' '+s.no+'번째 세션';
+  return (R.date==='d7'?'최근 7일':R.date==='d30'?'최근 30일':R.date==='range'?$('rFrom').value+' ~ '+$('rTo').value:R.date||'전체 기간')+($('rKind').value?' · '+KIND_KO[$('rKind').value]:'')+' · '+(R.sessN||0)+'개 세션'; }
+function recRows(){ const l=R.rows.filter(r=>!R.ok||R.ok.has(r.sess)); return /^\d/.test(R.date||'')?l:l.sort((a,b)=>dayOf(b).localeCompare(dayOf(a))||a.lap.ms-b.lap.ms); }
+// 자동 선택: B = 범위 안 내 최고, A = 범위 안 다른 드라이버 최고. 직접 고른 쪽(pA · pB)은 그대로 둔다
+function pickRecDefault(){
+  const rows=recRows().slice().sort((a,b)=>a.lap.ms-b.lap.ms), mine=rows.find(r=>r.isPlayer);
+  if(!R.pB) R.B=((mine&&mine.id!==R.A?mine:null)||rows.find(r=>r.id!==R.A&&r!==rows[0])||rows.find(r=>r.id!==R.A)||{}).id||null;
+  if(!R.pA){ const b=recFind(R.B), ref=rows.find(r=>r.id!==R.B&&(!b||r.driver!==b.driver))||rows.find(r=>r.id!==R.B); R.A=ref?ref.id:null; }
+}
+function recFilter(){ fillRecSess(); pickRecDefault(); renderRecList(); renderRec(); }
 // a row id may point at one particular lap of that driver's session: "<row id>##<lap number>"
 function recFind(id){ if(!id) return null; const k=id.indexOf('##'); if(k<0) return R.rows.find(r=>r.id===id)||null;
   const r=R.rows.find(q=>q.id===id.slice(0,k)), n=+id.slice(k+2), l=r&&(r.laps||[]).find(q=>q.n===n); return l?Object.assign({},r,{id, lap:l, lapN:n, tyre:l.tyre||r.tyre}):null; }
 function renderRecList(){
+  $('rAuto').style.display=R.pA||R.pB?'':'none';
   let rows=recRows(); const all=$('rAll').checked, dsel=$('rDrv'); dsel.style.display=all?'':'none'; $('rBestOnly').parentElement.style.display=all?'none':'block';
   if(all){
     const prev=dsel.value, names=[...new Set(rows.map(r=>r.driver))].sort((a,b)=>a.localeCompare(b)), me=rows.find(r=>r.isPlayer);
     dsel.innerHTML='<option value="">전체 드라이버</option>'+names.map(n=>`<option value="${esc(n)}">${me&&me.driver===n?'★ ':''}${esc(n)}</option>`).join('');
     if(names.includes(prev)) dsel.value=prev;
     const f=dsel.value, out=[]; for(const r of rows){ if(f&&r.driver!==f) continue; for(const l of r.laps||[]) out.push(Object.assign({},r,{id:r.id+'##'+l.n, lap:l, lapN:l.n})); }
-    $('rProg').textContent=`${R.date||'전체 날짜'} · 랩 ${out.length}개`+(out.length>700?' (700개까지만 표시 — 드라이버를 고르세요)':'');
+    $('rProg').textContent=`${recRangeTxt()} · 랩 ${out.length}개`+(out.length>700?' (700개까지만 표시 — 드라이버를 고르세요)':'');
     $('rLaps').querySelector('tbody').innerHTML=out.slice(0,700).map(r=>`<tr class="${r.isPlayer?'me':''} ${R.A===r.id?'rowA':''} ${R.B===r.id?'rowB':''}"><td title="${esc(r.driver+' · '+r.type)}">${R.A===r.id?'<span class="mk" style="background:var(--a)">A</span>':''}${R.B===r.id?'<span class="mk" style="background:var(--b)">B</span>':''}${r.isPlayer?'★ ':''}${esc(r.driver.slice(0,10))} <b>L${r.lapN}</b></td><td style="${r.lap.valid?'':'color:#777'}" title="${r.lap.valid?'':'무효 랩'}">${fmtT(r.lap.ms)}</td><td class="sub">${esc(r.date.slice(5,10))} ${esc(r.lap.tyre||'')}</td>`+
       `<td><button data-id="${esc(r.id)}" data-w="A" class="${R.A===r.id?'selA':''}">A</button> <button data-id="${esc(r.id)}" data-w="B" class="${R.B===r.id?'selB':''}">B</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">기록이 없습니다</td></tr>';
     return;
   }
-  $('rProg').textContent=`${R.date||'전체 날짜'} · 베스트 랩 ${rows.length}개`+(R.date?'':` · ${R.nSess||0}개 세션`);
+  $('rProg').textContent=`${recRangeTxt()} · 베스트 랩 ${rows.length}개`+(R.nSess>=80?' (이 트랙의 최근 80개 세션까지 읽습니다)':'');
   if($('rBestOnly').checked){ const seen=new Set(); rows=rows.filter(r=>{ if(r.id===R.A||r.id===R.B) return true; if(seen.has(r.driver)) return false; seen.add(r.driver); return true; }); }
   $('rLaps').querySelector('tbody').innerHTML=rows.slice(0,300).map(r=>`<tr class="${r.isPlayer?'me':''} ${R.A===r.id?'rowA':''} ${R.B===r.id?'rowB':''}"><td title="${esc(r.driver+' · '+r.type)}">${R.A===r.id?'<span class="mk" style="background:var(--a)">A</span>':''}${R.B===r.id?'<span class="mk" style="background:var(--b)">B</span>':''}${r.isPlayer?'★ ':''}${esc(r.driver.slice(0,12))}</td><td>${fmtT(r.lap.ms)}</td><td class="sub">${esc(r.date.slice(2,10))}</td>`+
     `<td><button data-id="${esc(r.id)}" data-w="A" class="${R.A===r.id?'selA':''}">A</button> <button data-id="${esc(r.id)}" data-w="B" class="${R.B===r.id?'selB':''}">B</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">기록이 없습니다</td></tr>';
@@ -1861,8 +1890,14 @@ $('helpBtn').addEventListener('click', showHelp); $('helpClose').addEventListene
 $('helpDlg').addEventListener('click', e=>{ if(e.target===$('helpDlg')) $('helpDlg').style.display='none'; });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') $('helpDlg').style.display='none'; });
 if(location.hash==='#help') setTimeout(showHelp, 800);
-$('rDate').addEventListener('change', ()=>{ R.date=$('rDate').value; pickRecDefault(); renderRecList(); renderRec(); });
-$('rLaps').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; R[b.dataset.w]=b.dataset.id; renderRecList(); renderRec(); });
+$('rDate').addEventListener('change', ()=>{ R.date=$('rDate').value; recFilter(); });
+$('rFrom').addEventListener('change', ()=>{ if($('rFrom').value>$('rTo').value) $('rTo').value=$('rFrom').value; recFilter(); });
+$('rTo').addEventListener('change', ()=>{ if($('rTo').value<$('rFrom').value) $('rFrom').value=$('rTo').value; recFilter(); });
+$('rKind').addEventListener('change', recFilter); $('rSess').addEventListener('change', recFilter);
+$('rPut').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; const rows=recRows().slice().sort((x,y)=>x.lap.ms-y.lap.ms), r=b.dataset.me==='1'?rows.find(x=>x.isPlayer):rows[0];
+  if(!r){ alert(b.dataset.me==='1'?'이 범위에는 내 기록이 없습니다.':'이 범위에는 기록이 없습니다.'); return; } R[b.dataset.w]=r.id; R['p'+b.dataset.w]=true; pickRecDefault(); renderRecList(); renderRec(); });
+$('rAuto').addEventListener('click', ()=>{ R.pA=R.pB=false; pickRecDefault(); renderRecList(); renderRec(); });
+$('rLaps').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; R[b.dataset.w]=b.dataset.id; R['p'+b.dataset.w]=true; renderRecList(); renderRec(); });
 $('dir').addEventListener('change', async e=>{ const n=addLocalFiles(e.target.files); e.target.value=''; if(!n){ alert('이 폴더에서 세션 기록을 찾지 못했습니다. Pits n\' Giggles 의 data 폴더나 TeamRadio 의 laps 폴더를 선택하세요.'); return; }
   pollStatus(); R.cache.clear(); R.rows=[]; await loadIndex(); await loadSessions(); if(R.mode==='rec') initRec(); });
 window.addEventListener('resize', ()=>{ if(R.mode==='rec'&&H.page==='cmp') renderRec(); });
