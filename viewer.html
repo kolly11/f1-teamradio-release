@@ -458,15 +458,24 @@ function peakdet(v, delta){
     else if(x>mn+delta){ mins.push(mnp); mx=x; mxp=i; lookMax=true; } }
   return {maxs, mins};
 }
+// 정점까지 브레이크를 밟은(또는 액셀을 뗀) 구간들 (s 시작 · e 끝 · pk 최대 %). dep = 그 지점의 깊이 %, 앞 코너에서 이미 끝난 것은 뺀다
+function pedalZones(dep, from, ap, start, on, min){ const z=[]; let c=null;
+  for(let i=from;i<=ap;i++){ const v=dep(i); if(v>on){ if(!c) z.push(c={s:i,e:i,pk:0}); c.e=i; c.pk=Math.max(c.pk,v); } else c=null; }
+  return z.filter(x=>x.pk>min&&x.e>start); }
+// 두 랩에서 같은 감속끼리 짝짓는다: 둘 다 깊게 밟았고 시작점이 가까운 쌍. 둘 다 브레이크면 브레이크로, 아니면 액셀을 뗀 지점으로 비교한다. 코너 중간에 살짝 더 밟은 브레이크는 dabs 로 센다
+function pairBrakes(a, b){ if(a.brake==null||b.brake==null) return; const k=a.lift||b.lift?'lifts':'zones', za=a[k], zb=b[k]; if(!za.length||!zb.length) return;
+  const ma=Math.max(...za.map(x=>x.pk)), mb=Math.max(...zb.map(x=>x.pk)); let best=-1e9;
+  for(const x of za) for(const y of zb){ const v=(x.pk/ma)*(y.pk/mb)-Math.abs(x.s-y.s)/100; if(v>best){ best=v; a.brake=x.s; b.brake=y.s; } }
+  if(k==='zones') for(const [m,z] of [[a,za],[b,zb]]){ const d=z.filter((x,i)=>i>0&&x.s>m.brake&&x.s-z[i-1].e>=20); m.dabs=d.length; m.dabPk=d.length?Math.max(...d.map(x=>x.pk)):0; } }
 function cornerMetrics(R, seg, hasTel){
   const n=R.spd.length, lo=Math.max(0,seg.apex-60), hi=Math.min(n-1,seg.apex+60);
   let ap=lo; for(let i=lo;i<=hi;i++) if(R.spd[i]<R.spd[ap]) ap=i;
   const m={apex:ap, vmin:R.spd[ap], vend:R.spd[Math.min(n-1,seg.end)], brake:null, lift:false, thrOn:null};
   if(!hasTel) return m;
   const ws=Math.max(0,seg.start-80);
-  let i=ap; while(i>ws && R.brk[i]<=10) i--;
-  if(R.brk[i]>10){ while(i>ws && R.brk[i-1]>5) i--; m.brake=i; }
-  else { i=ap; if(R.thr[i]<90){ while(i>ws && R.thr[i-1]<90) i--; m.brake=i; m.lift=true; } }
+  const z=m.zones=pedalZones(k=>R.brk[k],ws,ap,seg.start,5,10), zl=m.lifts=pedalZones(k=>100-R.thr[k],ws,ap,seg.start,10,20);
+  if(z.length) m.brake=z.reduce((x,y)=>y.pk>x.pk?y:x).s;   // 가장 세게 밟은 본 브레이킹의 시작
+  else if(zl.length){ m.brake=zl.reduce((x,y)=>y.pk>x.pk?y:x).s; m.lift=true; }   // 브레이크 없이 액셀만 뗐다
   for(let k=ap;k<=Math.min(n-1,seg.end);k++){ if(R.thr[k]>=90){ m.thrOn=k; break; } }
   return m;
 }
@@ -492,7 +501,7 @@ function compare(lapA, lapB){
     s.loss = delta[s.end]-delta[s.start]; s.uA=usage(A,s.start,s.end); s.uB=usage(B,s.start,s.end);
     if(s.apex==null){ s.vendA=A.spd[s.end]; s.vendB=B.spd[s.end]; continue; }
     s.entryLoss = delta[s.apex]-delta[s.start]; s.exitLoss = delta[s.end]-delta[s.apex];
-    s.mA=cornerMetrics(A,s,lapA.meta.hasTel); s.mB=cornerMetrics(B,s,lapB.meta.hasTel);
+    s.mA=cornerMetrics(A,s,lapA.meta.hasTel); s.mB=cornerMetrics(B,s,lapB.meta.hasTel); pairBrakes(s.mA,s.mB);
     s.vendA=s.mA.vend; s.vendB=s.mB.vend;
     s.dBrake = (bothTel && s.mA.brake!=null && s.mB.brake!=null) ? s.mB.brake-s.mA.brake : null;
     s.dThr = (bothTel && s.mA.thrOn!=null && s.mB.thrOn!=null) ? s.mB.thrOn-s.mA.thrOn : null;
@@ -529,6 +538,7 @@ function diagnose(s){
     if(s.dBrake<-8) out.push(`${word} 시작이 ${Math.round(-s.dBrake)}m 빠름 → 더 늦게`);
     else if(s.dBrake>8 && (s.dV<-3 || s.exitLoss>0.03)) out.push(`${word}이 ${Math.round(s.dBrake)}m 늦어 진입 과속 → 코너 안/탈출에서 손해`);
   }
+  if((s.mB.dabs||0)>(s.mA.dabs||0)) out.push(`코너 중간에 브레이크를 한 번 더 밟음 (최대 ${Math.round(s.mB.dabPk)}%)`);
   if(s.mA.brake==null && s.mB.brake!=null) out.push('기준 랩은 감속 없이 통과(전개) — 여기서 리프트/브레이크함');
   if(s.dV<-4) out.push(`최저속도 ${Math.round(-s.dV)} km/h 낮음 → 코너 속도 더 가져가기`);
   else if(s.dV>4 && s.exitLoss>0.03) out.push('최저속도는 높지만 탈출이 느림 → 진입을 조금 줄이고 일찍 가속');
