@@ -251,6 +251,7 @@ function compare(lapA, lapB) {
   for (const s of segs) if (s.tname) { s.short = s.tname; s.name = s.turns.length ? s.tname.slice(1) + '번 코너' : s.tname; }
   segs.rest = rest || [];
   if (!segs.length) segs.push({ name: '전체', start: 0, end: n - 1, apex: null });
+  const tail = segs[segs.length - 1].end; if (n - 1 - tail > 30) segs.push({ name: '마지막 직선', start: tail, end: n - 1, apex: null });   // 마지막 코너 구간 뒤 결승선까지도 넣어야 합계가 한 랩이 된다
   const bothTel = lapA.meta.hasTel && lapB.meta.hasTel;
   for (const s of segs) {
     s.loss = delta[s.end] - delta[s.start]; s.uA = usage(A, s.start, s.end); s.uB = usage(B, s.start, s.end);
@@ -551,7 +552,8 @@ function render(fresh) {
     <div class="note">코너 번호는 상대 랩의 속도 기록에서 감속 구간을 자동으로 찾아 순서대로 붙인 것이라, 연속 코너가 하나로 묶이면 공식 코너 번호와 다를 수 있습니다.</div></section>`;
   const mx = Math.max(0.05, ...c.segs.map(s => Math.abs(s.loss)));
   $('bars').innerHTML = c.segs.map((s, k) => { const w = Math.abs(s.loss) / mx * 50;
-    return `<div class="brow" data-k="${k}"><span class="nm">${s.name}</span><span class="tr"><u></u><i style="${s.loss >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${s.loss >= 0 ? C.red : C.green}"></i></span><span class="v ${cls(s.loss)}">${sgn(s.loss)}</span></div>`; }).join('');
+    return `<div class="brow" data-k="${k}"><span class="nm">${s.name}</span><span class="tr"><u></u><i style="${s.loss >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${s.loss >= 0 ? C.red : C.green}"></i></span><span class="v ${cls(s.loss)}">${sgn(s.loss)}</span></div>`; }).join('') + (() => { const add = f => c.segs.reduce((x, s) => x + (f(s.loss) ? s.loss : 0), 0), t = add(() => true);
+    return `<div class="brow tot" title="모든 구간의 손익을 더한 값"><span class="nm">합계</span><span class="totm">이득 <b class="gain">${sgn(add(v => v < 0))}</b> · 손해 <b class="loss">${sgn(add(v => v > 0))}</b></span><span class="v ${cls(t)}">${sgn(t)}</span></div>`; })();
   const e2 = v => v == null ? '–' : v.toFixed(2);
   $('tbl').innerHTML = '<thead><tr><th>구간</th><th>손익(초)</th><th>최저속도 우리 / 상대</th><th>브레이킹 시작</th><th>풀스로틀 복귀</th><th>배터리 사용 우리 / 상대 (MJ)</th><th style="text-align:left">진단</th></tr></thead><tbody>' +
     c.segs.map((s, k) => `<tr data-k="${k}"><td>${s.name}</td><td class="${cls(s.loss)}">${sgn(s.loss)}</td>` +
