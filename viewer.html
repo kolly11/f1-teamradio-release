@@ -496,6 +496,7 @@ function compare(lapA, lapB){
   for(const s of segs) if(s.tname){ s.name=s.tname; s.short=s.tname; }
   segs.ticks=segs.filter(s=>s.apex!=null).map(s=>({x:s.apex,t:s.short})).concat((rest||[]).map(r=>({x:r.x,t:'T'+r.n,dim:true})));
   if(!segs.length) segs.push({name:'전체', start:0, end:n-1, apex:null});
+  const tail=segs[segs.length-1].end; if(n-1-tail>30) segs.push({name:'마지막 직선', start:tail, end:n-1, apex:null});   // 마지막 코너 구간 뒤 결승선까지도 넣어야 합계가 한 랩이 된다
   const bothTel = lapA.meta.hasTel && lapB.meta.hasTel;
   for(const s of segs){
     s.loss = delta[s.end]-delta[s.start]; s.uA=usage(A,s.start,s.end); s.uB=usage(B,s.start,s.end);
@@ -854,9 +855,10 @@ function ovMount(id,cmp){
   box.innerHTML='<ul class="ins">'+insightsOf(cmp).map(x=>`<li class="${x[0]}">${x[1]}</li>`).join('')+'</ul>'+
     `<div class="ovgrid"><div><canvas class="ovmap" id="${id}Map"></canvas></div><div><div class="sub" style="margin-bottom:4px">코너별 손익 B−A (초) — 왼쪽 초록 = B가 빠름 · 오른쪽 빨강 = B가 느림</div><div class="ovbars" id="${id}Bars">`+
     cmp.segs.map((s,k)=>{ const w=Math.abs(s.loss)/mx*50, bar=s.loss>=0?`left:50%;width:${w}%;background:${C.loss}`:`right:50%;width:${w}%;background:${C.gain}`;
-      return `<div class="brow" data-k="${k}" title="${esc(s.diag||'')}"><span class="nm">${s.name}</span><span class="tr"><u></u><i style="${bar}"></i></span><span class="v ${s.loss>0.005?'lossT':s.loss<-0.005?'gainT':''}">${sgn(s.loss)}</span></div>`; }).join('')+'</div></div></div>';
+      return `<div class="brow" data-k="${k}" title="${esc(s.diag||'')}"><span class="nm">${s.name}</span><span class="tr"><u></u><i style="${bar}"></i></span><span class="v ${s.loss>0.005?'lossT':s.loss<-0.005?'gainT':''}">${sgn(s.loss)}</span></div>`; }).join('')+(()=>{ const add=f=>cmp.segs.reduce((x,s)=>x+(f(s.loss)?s.loss:0),0), t=add(()=>true);
+      return `<div class="brow tot" title="모든 구간의 손익을 더한 값 = B와 A의 랩 타임 차이"><span class="nm">합계</span><span class="totm">이득 <b class="gainT">${sgn(add(v=>v<0))}</b> · 손해 <b class="lossT">${sgn(add(v=>v>0))}</b></span><span class="v ${t>0?'lossT':'gainT'}">${sgn(t)}</span></div>`; })()+'</div></div></div>';
   const pick=k=>{ const o=OV[id]; o.hot=o.hot===k?-1:k; for(const el of $(id+'Bars').children) el.classList.toggle('hot', +el.dataset.k===o.hot); ovDraw(id); };
-  $(id+'Bars').onclick=e=>{ const r=e.target.closest('.brow'); if(r) pick(+r.dataset.k); };
+  $(id+'Bars').onclick=e=>{ const r=e.target.closest('.brow[data-k]'); if(r) pick(+r.dataset.k); };
   $(id+'Map').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, h=OV[id].hit.find(q=>Math.abs(q.x-x)<=q.w/2+3&&Math.abs(q.y-y)<=13);
     if(h){ pick(h.k); const bars=$(id+'Bars'), el=bars.querySelector('.hot'); if(el) bars.scrollTop=Math.max(0,el.offsetTop-bars.offsetTop-bars.clientHeight/2); } };
   ovDraw(id);
@@ -994,7 +996,7 @@ function consPickHtml(pool){
     pool.map(m=>`<button data-f="${esc(m.file)}" title="${esc(m.session)}">${esc(String(m.date||'').slice(5,16))} · L${m.lap} · <b>${fmtT(m.lapTimeMs)}</b></button>`).join('')+'</div>';
 }
 async function renderConsistency(){
-  const cmp=S.cmp; if(!cmp) return; const tail=cmp.segs.length?cmp.segs[cmp.segs.length-1].end:0, segs=cmp.n-1-tail>30?cmp.segs.concat([{name:'마지막 직선',start:tail,end:cmp.n-1,apex:null}]):cmp.segs;   // 마지막 코너 구간 뒤 결승선까지도 넣어야 합계가 한 랩이 된다
+  const cmp=S.cmp; if(!cmp) return; const segs=cmp.segs;
   const box=$('cons'), tok=++CO.token;
   const track=cmp.lapB.meta.track, sess=cmp.lapB.meta.session;
   const sel=consLaps(track,sess), mine=sel.laps, wide=mine.some(m=>m.session!==mine[0].session), pick=!!sel.pool; $('coN').disabled=pick; $('coPick').style.display=pick?'':'none';
