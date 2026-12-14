@@ -672,7 +672,10 @@ function lossInfo(st, s) {
   const loss = Math.round(B / A * 10) / 10, pm = Math.round(1.96 / Math.sqrt(A) * 10) / 10;
   const base = (PIT_MEASURED[s.track] ? '측정 기준값 ' : PIT_EST[s.track] ? '추정 기준값 ' : PIT_TABLE[s.track] ? '기준값 ' : '공통 기본값 ') + prior + '초';
   const parts = [base]; if (sv) parts.push('누적 ' + sv + '회'); if (rn) parts.push((st.demo ? '데모 레이스 ' : '이번 레이스 ') + rn + '회');
-  return { loss, pm, src: tname + ' 예측 ' + loss + '초 ±' + pm + ' · ' + parts.join(' + ') + (st.demo ? ' (데모 값은 저장되지 않습니다)' : sv + rn ? '' : ' · 레이스를 할수록 정확해집니다') };
+  // 실제 정지 시간(타이어 교체로 서 있던 시간): 이번 레이스에서 잰 값이 있으면 그것, 없으면 이 트랙 누적
+  const stN = st.pitStopN || 0, stS = st.demo ? 0 : st.stopSavedN || 0;
+  const stop = stN ? ' · 정지 ' + st.pitStop + '초(이번 ' + stN + '회)' : stS ? ' · 정지 ' + st.stopSaved + '초(누적 ' + stS + '회)' : '';
+  return { loss, pm, src: tname + ' 예측 ' + loss + '초 ±' + pm + ' · ' + parts.join(' + ') + stop + (st.demo ? ' (데모 값은 저장되지 않습니다)' : sv + rn ? '' : ' · 레이스를 할수록 정확해집니다') };
 }
 // ---- 세이프티카 · VSC: 트랙 위 차들이 평소보다 k배 느리게 달리므로, 피트에 있는 동안 잃는 거리도 그만큼 줄어든다.
 //  손실(레이스 페이스 기준) = (평소 손실 + 피트 구간을 트랙으로 달리는 시간) / k − 피트 구간을 트랙으로 달리는 시간
