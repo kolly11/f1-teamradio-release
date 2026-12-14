@@ -635,7 +635,7 @@ function applyFit() { document.body.classList.toggle('fit', fitOn); $('fitBtn').
 $('fitBtn').addEventListener('click', () => { fitOn = !fitOn; localStorage.setItem('pitwall.fit', fitOn ? '1' : '0'); applyFit(); });
 document.body.classList.toggle('fit', fitOn); $('fitBtn').textContent = fitOn ? '▣ 화면: 한눈에 보기' : '▤ 화면: 크게 보기';
 $('colBtn').addEventListener('click', () => { const s = $('cols').style; s.display = s.display === 'block' ? 'none' : 'block'; });
-$('team').addEventListener('click', e => {
+$('team').addEventListener('mousedown', e => { if (e.button) return;   // 카드가 0.4초마다 다시 그려져 click 은 놓칠 수 있다
   const b = e.target.closest('button[data-view]'); if (!b) return;
   view = b.dataset.view;
 });
