@@ -71,18 +71,24 @@ async function resolve(k) {
     if (!m || typeof m.message !== 'string') continue;
     const plain = await open(k, m.message); if (!plain) continue;
     const p = plain.split('|'); if (p.length !== 3 || p[0] !== 'TR1' || !/^https?:\/\//.test(p[1]) || !/^\d+$/.test(p[2])) continue;
-    all.push([p[2].replace(/^0+/, ''), p[1].replace(/\/+$/, '')]);
+    all.push([p[2].replace(/^0+/, ''), p[1].replace(/\/+$/, ''), +m.time || 0]);
   }
   // 시각은 아주 큰 정수라 숫자로 바꾸지 않고 문자열로 비교 (자릿수 → 사전순). 오래된 브라우저에 없는 BigInt 를 쓰지 않는다
   const cmp = (x, y) => x.length !== y.length ? x.length - y.length : x < y ? -1 : x > y ? 1 : 0;
   all.sort((a, b) => cmp(b[0], a[0]));
-  return [...new Set(all.map(x => x[1]))];   // 새로 등록된 주소부터
+  const urls = [...new Set(all.map(x => x[1]))];   // 새로 등록된 주소부터
+  urls.age = all.length && all[0][2] ? Date.now() / 1000 - all[0][2] : 0;   // 가장 최근 등록이 몇 초 전인지 (중계 서버 시각 기준)
+  return urls;
 }
+// 방장 PC에 cloudflared 가 없으면 주소가 http:// 다. https 인 이 페이지에서는 브라우저가 http 요청을 막아 응답 확인을 할 수 없으므로, 확인 없이 바로 이동한다.
+// 같은 공유기(집) 안에서만 열리는 주소는 밖에서 누르면 오류 화면만 나오므로, 이동하지 않고 링크로 보여 준다
+const lanOnly = u => { const a = new URL(u).hostname.split('.').map(Number); return a.length === 4 && (a[0] === 10 || a[0] === 127 || (a[0] === 192 && a[1] === 168) || (a[0] === 172 && a[1] >= 16 && a[1] < 32) || (a[0] === 169 && a[1] === 254) || (a[0] === 100 && a[1] >= 64 && a[1] < 128)); };
+const STALE = 40 * 60;   // 방장 PC는 30분마다 주소를 다시 등록한다 → 이보다 오래됐으면 방이 닫힌 것으로 본다
 // 실제로 응답하는 첫 주소 (방장 PC가 다시 켜져 주소가 여러 개 남아 있어도 살아 있는 것을 고른다)
 // AbortSignal.timeout 이 없는 오래된 브라우저(사파리 16 미만 등)도 6초 제한이 되게
 function timeoutSignal(ms) { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) return AbortSignal.timeout(ms); if (typeof AbortController === 'undefined') return undefined; const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }
 async function aliveOf(k, urls) {
-  for (const u of urls) { try { const pr = await fetch(u + '/ping?k=' + k.token, { cache: 'no-store', signal: timeoutSignal(6000) }); if (pr.ok && (await pr.text()) === 'ok') return u; } catch (e) { } }
+  for (const u of urls) { if (location.protocol === 'https:' && /^http:/.test(u)) continue; try { const pr = await fetch(u + '/ping?k=' + k.token, { cache: 'no-store', signal: timeoutSignal(6000) }); if (pr.ok && (await pr.text()) === 'ok') return u; } catch (e) { } }
   return null;
 }
 $('room').addEventListener('input', e => { const el = e.target, a = el.selectionStart, b = el.selectionEnd; el.value = el.value.toUpperCase(); try { el.setSelectionRange(a, b); } catch (x) { } });
@@ -98,7 +104,14 @@ async function go(room, auto) {
   try {
     const k = await derive(room), urls = await resolve(k), url = urls.length ? urls[0] : null;
     // 중계 채널의 최신 주소가 아직 살아 있는지 확인 (방장 PC가 꺼졌거나 다시 켜지는 중이면 옛 주소가 남아 있다)
-    const live = url ? await aliveOf(k, urls) : null;
+    const plain = !!url && location.protocol === 'https:' && /^http:/.test(url) && urls.age < STALE;   // 가장 최근 주소가 http
+    const live = plain ? url : url ? await aliveOf(k, urls) : null;
+    if (plain && lanOnly(url)) {
+      const dest = url + '/?k=' + k.token + '&eng=' + encodeURIComponent($('eng').value.trim());
+      say('방 「' + room + '」은 방장 PC와 같은 공유기(같은 집) 안에서만 열립니다. 같은 곳에 있으면 아래 주소를 누르세요. 밖에서 들어오려면 방장 PC의 TeamRadio 폴더에 cloudflared.exe 를 넣고 방을 다시 만들어야 합니다.', 'wait');
+      $('link').innerHTML = '<a rel="noreferrer"></a>'; const a = $('link').querySelector('a'); a.href = dest; a.textContent = dest;
+      return;
+    }
     if (url && !live) {
       say('방 「' + room + '」의 방장 PC가 응답하지 않습니다. 방장 PC가 다시 켜지거나 방을 다시 만들면 자동으로 들어갑니다… (10초마다)', 'wait');
       timer = setTimeout(() => go(room, true), 10000);
