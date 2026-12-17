@@ -283,6 +283,8 @@
   .mate h3 .tag + button, .mate h3 button + button { margin-left: 0; } .mate h3 .sp { flex: 1 1 0; min-width: 0; }
   /* ERS 칸: 숫자 · 모드 글자의 자리를 미리 잡아 둔다 → 배터리가 줄고 늘어도 열 너비(= 순위표 크기)가 변하지 않는다 */
   .ersv { display: inline-block; width: 4.2ch; text-align: right; } .ersm { display: inline-block; width: 3.4em; margin-left: 4px; font-size: .9em; }
+  .hvg { display: inline-block; width: 72px; height: 8px; border-radius: 4px; background: #2a2d33; vertical-align: middle; overflow: hidden; } .hvg i { display: block; height: 100%; background: #35b8c9; } .hvg.full i { background: var(--red); } .hvg.nocap i { background: repeating-linear-gradient(90deg, #35b8c9 0 4px, transparent 4px 7px); }
+  body.fit div.mate .hvg { width: 48px; height: 7px; } .hvm { display: none; } body.fit.tl1 div.mate .hvm { display: inline-block; width: 26px; height: 6px; } body.fit.tl1 #team .kv.hvr { display: none; } .hvmT { display: none; } body.fit.tl1 div.mate .hvmT { display: inline; }
   .otbg.hlb { background: #3a1414; color: var(--red); } .ers.hl i { background: repeating-linear-gradient(45deg, #9aa0a8 0 3px, #5b6068 3px 6px) !important; } .ersv.hlv { color: var(--red); }
   .otbg { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #12304f; color: #5ab0ff; } .otbg.on { background: #4a2a08; color: var(--orange); } .otbg.no { background: transparent; color: var(--dim); font-weight: 400; padding: 0; } .otbg i, .kv i.hf, .kv i.sf { font-style: normal; } .kv i.sf { display: none; }
   .gapv { min-width: 0; text-align: right; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; } .gapv .gs { white-space: nowrap; }
@@ -1546,6 +1548,21 @@ function gapRow(row, cars, isRace, len) {
 // ERS 회수 한도: 이번 랩은 더 충전되지 않음 (드라이버 PC가 판단해 보낸 값)
 const HLT = c => '이번 랩 ERS 회수 한도에 도달했습니다' + (c.hv ? ' (회수 ' + c.hv + ' MJ)' : '') + ' — 랩이 끝날 때까지 배터리가 더 충전되지 않습니다';
 const hlBadge = c => c.hl ? ' <span class="otbg hlb" title="' + HLT(c) + '"><i>충전 </i>한도</span>' : '';
+// 이번 랩 회수량 게이지: 회수량 / 한도 (한도는 드라이버 PC가 학습한 값). 한도에 닿으면 빨간색
+const hvRow = c => {
+  if (c.ers === undefined) return '';
+  const hv = c.hv || 0, hc = c.hc || 0, pct = hc ? Math.min(100, hv / hc * 100) : 0;
+  const tip = c.hv === undefined ? '이번 랩 ERS 회수량 (비공개이거나 아직 회수 전)' : hc ? '이번 랩 ERS 회수량 ' + hv.toFixed(2) + ' MJ / 랩당 한도 ' + hc.toFixed(2) + ' MJ' + (c.hl ? ' — 한도에 도달해 랩이 끝날 때까지 더 충전되지 않습니다' : ' — 남은 회수 ' + Math.max(0, hc - hv).toFixed(2) + ' MJ') : '이번 랩 ERS 회수량 ' + hv.toFixed(2) + ' MJ (이 트랙 · 세션의 한도는 랩이 끝나면 학습합니다)';
+  const v = c.hv === undefined ? '—' : '<span class="hvg' + (c.hl ? ' full' : '') + (hc ? '' : ' nocap') + '"><i style="width:' + (hc ? pct : 100) + '%"></i></span> <b' + (c.hl ? ' class="red"' : '') + '>' + hv.toFixed(2) + '</b>' + (hc ? ' / ' + hc.toFixed(1) : '') + ' MJ' + (c.hl ? ' <span class="red">한도</span>' : '');
+  return '<div class="kv hvr"><span title="' + tip + '">회수 / 한도</span><span title="' + tip + '">' + v + '</span></div>';
+};
+// 좁은 화면(tl1)에서는 회수 줄을 접고 ERS 줄 안에 작은 게이지로 보인다
+const hvMini = c => {
+  if (c.hv === undefined) return '';
+  const hc = c.hc || 0, pct = hc ? Math.min(100, c.hv / hc * 100) : 100;
+  const tip = '이번 랩 ERS 회수량 ' + c.hv.toFixed(2) + ' MJ' + (hc ? ' / 랩당 한도 ' + hc.toFixed(2) + ' MJ' : '') + (c.hl ? ' — 한도 도달, 랩이 끝날 때까지 더 충전되지 않습니다' : '');
+  return ' <span class="hvg hvm' + (c.hl ? ' full' : '') + (hc ? '' : ' nocap') + '" title="' + tip + '"><i style="width:' + pct + '%"></i></span>' + (c.hl ? '<span class="red hvmT" title="' + tip + '"> 한도</span>' : '');
+};
 const otBadge = c => c.otA === undefined ? '' : c.otOn ? ' <span class="otbg on" title="오버테이크 모드 작동 중">OT<i> 작동</i></span>' : c.otL ? ' <span class="otbg" title="이번 랩에 오버테이크 모드를 받음">OT<i> 받음</i></span>' : ' <span class="otbg no" title="이번 랩에는 오버테이크 모드 없음">OT<i> 없음</i></span>';
 function lapBadge(c, isRace) { if (isRace) return ''; const st = statOf(c, { race: false }); return '<div class="kv"><span>내 랩</span><span><span class="st mini ' + st[1] + '">' + STAT_EN[st[0]] + '</span>' + (st[1] === 'fly' && c.inv ? ' <span class="red">INVALID</span>' : '') + '</span></div>'; }
 function teamPanel(resp, cars, s, x) {
@@ -1558,7 +1575,7 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
       '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
       '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
-      '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hlBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
+      '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hvMini(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' + hvRow(c) +
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '');
   // 관전 중: 비어 있는 D1 · D2 자리에 고른 차를 보인다
@@ -1571,7 +1588,7 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
       '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
       '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
-      '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hlBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
+      '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hvMini(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' + hvRow(c) +
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
   $('teamInfo').textContent = resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
@@ -1609,7 +1626,7 @@ function teamPanel(resp, cars, s, x) {
         '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
         '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
         '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
-        '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hlBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
+        '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hvMini(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' + hvRow(c) +
         '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
         (row && row.pp || sm.type >= 15 && sm.type <= 17 ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (row && row.pp ? ppCell(row) : DASH) + '</span></div>' : '');   // 레이스에서는 완주 후에도 줄을 남긴다
     }
@@ -1675,7 +1692,7 @@ function render(resp) {
     if (!c) return;
     c.mate = t.name || tc.name || '팀원'; c.mateId = t.id;
     if (t.id === resp.viewId) return;
-    ['tsN', 'tsU', 'tsG', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt', 'hv', 'hl'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
+    ['tsN', 'tsU', 'tsG', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt', 'hv', 'hl', 'hc'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
   });
 
   const specCar = st.spec >= 0 ? cars.find(c => c.i === st.spec) : null;
