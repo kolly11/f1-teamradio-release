@@ -681,6 +681,7 @@ function buildCols() {
 }
 $('cols').addEventListener('change', e => {
   off[e.target.dataset.id] = !e.target.checked;
+  colDrop.n = 0;   // 열 설정을 바꾸면 좁은 화면 때문에 자동으로 숨긴 열을 되돌리고 다시 판단한다
   localStorage.setItem('pitwall.cols', JSON.stringify(off));
   buildCols(); if (last) render(last);
 });
@@ -1486,7 +1487,7 @@ function fitStandings() {
         { const hs = heads(), a = mx[1] || [], b = mx[3] || []; let slack = Math.floor(w / 0.56) - t.offsetWidth;
           const ext = hs.map((h, i) => [i, (a[i] || 0) - (b[i] || 0)]).filter(e => e[1] > 0).sort((p, q) => p[1] - q[1]), need = ext.reduce((s, e) => s + e[1], 0), slack0 = slack;
           for (const [i, d] of ext) { if (d > slack) break; slack -= d; b[i] = a[i]; hs[i].style.minWidth = b[i] + 'px'; }
-          if (need > slack0 + 2 && colDrop.n < COL_DROP.length && t.tHead && COL_DROP.slice(colDrop.n).some(id => { const c = COLS.find(k => k.id === id); return c && t.tHead.textContent.includes(c.label); })) { colDrop.n++; colDrop.w = innerWidth; setTimeout(() => { if (last) render(last); }, 0); }
+          if (need > slack0 + 2 && colDrop.n < COL_DROP.length && t.tHead && t.tBodies[0] && t.tBodies[0].rows[0] && t.tHead.rows[0] && t.tHead.rows[0].cells.length === t.tBodies[0].rows[0].cells.length /* 머리글과 행의 칸 수가 맞을 때만 (어긋난 순간에 재면 열을 잘못 숨긴다) */ && COL_DROP.slice(colDrop.n).some(id => { const c = COLS.find(k => k.id === id); return c && t.tHead.textContent.includes(c.label); })) { colDrop.n++; colDrop.w = innerWidth; setTimeout(() => { if (last) render(last); }, 0); }
           nat = t.offsetWidth; z = Math.min(1, w / nat); } } } }
     const th = t.offsetHeight, headH = t.tHead ? t.tHead.offsetHeight : 0;
     if (fixedH && th * z > hgt) z = Math.min(z, hgt / th);
@@ -1780,6 +1781,7 @@ function render(resp) {
   if (!qm) wearPanel(st, s, cars, x, race);
   // 내용이 그대로면 다시 그리지 않는다 (0.4초마다 표 전체를 새로 만드는 부담과 깜빡임을 줄임)
   const setH = (id, h) => { const e = $(id); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
+  { const th = $('thead'); if (!th.rows[0] || th.rows[0].cells.length !== vis.length) th.__h = null; }   // 안전장치: 머리글 칸 수가 보일 열 수와 다르면 무조건 다시 그린다 (값이 엉뚱한 머리글 아래로 밀리지 않게)
   setH('thead', '<tr>' + vis.map(c => '<th>' + (c.id === 'd1' ? hd1 : c.id === 'd2' ? hd2 : c.label) + '</th>').join('') + '</tr>');
   setH('tbody', cars.map(c => '<tr data-i="' + c.i + '" class="' + ((d1 && c.i === d1.i) || (d2 && c.i === d2.i) ? 'ref' : '') + (c.mate ? ' mate' : '') + (c.rs >= 4 ? ' out' : '') + (x.last.has(c.i) ? ' lastTry' : '') + '">' +
     vis.map(col => col.clip ? '<td class="clip" title="' + esc(col.r(c, x).replace(/<[^>]+>/g, '')) + '">' + col.r(c, x) + '</td>' : '<td>' + col.r(c, x) + '</td>').join('') + '</tr>').join(''));
