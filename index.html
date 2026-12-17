@@ -283,6 +283,7 @@
   .mate h3 .tag + button, .mate h3 button + button { margin-left: 0; } .mate h3 .sp { flex: 1 1 0; min-width: 0; }
   /* ERS 칸: 숫자 · 모드 글자의 자리를 미리 잡아 둔다 → 배터리가 줄고 늘어도 열 너비(= 순위표 크기)가 변하지 않는다 */
   .ersv { display: inline-block; width: 4.2ch; text-align: right; } .ersm { display: inline-block; width: 3.4em; margin-left: 4px; font-size: .9em; }
+  .otbg.hlb { background: #3a1414; color: var(--red); } .ers.hl i { background: repeating-linear-gradient(45deg, #9aa0a8 0 3px, #5b6068 3px 6px) !important; } .ersv.hlv { color: var(--red); }
   .otbg { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #12304f; color: #5ab0ff; } .otbg.on { background: #4a2a08; color: var(--orange); } .otbg.no { background: transparent; color: var(--dim); font-weight: 400; padding: 0; } .otbg i, .kv i.hf, .kv i.sf { font-style: normal; } .kv i.sf { display: none; }
   .gapv { min-width: 0; text-align: right; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; } .gapv .gs { white-space: nowrap; }
   .gapv .fb { color: var(--text, #e6edf3); font-weight: 700; opacity: .75; }
@@ -598,7 +599,7 @@ const COLS = [
   { id:'qlast', label:'전랩', m:'q', r:lastCell, w:() => W_LAP },
   { id:'ot', m:'r', label:'OT', r:(c) => c.otA === undefined ? DASH : '<span class="otb ' + (c.otL ? 'has' : '') + (c.otOn ? ' on' : '') + '" title="' + (c.otOn ? '오버테이크 모드 작동 중' : c.otL ? '이번 랩에 오버테이크 모드를 받음' : '이번 랩에는 오버테이크 모드 없음') + ' (값 ' + c.otA + ' / ' + c.otOn + ')' + (c.isPlayer && last && last.view && last.view.t2 ? ' · 원본 ' + last.view.t2 : '') + '">' + (c.otL ? (c.otOn ? '작동' : '있음') : '없음') + '</span>', w:() => '<span class="otb has on">작동</span>' },
   { id:'ers', label:'ERS', r:(c) => (c.ers === undefined || (hidden(c) && !c.tyre)) ? na(c)
-      : '<span class="ers' + (c.otL ? ' ot' : '') + '"' + (c.otL ? ' title="이번 랩 오버테이크 모드 보유"' : '') + '><i style="width:' + c.ers + '%"></i></span><span class="ersv">' + c.ers + '%</span><span class="ersm orange">' + (ERSMODE[c.ersMode] || '') + '</span>', w:() => '<span class="ers"><i></i></span><span class="ersv">100%</span><span class="ersm orange">BOOST</span>' },
+      : '<span class="ers' + (c.otL ? ' ot' : '') + (c.hl ? ' hl' : '') + '"' + (c.otL || c.hl ? ' title="' + [c.otL ? '이번 랩 오버테이크 모드 보유' : '', c.hl ? HLT(c) : ''].filter(Boolean).join(' · ') + '"' : '') + '><i style="width:' + c.ers + '%"></i></span><span class="ersv' + (c.hl ? ' hlv' : '') + '">' + c.ers + '%</span><span class="ersm orange">' + (ERSMODE[c.ersMode] || '') + '</span>', w:() => '<span class="ers"><i></i></span><span class="ersv">100%</span><span class="ersm orange">BOOST</span>' },
   { id:'d1', label:'D1 대비', r:(c, x) => vsCell(c, x.k1, x), w:() => W_GAP },
   { id:'d2', label:'D2 대비', r:(c, x) => vsCell(c, x.k2, x), w:() => W_GAP },
   { id:'int', m:'r', label:'인터벌', r:(c, x) => c.pos === 1 ? DASH : x.interval(c), w:() => W_GAP },
@@ -1541,7 +1542,11 @@ function gapRow(row, cars, isRace, len) {
     h += '<div class="kv gap opt"><span title="앞 · 뒤차의 배터리 잔량과 이번 랩 오버테이크 모드 보유 여부"><i class="hf">앞 / 뒤 배터리</i><i class="sf">⚡</i></span><span class="gapv">' + bat(fr, true) + bat(bk, false) + '</span></div>';
   }
   return h;
-}const otBadge = c => c.otA === undefined ? '' : c.otOn ? ' <span class="otbg on" title="오버테이크 모드 작동 중">OT<i> 작동</i></span>' : c.otL ? ' <span class="otbg" title="이번 랩에 오버테이크 모드를 받음">OT<i> 받음</i></span>' : ' <span class="otbg no" title="이번 랩에는 오버테이크 모드 없음">OT<i> 없음</i></span>';
+}
+// ERS 회수 한도: 이번 랩은 더 충전되지 않음 (드라이버 PC가 판단해 보낸 값)
+const HLT = c => '이번 랩 ERS 회수 한도에 도달했습니다' + (c.hv ? ' (회수 ' + c.hv + ' MJ)' : '') + ' — 랩이 끝날 때까지 배터리가 더 충전되지 않습니다';
+const hlBadge = c => c.hl ? ' <span class="otbg hlb" title="' + HLT(c) + '"><i>충전 </i>한도</span>' : '';
+const otBadge = c => c.otA === undefined ? '' : c.otOn ? ' <span class="otbg on" title="오버테이크 모드 작동 중">OT<i> 작동</i></span>' : c.otL ? ' <span class="otbg" title="이번 랩에 오버테이크 모드를 받음">OT<i> 받음</i></span>' : ' <span class="otbg no" title="이번 랩에는 오버테이크 모드 없음">OT<i> 없음</i></span>';
 function lapBadge(c, isRace) { if (isRace) return ''; const st = statOf(c, { race: false }); return '<div class="kv"><span>내 랩</span><span><span class="st mini ' + st[1] + '">' + STAT_EN[st[0]] + '</span>' + (st[1] === 'fly' && c.inv ? ' <span class="red">INVALID</span>' : '') + '</span></div>'; }
 function teamPanel(resp, cars, s, x) {
   const team = resp.team || [];
@@ -1553,7 +1558,7 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
       '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
       '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
-      '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
+      '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hlBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '');
   // 관전 중: 비어 있는 D1 · D2 자리에 고른 차를 보인다
@@ -1566,7 +1571,7 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
       '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
       '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
-      '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
+      '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hlBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
   $('teamInfo').textContent = resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
@@ -1594,6 +1599,7 @@ function teamPanel(resp, cars, s, x) {
     if (x && x.p1 && x.d1 && s && t === x.t1) return x.r1 ? specH(x.d1, 'D1', TO(t), '대신') : specH(x.d1, 'D1', T1);
     if (x && x.p2 && x.d2 && s && t === x.t2) return x.r2 ? specH(x.d2, 'D2', TO(t), '대신') : specH(x.d2, 'D2', T2);
     if (!t.online) h += '<div class="dim">연결 끊김</div>';
+    else if (!c && sm.live && sm.lobby) h += '<div class="green">로비 대기 중 · 게임 데이터 정상 수신</div><div class="dim">참가자 ' + sm.lobby.n + '명 · 준비 ' + sm.lobby.ready + '명' + (sm.lobby.me === 1 ? ' · 이 드라이버 준비 완료' : sm.lobby.me === 0 ? ' · 이 드라이버 준비 안 됨' : sm.lobby.me === 2 ? ' · 관전' : '') + '</div>';
     else if (!c) h += '<div class="dim">' + (sm.live ? '관전 중 / 차량 없음' : '게임 데이터 대기' + (sm.udp ? '<br><span style="font-size:12px">이 드라이버 PC의 게임 텔레메트리 UDP 포트가 <b>' + sm.udp + '</b> (그 PC의 TeamRadio 수신 포트)인지 확인하세요. 포트는 PC마다 달라도 됩니다.' + (sm.udpErr ? ' <span class="red">' + esc(sm.udpErr) + '</span>' : '') + '</span>' : '')) + '</div>';
     else {
       c.isPlayer = true;
@@ -1603,7 +1609,7 @@ function teamPanel(resp, cars, s, x) {
         '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
         '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
         '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
-        '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
+        '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + hlBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' +
         '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
         (row && row.pp || sm.type >= 15 && sm.type <= 17 ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (row && row.pp ? ppCell(row) : DASH) + '</span></div>' : '');   // 레이스에서는 완주 후에도 줄을 남긴다
     }
@@ -1619,7 +1625,7 @@ function render(resp) {
   const team = resp.team || [];
   const viewing = team.find(t => t.id === resp.viewId);
   $('dot').className = 'dot' + (st.live ? ' on' : '');
-  $('conn').textContent = st.live ? '게임 데이터 수신 중' : (st.packets ? '게임 데이터 끊김' : '게임 데이터 대기');
+  $('conn').textContent = st.live ? (st.lobby ? '로비 · 수신 중' : '게임 데이터 수신 중') : (st.packets ? '게임 데이터 끊김' : '게임 데이터 대기');
   $('hCode').innerHTML = resp.room ? '<span class="code">방 <b>' + esc(resp.room) + '</b></span>' : '';
   // 다른 드라이버를 「기준」으로 고르면 위 탭(실시간 랩 비교 · 세션 기록 · 랩 비교 분석 등)도 그 드라이버 PC의 기록을 연다
   { const mate = (resp.viewId && resp.viewId !== resp.self && viewing) ? resp.viewId : ''; if (mate !== window.__mateSet) { window.__mateSet = mate; sessionStorage.setItem('tr.mate', mate);
@@ -1669,7 +1675,7 @@ function render(resp) {
     if (!c) return;
     c.mate = t.name || tc.name || '팀원'; c.mateId = t.id;
     if (t.id === resp.viewId) return;
-    ['tsN', 'tsU', 'tsG', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
+    ['tsN', 'tsU', 'tsG', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt', 'hv', 'hl'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
   });
 
   const specCar = st.spec >= 0 ? cars.find(c => c.i === st.spec) : null;
@@ -1758,7 +1764,8 @@ function render(resp) {
   { const tb = $('tbody').parentElement, rr = cls => '<tr class="' + cls + '">' + vis.map(col => '<td>' + (col.w ? col.w(x, cars) : '') + '</td>').join('') + '</tr>'; tb.__wres = rr('') + rr('ref mate') + (vis.some(col => col.wAll) ? cars.slice().sort((a, b) => a.i - b.i).map(c =>   /* 차 번호 순: 순위가 바뀌어도 측정용 행이 그대로라 다시 맞추지 않는다 */ '<tr class="' + ((d1 && c.i === d1.i) || (d2 && c.i === d2.i) ? 'ref' : '') + (c.mate ? ' mate' : '') + '">' + vis.map(col => '<td>' + (col.wAll ? col.wAll(c) : '') + '</td>').join('') + '</tr>').join('') : ''); }   /* 예약 폭은 일반 행 · 내 차/팀 행(글자 모양이 다름) 두 가지로 잰다 */
   $('count').textContent = cars.length ? cars.length + '대' : '';
   $('empty').style.display = cars.length ? 'none' : 'block';
-  if (!cars.length) $('empty').innerHTML = '<b>게임 데이터를 기다리는 중입니다</b><br>게임 → 설정 → 텔레메트리 설정에서 UDP 텔레메트리 <b>켜기</b> · IP <b>127.0.0.1</b> · 포트 <b>' + (st.udp || 20777) + '</b><br>' +
+  if (!cars.length && st.live && st.lobby) $('empty').innerHTML = '<b class="green">로비에서 게임 데이터를 정상으로 받고 있습니다</b><br>참가자 ' + st.lobby.n + '명 · 준비 완료 ' + st.lobby.ready + '명. 세션이 시작되면 순위 · 타이어 · 배터리가 여기에 나옵니다.';
+  else if (!cars.length) $('empty').innerHTML = '<b>게임 데이터를 기다리는 중입니다</b><br>게임 → 설정 → 텔레메트리 설정에서 UDP 텔레메트리 <b>켜기</b> · IP <b>127.0.0.1</b> · 포트 <b>' + (st.udp || 20777) + '</b><br>' +
     'SimHub 를 쓰면 SimHub 의 UDP 전달 대상에 <b>127.0.0.1:' + (st.udp || 20777) + '</b> 를 추가하세요. 포트는 TeamRadio 프로그램 창에서 바꿀 수 있습니다.' +
     (resp.role === 'viewer' ? '<br>엔지니어로 참가 중입니다. 호스트(D1)가 주행을 시작하면 표시됩니다.' : '') +
     (st.udpErr ? '<br><span class="red">' + esc(st.udpErr) + '</span>' : '') +
