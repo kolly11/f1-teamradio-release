@@ -136,6 +136,7 @@
   .tyre { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; border: 3px solid; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; margin-right: 5px; }
   .ers { width: 64px; height: 8px; background: #0a0e14; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 5px; }
   .ers i { display: block; height: 100%; background: var(--yellow); }
+  .ers { position: relative; } .ers > b { position: absolute; left: 0; bottom: 0; height: 2px; background: #7fe3f0; } .ers.hl > b { background: var(--red); }   /* 이번 랩 회수량 / 한도 */
   .ers.ot i { background: #3b9dff; }   /* 이번 랩 오버테이크 모드 보유: 게임처럼 배터리가 파랑 */
   .otb { display: inline-block; min-width: 38px; text-align: center; font-weight: 400; } .otb.has { font-weight: 700; }
   .otb.has { border-color: #3b9dff; color: #3b9dff; } .otb.has.on { background: #3b9dff; color: #06121f; }
@@ -601,7 +602,7 @@ const COLS = [
   { id:'qlast', label:'전랩', m:'q', r:lastCell, w:() => W_LAP },
   { id:'ot', m:'r', label:'OT', r:(c) => c.otA === undefined ? DASH : '<span class="otb ' + (c.otL ? 'has' : '') + (c.otOn ? ' on' : '') + '" title="' + (c.otOn ? '오버테이크 모드 작동 중' : c.otL ? '이번 랩에 오버테이크 모드를 받음' : '이번 랩에는 오버테이크 모드 없음') + ' (값 ' + c.otA + ' / ' + c.otOn + ')' + (c.isPlayer && last && last.view && last.view.t2 ? ' · 원본 ' + last.view.t2 : '') + '">' + (c.otL ? (c.otOn ? '작동' : '있음') : '없음') + '</span>', w:() => '<span class="otb has on">작동</span>' },
   { id:'ers', label:'ERS', r:(c) => (c.ers === undefined || (hidden(c) && !c.tyre)) ? na(c)
-      : '<span class="ers' + (c.otL ? ' ot' : '') + (c.hl ? ' hl' : '') + '"' + (c.otL || c.hl ? ' title="' + [c.otL ? '이번 랩 오버테이크 모드 보유' : '', c.hl ? HLT(c) : ''].filter(Boolean).join(' · ') + '"' : '') + '><i style="width:' + c.ers + '%"></i></span><span class="ersv' + (c.hl ? ' hlv' : '') + '">' + c.ers + '%</span><span class="ersm orange">' + (ERSMODE[c.ersMode] || '') + '</span>', w:() => '<span class="ers"><i></i></span><span class="ersv">100%</span><span class="ersm orange">BOOST</span>' },
+      : '<span class="ers' + (c.otL ? ' ot' : '') + (c.hl ? ' hl' : '') + '"' + (c.otL || c.hl || c.hc ? ' title="' + [c.otL ? '이번 랩 오버테이크 모드 보유' : '', c.hl ? HLT(c) : c.hc ? '이번 랩 ERS 회수 ' + (c.hv || 0).toFixed(2) + ' / ' + c.hc.toFixed(2) + ' MJ (아래 얇은 줄)' : ''].filter(Boolean).join(' · ') + '"' : '') + '><i style="width:' + c.ers + '%"></i>' + (c.hc ? '<b style="width:' + Math.min(100, (c.hv || 0) / c.hc * 100) + '%"></b>' : '') + '</span><span class="ersv' + (c.hl ? ' hlv' : '') + '">' + c.ers + '%</span><span class="ersm orange">' + (ERSMODE[c.ersMode] || '') + '</span>', w:() => '<span class="ers"><i></i></span><span class="ersv">100%</span><span class="ersm orange">BOOST</span>' },
   { id:'d1', label:'D1 대비', r:(c, x) => vsCell(c, x.k1, x), w:() => W_GAP },
   { id:'d2', label:'D2 대비', r:(c, x) => vsCell(c, x.k2, x), w:() => W_GAP },
   { id:'int', m:'r', label:'인터벌', r:(c, x) => c.pos === 1 ? DASH : x.interval(c), w:() => W_GAP },
