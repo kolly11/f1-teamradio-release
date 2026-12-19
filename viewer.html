@@ -284,7 +284,7 @@
         <div class="rlgrid"><div id="rlList"></div>
           <div><canvas id="rl"></canvas>
             <div class="row" style="margin-top:6px"><button id="rlPlay">▶ 재생</button><button id="rlPrev">◀ 이전 구간</button><button id="rlNext">다음 구간 ▶</button><button id="rlAll">전체 트랙</button><label class="sub"><input type="checkbox" id="rlFollow"> 차량 따라가기 (확대)</label></div>
-            <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 선 = A</b> · <b style="color:var(--b)">주황 선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀스로틀 복귀 지점(각 랩의 색). 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
+            <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 선 = A</b> · <b style="color:var(--b)">주황 선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀스로틀 복귀 지점(각 랩의 색). <b>점선</b> = 출발선부터의 거리(확대할수록 100 → 50 → 25 m 로 잘게 나뉨) · 점선 사이 조각의 색과 숫자 = 그 조각에서 B가 번/잃은 시간. 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
       <div class="card"><h2>한눈에 보기 — 어디서 차이 났나 <span class="sub">빨강: B가 느린 코너 · 초록: B가 빠른 코너 · 숫자 = 그 코너에서 잃은(+) / 번(−) 시간(초) · 막대나 맵의 코너를 누르면 강조됩니다</span></h2><div id="ov"></div></div>
       <div class="mid">
         <div class="card"><h2>트랙 맵 <span class="sub">— 빨강: B가 시간을 잃는 곳 · 초록: B가 더 빠른 곳</span>
@@ -1175,7 +1175,7 @@ function rlEdges(cmp){
   rlBuild(cmp);
 }
 function rlBuild(cmp){
-  const n=cmp.n, A=cmp.A, B=cmp.B, pool=RL.pool.get(cmp.ekey), set=[A,B].concat(pool?pool.laps:[]), HALF=1.1, MINW=10;
+  const n=cmp.n, A=cmp.A, B=cmp.B, pool=RL.pool.get(cmp.ekey), set=[A,B].concat(pool?pool.laps:[]), HALF=1.6, MINW=15;   // 실제 F1 트랙 폭(대략 12–15 m)에 맞춘 최소 폭
   let lo=new Float32Array(n), hi=new Float32Array(n); const nx=new Float32Array(n), nz=new Float32Array(n), buf=[];
   for(let i=0;i<n;i++){ const a=Math.max(0,i-5), b=Math.min(n-1,i+5), tx=A.x[b]-A.x[a], tz=A.z[b]-A.z[a], l=Math.hypot(tx,tz)||1; nx[i]=-tz/l; nz[i]=tx/l;
     buf.length=0; for(const R of set){ const o=(R.x[i]-A.x[i])*nx[i]+(R.z[i]-A.z[i])*nz[i]; if(Math.abs(o)<30) buf.push(o); } buf.sort((p,q)=>p-q);
@@ -1187,7 +1187,7 @@ function rlBuild(cmp){
   const E={lx:new Float32Array(n),lz:new Float32Array(n),rx:new Float32Array(n),rz:new Float32Array(n),count:set.length,done:!pool||pool.done};
   for(let i=0;i<n;i++){ E.lx[i]=A.x[i]+nx[i]*lo[i]; E.lz[i]=A.z[i]+nz[i]*lo[i]; E.rx[i]=A.x[i]+nx[i]*hi[i]; E.rz[i]=A.z[i]+nz[i]*hi[i]; }
   cmp.edges=E;
-  const el=$('rlNote'); if(el) el.textContent=`트랙 폭 = 이 트랙에서 저장된 랩 ${set.length}개가 지나간 범위로 추정`+(E.done?'':' (읽는 중…)');
+  const el=$('rlNote'); if(el) el.textContent=`트랙 폭 = 이 트랙에서 저장된 랩 ${set.length}개가 지나간 범위 + 최소 15 m 로 추정`+(E.done?'':' (읽는 중…)');
 }
 function drawRL(){
   const cmp=S.cmp, cv=$('rl'); if(!cmp||!cv||cv.getBoundingClientRect().width<10) return;
@@ -1213,9 +1213,22 @@ function drawRL(){
   const line=(R,a,b,off)=>{ g.beginPath(); for(let i=a;i<=b;i+=st){ const p=XY(R.x[i],R.z[i]); i===a?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); } g.stroke(); };
   if(band){
     for(const [a,b] of runs){ if(b-a<st) continue; g.fillStyle='#2b2f37'; poly(a,b); g.fill(); }
-    cmp.segs.forEach((s,k)=>{ const c=segTint(s.loss,k===RL.hot?0.42:0.24); if(!c) return; for(const [a,b] of runs){ const lo=Math.max(a,Math.ceil(s.start/st)*st), hi=Math.min(b,Math.floor(s.end/st)*st); if(hi-lo<st) continue; g.fillStyle=c; poly(lo,hi); g.fill(); } });
+    // 트랙을 일정 거리(25 · 50 · 100 m)마다 잘게 나눠, 조각마다 그 안에서 번/잃은 시간으로 색을 칠한다
+    const D=RL.D=ppm>=4?25:ppm>=1.6?50:100, sl=[];
+    for(const [a,b] of runs){ if(b-a<st) continue; for(let m=Math.floor(a/D)*D; m<b; m+=D){ const lo=Math.max(a,Math.ceil(m/st)*st), hi=Math.min(b,Math.floor(Math.min(n-1,m+D)/st)*st); if(hi-lo<st) continue;
+        const e=Math.min(n-1,m+D), v=cmp.delta[e]-cmp.delta[m], th=0.004*D/50; sl.push({m,e,v,full:lo<=m+st&&hi>=e-st});
+        if(Math.abs(v)>=th){ g.fillStyle=segTint(v,Math.min(0.62,0.16+Math.abs(v)/D*50*9)); poly(lo,hi); g.fill(); } } }
+    if(RL.hot>=0){ const s=cmp.segs[RL.hot]; for(const [a,b] of runs){ const lo=Math.max(a,Math.ceil(s.start/st)*st), hi=Math.min(b,Math.floor(s.end/st)*st); if(hi-lo<st) continue; g.fillStyle='rgba(255,255,255,.07)'; poly(lo,hi); g.fill(); } }
     g.strokeStyle='rgba(255,255,255,.62)'; g.lineWidth=1.5; for(const [a,b] of runs){ if(b-a<st) continue; for(const [X,Zz] of [[E.lx,E.lz],[E.rx,E.rz]]){ g.beginPath(); for(let i=a;i<=b;i+=st){ const p=XY(X[i],Zz[i]); i===a?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); } g.stroke(); } }
     for(const s2 of cmp.secs){ const i=s2.start, p=XY(E.lx[i],E.lz[i]), q=XY(E.rx[i],E.rz[i]); g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.moveTo(p[0],p[1]); g.lineTo(q[0],q[1]); g.stroke(); }
+    // 거리 점선: 조각 경계마다 트랙을 가로지르는 점선 + 출발선부터의 거리, 조각마다 그 안의 손익
+    { const lab=D*ppm>=58?D:D*2*ppm>=58?D*2:D*4, seen=new Set(); g.font='10px '+F; g.textBaseline='middle';
+      for(const q of sl){ const i=q.m; if(i<=0||seen.has(i)) continue; seen.add(i); const l=XY(E.lx[i],E.lz[i]), r=XY(E.rx[i],E.rz[i]); if(Math.min(l[0],r[0])<-20||Math.max(l[0],r[0])>W+20||Math.min(l[1],r[1])<-20||Math.max(l[1],r[1])>H+20) continue;
+        g.setLineDash([4,4]); g.strokeStyle='rgba(255,255,255,.6)'; g.lineWidth=1.2; g.beginPath(); g.moveTo(l[0],l[1]); g.lineTo(r[0],r[1]); g.stroke(); g.setLineDash([]);
+        if(i%lab===0){ let dx=l[0]-r[0], dy=l[1]-r[1], d2=Math.hypot(dx,dy)||1; dx/=d2; dy/=d2; const t=i+' m', w=g.measureText(t).width; g.fillStyle='#c9ccd3'; g.textAlign='center'; g.fillText(t,l[0]+dx*(10+Math.abs(dx)*w/2),l[1]+dy*(10+Math.abs(dx)*2)); } }
+      if(D*ppm>=64){ g.font='bold 11px '+F; g.textAlign='center'; for(const q of sl){ if(!q.full||Math.abs(q.v)<0.002) continue; const i=Math.round((q.m+q.e)/2), l=XY(E.lx[i],E.lz[i]), r=XY(E.rx[i],E.rz[i]); let dx=r[0]-l[0], dy=r[1]-l[1], d2=Math.hypot(dx,dy)||1; dx/=d2; dy/=d2;
+          const t=sgn(q.v,3), w=g.measureText(t).width, x=r[0]+dx*(9+Math.abs(dx)*w/2), y=r[1]+dy*13; if(x<w/2||x>W-w/2||y<8||y>H-8) continue; g.fillStyle=q.v>0?'#ff9c9c':'#53c556'; g.fillText(t,x,y); } }
+      g.textBaseline='middle'; g.textAlign='center'; }
     for(const [R,col,lw] of [[A,C.a,ppm>2?5.5:4],[B,C.b,ppm>2?2.6:2]]){ g.strokeStyle=col; g.lineWidth=lw; for(const [a,b] of runs) if(b-a>=st) line(R,a,b); }   // A를 굵게 깔아 두 선이 겹쳐도 둘 다 보인다
   } else {
     g.strokeStyle='#343a44'; g.lineWidth=12; for(const [a,b] of runs) if(b-a>=st) line(A,a,b);
