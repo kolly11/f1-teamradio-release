@@ -80,6 +80,8 @@
       <label class="sub"><input type="checkbox" id="oFut" checked> 이후 경로</label>
       <label class="sub" title="잔디 · 연석 · 출발선 · 섹터 선 · 코너 번호. 연석 위치는 추정입니다"><input type="checkbox" id="oScn" checked> 트랙 배경</label>
       <label class="sub" title="트랙 전체에서 지금 위치를 오른쪽 위에 보여 줍니다"><input type="checkbox" id="oMap" checked> 트랙 지도</label>
+      <label class="sub" title="차체를 팀 색 조합으로 칠합니다. 끄면 A 파랑 · B 주황"><input type="checkbox" id="oLiv" checked> 팀 도색</label>
+      <label class="sub" title="A · B 의 쓰로틀 · 브레이크 게이지와 핸들을 화면 아래에 보여 줍니다"><input type="checkbox" id="oHud" checked> 입력 표시</label>
       <button id="flip" title="게임 좌표의 좌우를 뒤집습니다. 트랙 모양이 거울처럼 보이면 누르세요">좌우반전</button>
     </div>
     <p class="sub" style="margin:6px 0 0">끌기: 돌려 보기 · 오른쪽 버튼(또는 Shift)으로 끌기: 이동 · 휠: 확대/축소. 굵은 선 = 지나온 길, <span style="color:#ff5a52">빨강 점선</span> = 브레이크를 밟은 구간, 차 앞의 흰 화살표 = 차가 향한 방향. <span id="trkNote"></span></p>
@@ -107,7 +109,7 @@ function prep(j) {   // 사고 파일 / 실시간 응답을 쓰기 좋게
   const meta = j.meta || {}, refs = meta.refs || [];
   const order = (meta.cars || []).slice().sort((p, q) => { const a = refs.indexOf(p.i), b = refs.indexOf(q.i); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b); });
   order.forEach((c, k) => { const d = j.cars[c.i]; if (!d) return;
-    const o = { i: c.i, name: c.name || ('차량 ' + c.i), pos: c.pos, lap: c.lap, col: COL[Math.min(k, COL.length - 1)], lab: k === 0 ? 'A' : k === 1 ? 'B' : '', me: c.i === meta.player, d };
+    const o = { i: c.i, name: c.name || ('차량 ' + c.i), pos: c.pos, lap: c.lap, col: COL[Math.min(k, COL.length - 1)], lab: k === 0 ? 'A' : k === 1 ? 'B' : '', me: c.i === meta.player, team: c.team, d };
     // 속도: 텔레메트리 값이 없으면(비공개) 위치로 계산
     o.v = new Float32Array(n);
     for (let q = 0; q < n; q++) { let v = d.spd[q]; if (!(v > 0)) { const a = Math.max(0, q - 2), b = Math.min(n - 1, q + 2); if (d.x[a] != null && d.x[b] != null && t[b] > t[a]) v = Math.hypot(d.x[b] - d.x[a], d.z[b] - d.z[a]) / (t[b] - t[a]) * 3.6; else v = 0; } o.v[q] = v; }
@@ -209,7 +211,7 @@ const CARPARTS = [
   [1.30, 1.72, 0, 0.72, 0.26, 0.035, 0.05, 0.085, 0.10, 'k'],      // 바닥 앞쪽
   [-2.48, -2.05, 0, 0.56, 0.78, 0.07, 0.035, 0.30, 0.09, 'k'],     // 디퓨저
   [1.30, 2.10, 0, 0.29, 0.20, 0.20, 0.17, 0.52, 0.40, 'b'],        // 노즈 (뒤쪽)
-  [2.10, 2.82, 0, 0.20, 0.08, 0.17, 0.13, 0.40, 0.19, 'b'],        // 노즈 (앞쪽)
+  [2.10, 2.82, 0, 0.20, 0.08, 0.17, 0.13, 0.40, 0.19, 'a'],        // 노즈 (앞쪽)
   [0.55, 1.30, 0, 0.33, 0.29, 0.10, 0.20, 0.60, 0.52, 'b'],        // 섀시 앞
   [-0.40, 0.55, 0, 0.36, 0.33, 0.085, 0.10, 0.63, 0.60, 'b'],      // 콕핏 둘레
   [-0.30, 0.42, 0, 0.19, 0.17, 0.63, 0.60, 0.645, 0.615, 'd'],     // 콕핏 구멍
@@ -227,12 +229,12 @@ const CARPARTS = [
   [0.44, 0.50, -0.55, 0.22, 0.22, 0.33, 0.33, 0.52, 0.52, 'd'],
   [0.46, 0.60, 0.50, 0.075, 0.075, 0.63, 0.63, 0.70, 0.69, 'a'],   // 미러
   [0.46, 0.60, -0.50, 0.075, 0.075, 0.63, 0.63, 0.70, 0.69, 'a'],
-  [2.38, 2.84, 0, 0.94, 0.94, 0.065, 0.06, 0.105, 0.09, 'b'],      // 프런트 윙 주 날개
+  [2.38, 2.84, 0, 0.94, 0.94, 0.065, 0.06, 0.105, 0.09, 'w'],      // 프런트 윙 주 날개
   [2.18, 2.52, 0.56, 0.38, 0.38, 0.13, 0.10, 0.20, 0.15, 'a'],     // 프런트 윙 플랩 (좌 · 우)
   [2.18, 2.52, -0.56, 0.38, 0.38, 0.13, 0.10, 0.20, 0.15, 'a'],
   [2.12, 2.84, 0.955, 0.02, 0.02, 0.06, 0.06, 0.31, 0.15, 'k'],    // 프런트 윙 끝판
   [2.12, 2.84, -0.955, 0.02, 0.02, 0.06, 0.06, 0.31, 0.15, 'k'],
-  [-2.62, -2.24, 0, 0.50, 0.50, 0.79, 0.76, 0.84, 0.81, 'b'],      // 리어 윙 주 날개
+  [-2.62, -2.24, 0, 0.50, 0.50, 0.79, 0.76, 0.84, 0.81, 'w'],      // 리어 윙 주 날개
   [-2.74, -2.52, 0, 0.50, 0.50, 0.87, 0.84, 0.97, 0.90, 'a'],      // 리어 윙 플랩
   [-2.78, -2.14, 0.51, 0.02, 0.02, 0.42, 0.30, 0.98, 0.98, 'k'],   // 리어 윙 끝판
   [-2.78, -2.14, -0.51, 0.02, 0.02, 0.42, 0.30, 0.98, 0.98, 'k'],
@@ -249,20 +251,26 @@ const CARLINES = [
   [[[-1.85, 0.58, 0.46], [-1.70, 0.14, 0.42]], 'k', 0.03], [[[-1.85, 0.58, 0.46], [-1.30, 0.20, 0.40]], 'k', 0.03], [[[-1.85, 0.58, 0.24], [-1.45, 0.20, 0.16]], 'k', 0.03],
   [[[-1.85, -0.58, 0.46], [-1.70, -0.14, 0.42]], 'k', 0.03], [[[-1.85, -0.58, 0.46], [-1.30, -0.20, 0.40]], 'k', 0.03], [[[-1.85, -0.58, 0.24], [-1.45, -0.20, 0.16]], 'k', 0.03],
 ];
+// 팀별 도색 (직접 정한 색 조합: [차체, 포인트, 윙]. 로고 · 스폰서 표시는 없습니다)
+const LIV0 = { 0: ['#1c2026', '#27f4d2', '#c9ced6'], 1: ['#e8002d', '#f5d000', '#1b1b1b'], 2: ['#1e2a5a', '#e8002d', '#f5c400'], 3: ['#0a3ea8', '#64c4ff', '#0b1a3a'], 4: ['#0f6b53', '#cedc00', '#0b3f32'],
+  5: ['#1f6fe0', '#ff87bc', '#14161a'], 6: ['#f2f4f8', '#6692ff', '#1c2f6b'], 7: ['#f0f0f0', '#e6002b', '#1a1a1a'], 8: ['#ff8000', '#16181c', '#16181c'], 9: ['#52e252', '#16181c', '#0c0c0c'] };
+const LIV = Object.assign({}, LIV0, { 476: LIV0[0], 477: LIV0[1], 478: LIV0[2], 479: LIV0[3], 480: LIV0[4], 481: LIV0[5], 482: LIV0[6], 483: LIV0[7], 484: LIV0[8], 485: ['#c5c8cc', '#e0544a', '#1a1a1a'], 486: ['#1a1a1a', '#f0f0f0', '#c9a227'] });
+const STEER_SIGN = 1;
 const KCOL = { k: '#1d2026', d: '#0b0c0f', h: '#f1c40f', r: '#e11d2e', s: '#8d939c' };
 function drawCar(g, c, s, alpha) {
   const fx = s.fx, fz = s.fz, rx = -fz, rz = fx, y0 = s.y - 0.33;
   const V = (a, b, h) => P(s.x + fx * a + rx * b, y0 + h, s.z + fz * a + rz * b);
-  const faces = [];
+  const faces = [], lv = $('oLiv').checked ? LIV[c.team] : null, cMain = lv ? lv[0] : c.col, cAcc = lv ? lv[1] : shade(c.col, 0.62), cWing = lv ? lv[2] : c.col;
   const add = (pts, col, bias) => { for (const q of pts) if (!q) return; faces.push({ pts, col, d: pts.reduce((a, q) => a + q[2], 0) / pts.length - (bias || 0) }); };
   // 바닥 그림자
-  { const sh = [V(-2.7, -0.95, 0.01), V(-2.7, 0.95, 0.01), V(2.8, 0.95, 0.01), V(2.8, -0.95, 0.01)]; if (sh.every(Boolean)) { g.globalAlpha = 0.38 * alpha; g.fillStyle = '#000'; g.beginPath(); sh.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); } }
+  { const sh = [V(-2.7, -0.95, 0.01), V(-2.7, 0.95, 0.01), V(2.8, 0.95, 0.01), V(2.8, -0.95, 0.01)]; if (sh.every(Boolean)) { g.globalAlpha = 0.38 * alpha; g.fillStyle = '#000'; g.beginPath(); sh.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); if (c.lab) { g.globalAlpha = 0.9 * alpha; g.strokeStyle = c.col; g.lineWidth = 2; g.stroke(); } } }
   for (const p of CARPARTS) { const [x0, x1, yc, w0, w1, b0, b1, t0, t1, kind] = p;
-    const base = kind === 'b' ? c.col : kind === 'a' ? shade(c.col, 0.62) : KCOL[kind], sh = k => base[0] === '#' ? shade(base, k) : base;
+    const base = kind === 'b' ? cMain : kind === 'a' ? cAcc : kind === 'w' ? cWing : KCOL[kind], sh = k => base[0] === '#' ? shade(base, k) : base;
     const A = V(x0, yc - w0, b0), B = V(x0, yc + w0, b0), C = V(x0, yc + w0, t0), D2 = V(x0, yc - w0, t0), E = V(x1, yc - w1, b1), Fp = V(x1, yc + w1, b1), G = V(x1, yc + w1, t1), Hh = V(x1, yc - w1, t1);
     add([A, B, C, D2], sh(0.5)); add([E, Fp, G, Hh], sh(0.82)); add([A, E, Hh, D2], sh(0.66)); add([B, Fp, G, C], sh(0.66)); add([D2, C, G, Hh], sh(1)); }
   for (const w of WHEELS) { const [wx, wy, r, hw] = w, N = 14, out = wy > 0 ? 1 : -1;
-    const ring = (yy, rr, M) => { const o = []; for (let k = 0; k < M; k++) { const a = k / M * Math.PI * 2; o.push(V(wx + Math.cos(a) * rr, yy, r + Math.sin(a) * rr)); } return o; };
+    const dl = wx > 0 ? (s.str || 0) * 0.33 * STEER_SIGN : 0, cd = Math.cos(dl), sd = Math.sin(dl);   // 앞바퀴는 핸들만큼 꺾어 그린다 (최대 약 19도)
+    const ring = (yy, rr, M) => { const o = []; for (let k = 0; k < M; k++) { const a = k / M * Math.PI * 2, dx = Math.cos(a) * rr, dy = yy - wy; o.push(V(wx + dx * cd - dy * sd, wy + dx * sd + dy * cd, r + Math.sin(a) * rr)); } return o; };
     const i = ring(wy - hw, r, N), o = ring(wy + hw, r, N); add(i, '#15171b'); add(o, '#15171b');
     for (let k = 0; k < N; k++) { const k2 = (k + 1) % N; add([i[k], i[k2], o[k2], o[k]], k % 2 ? '#22252b' : '#1b1d22'); }
     const ye = wy + out * hw;   // 바깥 옆면: 컴파운드 띠 · 림 · 허브
@@ -347,6 +355,19 @@ function draw() {
     if (!D.meta.live) for (const e of D.ev) { if (e.type !== 'COLL') continue; const c = D.cars.find(x => x.i === e.a); const s2 = c && carAt(c, frameAt(D, e.t)); if (!s2) continue; const p = M(s2.x, s2.z); g.strokeStyle = '#ffd60a'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 7, 0, 7); g.stroke(); }
     for (let k = Math.min(1, st.length - 1); k >= 0; k--) { const s2 = st[k]; if (!s2) continue; const p = M(s2.x, s2.z); g.fillStyle = D.cars[k].col; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.stroke(); }
     g.fillStyle = '#c9ccd3'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText((D.meta.track || '') + ' · 트랙 전체', mx + 8, my + mh - 7); }
+  // 입력 표시: A · B 의 쓰로틀 · 브레이크 게이지와 핸들
+  if ($('oHud').checked) { const pw = Math.min(250, (W - 30) / 2), ph = 86;
+    [0, 1].forEach(k => { const c = D.cars[k], s2 = st[k]; if (!c || !s2) return; const x = k === 0 ? 10 : W - pw - 10, y = H - ph - 24;
+      g.fillStyle = 'rgba(12,13,16,.86)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, pw, ph, 8); g.fill(); g.stroke();
+      g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c.col; g.font = 'bold 12px ' + F; let nm = c.lab + ' · ' + c.name; while (nm.length > 4 && g.measureText(nm).width > pw - 96) nm = nm.slice(0, -2) + '…'; g.fillText(nm, x + 10, y + 14);
+      g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 14px ' + F; g.fillText(Math.round(s2.v) + ' km/h', x + pw - 10, y + 14);
+      if (!c.tel) { g.textAlign = 'left'; g.fillStyle = '#9c9c9c'; g.font = '12px ' + F; g.fillText('입력 값 없음 (텔레메트리 비공개)', x + 10, y + 52); return; }
+      // 핸들
+      const cx = x + 36, cy = y + 46, r = 17, ang = Math.max(-1, Math.min(1, s2.str)) * Math.PI;   // 끝까지 돌렸을 때를 반 바퀴로 그림
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.strokeStyle = '#e6e6e6'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.moveTo(0, 0); g.lineTo(0, r); g.stroke(); g.strokeStyle = '#ffd60a'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, -Math.PI / 2 - 0.22, -Math.PI / 2 + 0.22); g.stroke(); g.restore();
+      const pct = Math.round(Math.abs(s2.str) * 100); g.textAlign = 'center'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(pct < 2 ? '직진' : (s2.str > 0 ? '오른쪽 ' : '왼쪽 ') + pct + '%', cx, y + ph - 10);
+      // 게이지
+      const bx = x + 78, bw = pw - 78 - 46; [['쓰로틀', s2.thr, '#35c759', y + 38], ['브레이크', s2.brk, '#ff453a', y + 60]].forEach(([nm2, v, col, by]) => { const f = Math.max(0, Math.min(1, v || 0)); g.textAlign = 'left'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(nm2, bx, by - 9); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(bx, by - 3, bw, 9, 3); g.fill(); if (f > 0.005) { g.fillStyle = col; g.beginPath(); g.roundRect(bx, by - 3, Math.max(4, bw * f), 9, 3); g.fill(); } g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 12px ' + F; g.fillText(Math.round(f * 100) + '%', x + pw - 10, by + 1); }); }); }
   g.fillStyle = '#9c9c9c'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('격자 한 칸 = 20 m', 8, H - 8);
   // 시간 표시
   if (!D.meta.live) { const rel = S.tNow - D.tHit; $('tInfo').textContent = (rel < 0 ? '충돌 ' + (-rel).toFixed(2) + '초 전' : '충돌 ' + rel.toFixed(2) + '초 후'); $('tT').value = Math.round((S.tNow - D.t0) / Math.max(0.01, D.t1 - D.t0) * 1000); }
@@ -459,7 +480,7 @@ function tick(now) { const D = S.data; if (!S.playing || !D || D.meta.live) retu
 $('tT').oninput = e => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.t0 + (D.t1 - D.t0) * e.target.value / 1000; schedule(); };
 $('toHit').onclick = () => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.tHit - 0.05; schedule(); };
 for (const b of document.querySelectorAll('button.cam')) b.onclick = () => { S.cam = b.dataset.cam; for (const x of document.querySelectorAll('button.cam')) x.classList.toggle('on', x === b); if (S.cam === 'free') S.pitch = Math.min(S.pitch, 1.2); if (S.cam === 'top') S.dist = Math.max(S.dist, 60); schedule(); };
-$('oFollow').onchange = e => { S.follow = e.target.checked; schedule(); }; $('oDir').onchange = schedule; $('oFut').onchange = schedule; $('oScn').onchange = schedule; $('oMap').onchange = schedule;
+$('oFollow').onchange = e => { S.follow = e.target.checked; schedule(); }; $('oDir').onchange = schedule; $('oFut').onchange = schedule; $('oScn').onchange = schedule; $('oMap').onchange = schedule; $('oLiv').onchange = schedule; $('oHud').onchange = schedule;
 $('flip').onclick = () => { S.flip = !S.flip; localStorage.setItem('tr.incFlip', S.flip ? '1' : '0'); S.tgt[0] = -S.tgt[0]; schedule(); };
 { const cv = $('cv'); let d = null;
   cv.addEventListener('contextmenu', e => e.preventDefault());
