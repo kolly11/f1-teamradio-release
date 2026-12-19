@@ -178,22 +178,46 @@ function bandFor(D) {   // 지금 장면 근처의 트랙 띠 (가운데 선 + �
   return { cl, n, L: cl.map((p, i) => [p[0] + nx[i] * lo2[i], ys2[i] - 0.33, p[1] + nz[i] * lo2[i]]), R: cl.map((p, i) => [p[0] + nx[i] * hi2[i], ys2[i] - 0.33, p[1] + nz[i] * hi2[i]]), est };
 }
 
+// F1 차 모양 (직접 그린 일반적인 형태): 부품마다 앞뒤 단면이 다른 육면체. [x0, x1, 가운데 y, 반폭0, 반폭1, 바닥0, 바닥1, 위0, 위1, 색 종류]  x = 앞(+)/뒤(−), 단위 m
+const CARPARTS = [
+  [-2.05, 1.25, 0, 0.92, 0.80, 0.03, 0.03, 0.10, 0.10, 'k'],      // 바닥
+  [-2.35, -2.05, 0, 0.72, 0.85, 0.05, 0.03, 0.30, 0.10, 'k'],     // 디퓨저
+  [-1.95, 1.05, 0, 0.30, 0.36, 0.10, 0.10, 0.50, 0.56, 'b'],      // 몸통
+  [1.05, 2.72, 0, 0.36, 0.11, 0.14, 0.16, 0.54, 0.26, 'b'],       // 노즈
+  [2.42, 2.86, 0, 0.98, 0.98, 0.06, 0.06, 0.13, 0.10, 'w'],       // 프런트 윙
+  [2.36, 2.86, 0.96, 0.03, 0.03, 0.06, 0.06, 0.32, 0.20, 'w'],    // 프런트 윙 끝판
+  [2.36, 2.86, -0.96, 0.03, 0.03, 0.06, 0.06, 0.32, 0.20, 'w'],
+  [-1.55, 0.55, 0.60, 0.16, 0.30, 0.10, 0.10, 0.30, 0.52, 'b'],   // 사이드포드
+  [-1.55, 0.55, -0.60, 0.16, 0.30, 0.10, 0.10, 0.30, 0.52, 'b'],
+  [-1.95, -0.25, 0, 0.10, 0.22, 0.50, 0.56, 0.62, 0.96, 'b'],     // 엔진 커버 · 에어박스
+  [-0.20, 0.62, 0, 0.26, 0.24, 0.56, 0.56, 0.70, 0.62, 'd'],      // 콕핏 · 헤일로
+  [-0.02, 0.24, 0, 0.14, 0.14, 0.70, 0.66, 0.84, 0.80, 'h'],      // 헬멧
+  [-2.62, -2.18, 0, 0.52, 0.52, 0.80, 0.86, 0.88, 0.96, 'w'],     // 리어 윙
+  [-2.66, -2.10, 0.52, 0.025, 0.025, 0.28, 0.28, 0.98, 0.98, 'w'],// 리어 윙 끝판
+  [-2.66, -2.10, -0.52, 0.025, 0.025, 0.28, 0.28, 0.98, 0.98, 'w'],
+  [-2.40, -2.20, 0, 0.05, 0.05, 0.30, 0.30, 0.82, 0.82, 'k'],     // 리어 윙 기둥
+];
+const WHEELS = [[1.62, 0.80, 0.36, 0.185], [1.62, -0.80, 0.36, 0.185], [-1.72, 0.78, 0.36, 0.215], [-1.72, -0.78, 0.36, 0.215]];   // [x, y, 반지름, 반폭]
 function drawCar(g, c, s, alpha) {
-  // 차 상자 (길이 5.6 × 폭 2.0 × 높이 0.95 m): 방향 = 차가 향한 쪽
-  const fx = s.fx, fz = s.fz, rx = -fz, rz = fx, y0 = s.y - 0.33, hl = CARL / 2, hw = CARW / 2;
+  const fx = s.fx, fz = s.fz, rx = -fz, rz = fx, y0 = s.y - 0.33;
   const V = (a, b, h) => P(s.x + fx * a + rx * b, y0 + h, s.z + fz * a + rz * b);
-  const nose = hl, tail = -hl;
-  const p = { fl0: V(nose, -hw * 0.55, 0), fr0: V(nose, hw * 0.55, 0), rl0: V(tail, -hw, 0), rr0: V(tail, hw, 0), ml0: V(0.4, -hw, 0), mr0: V(0.4, hw, 0),
-    fl1: V(nose - 0.3, -hw * 0.45, CARH * 0.45), fr1: V(nose - 0.3, hw * 0.45, CARH * 0.45), rl1: V(tail, -hw, CARH), rr1: V(tail, hw, CARH), ml1: V(0.4, -hw, CARH), mr1: V(0.4, hw, CARH) };
-  for (const k in p) if (!p[k]) return;
-  const faces = [['rl0', 'rr0', 'rr1', 'rl1', 0.55], ['rl0', 'ml0', 'ml1', 'rl1', 0.7], ['rr0', 'mr0', 'mr1', 'rr1', 0.7], ['ml0', 'fl0', 'fl1', 'ml1', 0.75], ['mr0', 'fr0', 'fr1', 'mr1', 0.75], ['fl0', 'fr0', 'fr1', 'fl1', 0.9], ['rl1', 'rr1', 'mr1', 'ml1', 1], ['ml1', 'mr1', 'fr1', 'fl1', 0.95]];
-  faces.map(f => ({ f, d: (p[f[0]][2] + p[f[1]][2] + p[f[2]][2] + p[f[3]][2]) / 4 })).sort((a, b) => b.d - a.d).forEach(({ f }) => {
-    g.beginPath(); for (let k = 0; k < 4; k++) { const q = p[f[k]]; k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.closePath();
-    g.globalAlpha = alpha; g.fillStyle = shade(c.col, f[4]); g.fill(); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.stroke(); });
-  g.globalAlpha = alpha;
+  const faces = [], dark = '#16181c';
+  const add = (pts, col, k) => { for (const q of pts) if (!q) return; faces.push({ pts, col: col === 'body' ? shade(c.col, k) : col, d: pts.reduce((a, q) => a + q[2], 0) / pts.length }); };
+  for (const p of CARPARTS) { const [x0, x1, yc, w0, w1, b0, b1, t0, t1, kind] = p;
+    const col = kind === 'k' ? '#1b1d22' : kind === 'd' ? '#0e0f12' : kind === 'h' ? '#f2f2f2' : 'body', dk = kind === 'w' ? 0.78 : 1;
+    const A = V(x0, yc - w0, b0), B = V(x0, yc + w0, b0), C = V(x0, yc + w0, t0), D2 = V(x0, yc - w0, t0), E = V(x1, yc - w1, b1), Fp = V(x1, yc + w1, b1), G = V(x1, yc + w1, t1), Hh = V(x1, yc - w1, t1);
+    add([A, B, C, D2], col, 0.55 * dk); add([E, Fp, G, Hh], col, 0.85 * dk); add([A, E, Hh, D2], col, 0.7 * dk); add([B, Fp, G, C], col, 0.7 * dk); add([D2, C, G, Hh], col, 1 * dk); }
+  for (const w of WHEELS) { const [wx, wy, r, hw] = w, N = 10, ring = (yy) => { const o = []; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; o.push(V(wx + Math.cos(a) * r, yy, r + Math.sin(a) * r)); } return o; };
+    const i = ring(wy - hw), o = ring(wy + hw); add(i, dark, 1); add(o, dark, 1);
+    for (let k = 0; k < N; k++) { const k2 = (k + 1) % N; add([i[k], i[k2], o[k2], o[k]], k % 2 ? '#24272d' : '#1c1e23', 1); }
+    const hub = (yy) => { const q = []; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; q.push(V(wx + Math.cos(a) * r * 0.5, yy, r + Math.sin(a) * r * 0.5)); } return q; };
+    add(hub(wy + (wy > 0 ? hw + 0.005 : -hw - 0.005)), '#6b7079', 1); }
+  if (!faces.length) return;
+  faces.sort((a, b) => b.d - a.d); g.globalAlpha = alpha; g.lineJoin = 'round';
+  for (const f of faces) { g.beginPath(); f.pts.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = f.col; g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 0.6; g.stroke(); }
   // 차가 향한 방향 화살표
-  if ($('oDir').checked) { const a = V(nose, 0, 0.5), b = V(nose + 5, 0, 0.5), l = V(nose + 3.6, -0.8, 0.5), r = V(nose + 3.6, 0.8, 0.5); if (a && b && l && r) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(l[0], l[1]); g.lineTo(b[0], b[1]); g.lineTo(r[0], r[1]); g.stroke(); } }
-  const top = P(s.x, y0 + CARH + 1.4, s.z); if (top) { const t = (c.lab ? c.lab + ' · ' : '') + c.name + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
+  if ($('oDir').checked) { const nose = 2.9, a = V(nose, 0, 0.3), b = V(nose + 5, 0, 0.3), l = V(nose + 3.6, -0.8, 0.3), r = V(nose + 3.6, 0.8, 0.3); if (a && b && l && r) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(l[0], l[1]); g.lineTo(b[0], b[1]); g.lineTo(r[0], r[1]); g.stroke(); } }
+  const top = P(s.x, y0 + 2.4, s.z); if (top) { const t = (c.lab ? c.lab + ' · ' : '') + c.name + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
   g.globalAlpha = 1;
 }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r * k)},${Math.round(gg * k)},${Math.round(b * k)})`; }
