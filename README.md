@@ -25,3 +25,5 @@ F1 25 / F1 26 텔레메트리 프로그램입니다. 게임이 내보내는 UDP 
 
 - 다른 집에 있는 엔지니어와 방을 공유하려면 [cloudflared](https://github.com/cloudflare/cloudflared/releases) 의 `cloudflared-windows-amd64.exe` 를 받아 `cloudflared.exe` 로 이름을 바꿔 같은 폴더에 둡니다.
 - 처음 실행할 때 Windows 가 "알 수 없는 게시자" 경고를 띄울 수 있습니다. **추가 정보 → 실행** 을 누르면 됩니다.
+
+오버레이(레이더 · 앞/뒤 차량 · 내 차량 상태 등)는 그림으로 설명한 [오버레이 사용설명서 (PDF)](docs/overlay-guide.pdf)를 보세요.
