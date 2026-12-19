@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeamRadio · 처음 사용법</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { margin: 0; line-height: 1.65; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px 20px 80px; }
+  h1 { font-size: 26px; margin: 18px 0 4px; }
+  h2 { font-size: 20px; margin: 38px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); scroll-margin-top: 12px; }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  p { margin: 8px 0; }
+  .lead { color: var(--dim); font-size: 16px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; }
+  .toc a, .back { color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px 11px; background: var(--panel); font-size: 14px; }
+  .toc a:hover, .back:hover { background: var(--panel2); }
+  .step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+  .step > b { width: 30px; height: 30px; border-radius: 50%; background: var(--text); color: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .step h3 { margin: 2px 0 4px; }
+  .step p { margin: 4px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel2); font-weight: 600; white-space: nowrap; }
+  td:first-child { white-space: nowrap; }
+  code, kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; font-family: Consolas, monospace; font-size: 13.5px; }
+  .btn { display: inline-block; border: 1px solid #555a64; border-radius: 5px; padding: 0 7px; background: var(--panel2); font-size: 13.5px; white-space: nowrap; }
+  .tip, .warn { border-left: 3px solid var(--green); background: var(--panel); padding: 9px 14px; margin: 12px 0; }
+  .warn { border-left-color: var(--orange); }
+  .dim { color: var(--dim); }
+  ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .who { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .who > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .who h3 { margin-top: 0; }
+  @media (max-width: 640px) { .who { grid-template-columns: 1fr; } td:first-child { white-space: normal; } }
+</style>
+</head>
+<body>
+<header><h1 class="brand" style="font-size:17px">TEAMRADIO</h1><span class="dim">처음 사용법</span><span style="flex:1"></span><a class="back" href="/">← 전략 화면으로</a></header>
+<main>
+<h1>TeamRadio 처음 사용법</h1>
+<p class="lead">F1 게임을 처음 TeamRadio 와 같이 쓰는 분을 위한 안내입니다. 위에서부터 따라 하면 10분 안에 화면이 뜹니다. 더 자세한 내용은 프로그램 폴더의 <code>MANUAL.md</code> 에 있습니다.</p>
+<div class="toc">
+  <a href="#what">1. 무엇을 하는 프로그램인가</a><a href="#start">2. 시작하기</a><a href="#demo">3. 게임 없이 구경하기</a><a href="#screens">4. 화면 종류</a><a href="#strategy">5. 전략 화면 읽기</a><a href="#room">6. 같이 쓰기 (방)</a><a href="#overlay">7. 게임 위 오버레이</a><a href="#laps">8. 랩 기록과 비교</a><a href="#trouble">9. 안 될 때</a><a href="#words">10. 용어 풀이</a>
+</div>
+
+<h2 id="what">1. 무엇을 하는 프로그램인가</h2>
+<p>F1 25 / F1 26 게임은 달리는 동안 차의 상태(속도, 타이어, 배터리, 순위 등)를 숫자로 내보냅니다. TeamRadio 는 그 숫자를 받아 <b>보기 쉬운 화면</b>으로 바꿔 줍니다.</p>
+<ul>
+  <li><b>혼자 달릴 때</b>: 두 번째 모니터나 태블릿에 전략 화면을 띄워 두고, 끝난 뒤 내 랩을 다시 돌려 봅니다.</li>
+  <li><b>팀으로 달릴 때</b>: 드라이버는 운전만 하고, 엔지니어(같이 보는 사람)가 다른 집에서 같은 화면을 보며 "지금 피트 들어와" 같은 판단을 해 줍니다.</li>
+  <li><b>게임 화면 위에</b> 앞뒤 차 간격, 타이어 온도, 레이더 등을 작게 띄울 수 있습니다(오버레이).</li>
+</ul>
+<p class="dim">프로그램은 게임을 건드리지 않고 게임이 내보내는 숫자만 읽습니다. 설치 프로그램이 따로 없고, 폴더째로 지우면 깨끗이 지워집니다.</p>
+
+<h2 id="start">2. 시작하기</h2>
+<div class="step"><b>1</b><div><h3>파일 받기</h3>
+  <p>배포 페이지에서 초록색 <span class="btn">Code</span> → <span class="btn">Download ZIP</span> 으로 받아, 원하는 폴더에 압축을 풉니다. 폴더 안의 파일은 서로 떨어뜨리지 말고 그대로 둡니다.</p>
+  <p class="dim">처음 실행할 때 Windows 가 "알 수 없는 게시자" 경고를 띄우면 「추가 정보」 → 「실행」을 누릅니다.</p></div></div>
+<div class="step"><b>2</b><div><h3>게임 설정 한 번 바꾸기</h3>
+  <p>게임에서 <b>설정 → 텔레메트리 설정</b>으로 들어가 아래처럼 맞춥니다. 한 번만 하면 됩니다.</p>
+  <table>
+    <tr><th>항목</th><th>값</th></tr>
+    <tr><td>UDP 텔레메트리</td><td>켜기</td></tr>
+    <tr><td>UDP IP 주소</td><td><code>127.0.0.1</code> <span class="dim">(게임과 TeamRadio 가 같은 PC 일 때)</span></td></tr>
+    <tr><td>UDP 포트</td><td><code>20790</code></td></tr>
+    <tr><td>UDP 전송 속도</td><td>60Hz 권장 <span class="dim">(높을수록 그래프가 촘촘합니다)</span></td></tr>
+  </table>
+  <p class="dim">SimHub 같은 프로그램을 이미 쓰고 있다면 게임 포트는 그대로 두고, 그 프로그램의 「UDP 전달(forward)」 기능으로 <code>127.0.0.1:20790</code> 에 보내도록 하면 같이 쓸 수 있습니다.</p></div></div>
+<div class="step"><b>3</b><div><h3>TeamRadio 실행</h3>
+  <p><code>TeamRadio.exe</code> 를 더블 클릭합니다. 작은 창이 뜨고 위쪽에 상태가 나옵니다.</p>
+  <ul>
+    <li><b>게임 데이터 대기 중</b>: 아직 게임에서 숫자가 안 옵니다. 게임 메뉴 화면에서는 원래 안 옵니다.</li>
+    <li><b>게임 데이터 수신 중</b>(초록): 준비 끝입니다. <b>트랙에 나가야</b> 이렇게 바뀝니다.</li>
+  </ul></div></div>
+<div class="step"><b>4</b><div><h3>화면 열기</h3>
+  <p>창의 <span class="btn">전략 대시보드</span> 버튼을 누르면 브라우저(크롬 · 엣지)에 화면이 열립니다. 직접 주소를 치려면 <code>http://localhost:8080</code> 입니다.</p>
+  <p class="dim">같은 공유기에 연결된 태블릿 · 휴대폰에서도 볼 수 있습니다. 그 주소는 프로그램 창 맨 아래에 적혀 있습니다.</p></div></div>
+<div class="tip"><b>창을 닫아도 꺼지지 않습니다.</b> 창의 X 를 누르면 화면 오른쪽 아래 시계 옆(트레이)으로 숨어서 계속 돌아갑니다. 완전히 끄려면 트레이 아이콘을 우클릭 → 「종료」, 창을 다시 보려면 아이콘을 더블 클릭합니다.</div>
+<div class="tip"><b>업데이트는 자동입니다.</b> 프로그램을 켤 때 새 버전이 있으면 물어봅니다. 「예」를 누르면 알아서 바꾸고 다시 켜집니다. 설정과 저장한 기록은 그대로 남습니다. 레이스 직전이면 「아니오」를 누르고 나중에 받으세요.</div>
+
+<h2 id="demo">3. 게임 없이 먼저 구경하기</h2>
+<p>게임을 켜지 않아도 화면을 살펴볼 수 있습니다. 프로그램 창에서 <span class="btn">데모 레이스</span> 또는 <span class="btn">데모 예선</span>을 누르고 전략 대시보드를 열면, 가짜 레이스가 돌아가면서 모든 칸이 채워집니다. 다시 누르면 멈춥니다.</p>
+<p class="dim">데모는 아무것도 저장하지 않으니 마음껏 눌러 봐도 됩니다. 데모 레이스에서는 4랩쯤에 VSC, 9랩쯤에 세이프티카가 나옵니다.</p>
+
+<h2 id="screens">4. 화면 종류</h2>
+<p>화면 맨 위의 버튼으로 오갑니다. 처음에는 <b>전략</b> 하나만 봐도 충분합니다.</p>
+<table>
+  <tr><th>화면</th><th>언제 보나</th><th>무엇이 나오나</th></tr>
+  <tr><td>전략</td><td>달리는 중</td><td>순위표, 앞뒤 차 간격, 타이어 · 배터리, 날씨, 피트 예측. 엔지니어가 주로 보는 화면입니다.</td></tr>
+  <tr><td>실시간 랩 비교</td><td>달리는 중</td><td>두 드라이버의 랩을 구간별로 나란히 놓고 어디서 빠르고 느린지 봅니다.</td></tr>
+  <tr><td>세션 요약</td><td>세션이 끝난 뒤</td><td>랩 타임 그래프, 타이어별 페이스, 꾸준함.</td></tr>
+  <tr><td>라이브 타이밍</td><td>달리는 중</td><td>TV 중계처럼 모든 차의 섹터 타임을 한 표로 봅니다.</td></tr>
+  <tr><td>세션 기록</td><td>나중에</td><td>지난 세션을 골라 순위 · 랩 타임을 다시 봅니다.</td></tr>
+  <tr><td>랩 비교 분석</td><td>나중에</td><td>저장된 랩 두 개를 골라 속도 · 브레이크 · 쓰로틀 그래프와 트랙 위 위치로 비교합니다.</td></tr>
+</table>
+<p>화면마다 있는 공통 버튼:</p>
+<ul>
+  <li><span class="btn">↻ 새로고침</span> 화면이 멈춘 것 같을 때 누릅니다.</li>
+  <li><span class="btn">⧉ 팝업</span> 지금 화면을 별도 창으로 떼어 다른 모니터에 둡니다.</li>
+  <li><span class="btn">화면: 한눈에 보기 / 크게 보기</span> 스크롤 없이 한 화면에 다 넣을지, 글자를 크게 하고 아래로 내려 볼지 고릅니다.</li>
+</ul>
+
+<h2 id="strategy">5. 전략 화면 읽기</h2>
+<p>위에서 아래로 이렇게 나뉩니다.</p>
+<table>
+  <tr><th>위치</th><th>내용</th></tr>
+  <tr><td>맨 위 줄</td><td>트랙, 세션 종류, 지금 몇 랩인지, 깃발(노란 깃발 · 세이프티카 등).</td></tr>
+  <tr><td>앞차 · 뒷차 줄</td><td>바로 앞차와 뒷차까지 몇 초인지, 그 차의 타이어와 배터리. 1초 안이면 추월 · 방어 거리입니다.</td></tr>
+  <tr><td>엔지니어 알림</td><td>지금 신경 써야 할 일을 글로 알려 줍니다. 페널티, 상대의 OT 사용, 세이프티카 뒤 타이어 · 브레이크를 얼마나 더 데워야 하는지 등.</td></tr>
+  <tr><td>전체 순위 (왼쪽)</td><td>모든 차의 순위, 간격, 최근 랩, 타이어, 배터리, 페널티. 행을 누르면 그 드라이버가 「기준」이 되어 앞차 · 뒷차 줄이 그 차 기준으로 바뀝니다.</td></tr>
+  <tr><td>트랙 맵 (가운데)</td><td>차들이 지금 트랙 어디에 있는지.</td></tr>
+  <tr><td>피트 예측</td><td>지금 피트에 들어가면 몇 위로 나오는지.</td></tr>
+  <tr><td>드라이버 · 날씨 · 타이어 (오른쪽)</td><td>내 차의 랩 타임과 상태, 앞으로의 비 확률, 타이어가 몇 랩 뒤 얼마나 닳을지.</td></tr>
+</table>
+<h3>자주 보는 색</h3>
+<ul>
+  <li><span style="color:var(--purple)">보라</span> = 전체에서 가장 빠른 기록, <span style="color:var(--green)">초록</span> = 그 드라이버의 개인 최고, <span style="color:var(--yellow)">노랑</span> = 평범.</li>
+  <li>타이어 · 브레이크 온도: <span style="color:#60a5fa">파랑</span> = 차가움, <span style="color:var(--green)">초록</span> = 적정, <span style="color:var(--orange)">주황</span> → <span style="color:var(--red)">빨강</span> = 과열. 색은 서서히 바뀝니다.</li>
+</ul>
+<h3>보고 싶은 항목만 남기기</h3>
+<p>오른쪽 위 <span class="btn">열 설정</span>을 누르면 순위표 항목 목록이 나옵니다. 필요 없는 항목(예: 섹터 타임)의 체크를 풀고, 목록 맨 아래 <span class="btn">💾 이 구성 저장</span>을 누르면 다음에 열 때도 그 구성으로 시작합니다.</p>
+
+<h2 id="room">6. 같이 쓰기 (방)</h2>
+<p>「방」은 드라이버의 화면을 팀원과 함께 보는 기능입니다. <b>혼자 쓸 때는 방을 만들 필요가 없습니다.</b></p>
+<div class="who">
+  <div><h3>드라이버 (게임을 하는 사람)</h3>
+    <ol style="padding-left:20px;margin:0">
+      <li>프로그램 창에서 「드라이버 · 방 만들기」를 고릅니다.</li>
+      <li>드라이버명과 방 이름(예: <code>w1</code>)을 넣고 <span class="btn">방 만들기</span>.</li>
+      <li>몇 초 뒤 방 주소가 생깁니다. <span class="btn">주소 복사</span>로 복사해 팀원에게 보냅니다.</li>
+    </ol>
+    <p class="dim">두 번째 드라이버가 같은 방 이름으로 방 만들기를 누르면 D2 로 합류합니다. 드라이버 자리는 두 개입니다.</p></div>
+  <div><h3>엔지니어 (같이 보는 사람)</h3>
+    <ul style="margin:0">
+      <li><b>가장 쉬운 방법</b>: 드라이버가 보내 준 주소를 브라우저에 붙여 넣습니다. 프로그램을 받을 필요가 없습니다.</li>
+      <li><b>프로그램으로</b>: 「엔지니어 · 방 입장」에서 이름과 방 이름을 넣고 <span class="btn">방 입장</span>.</li>
+    </ul></div>
+</div>
+<div class="warn"><b>다른 집에 있는 사람과 쓰려면</b> 드라이버 PC 의 TeamRadio 폴더에 <code>cloudflared.exe</code> 가 있어야 합니다. 없으면 같은 공유기 안에서만 열립니다. 받는 곳은 배포 페이지의 안내(README)에 적혀 있습니다.</div>
+<div class="warn">방 주소를 아는 사람은 누구나 화면을 볼 수 있습니다. 팀원에게만 전달하세요.</div>
+<p>방을 나갈 때는 방 카드 오른쪽 위 <span class="btn">방 나가기</span>를 누릅니다. 방을 만든 드라이버(D1)가 나가면 방 주소도 사라집니다.</p>
+
+<h2 id="overlay">7. 게임 위 오버레이</h2>
+<p>게임 화면 위에 작은 정보 창을 띄우는 기능입니다. 프로그램 창의 <span class="btn">오버레이</span> 버튼(또는 트레이 아이콘 우클릭 → 「게임 오버레이 설정」)을 누르면 설정 창이 열립니다.</p>
+<div class="warn"><b>게임 화면 모드를 먼저 바꾸세요.</b> 게임의 그래픽 설정에서 화면 모드를 「테두리 없는 전체화면」 또는 「창 모드」로 둡니다. 「전체 화면」 전용 모드에서는 오버레이가 게임에 가려져 보이지 않습니다.</div>
+<table>
+  <tr><th>오버레이</th><th>내용</th></tr>
+  <tr><td>앞 / 뒤 차량</td><td>내 앞뒤 차와의 간격, 타이어와 랩 수, 배터리, OT, 경고 · 페널티. 몇 대씩 볼지(1~5) 고를 수 있습니다.</td></tr>
+  <tr><td>쓰로틀 / 브레이크</td><td>최근 5초 동안 내가 밟은 쓰로틀(초록) · 브레이크(빨강) 그래프.</td></tr>
+  <tr><td>날씨</td><td>지금 날씨, 노면 · 기온, 앞으로의 비 확률.</td></tr>
+  <tr><td>레이더</td><td>내 차 주변에 다른 차가 있을 때만 나타나 옆에 차가 있는지 알려 줍니다.</td></tr>
+  <tr><td>전체 순위표</td><td>모든 차의 순위 · 간격 · 타이어 · 피트 횟수.</td></tr>
+  <tr><td>내 차량 상태</td><td>차 그림 위에 부품 대미지, 타이어 마모, 타이어 · 브레이크 온도.</td></tr>
+</table>
+<h3>쓰는 순서</h3>
+<ol>
+  <li>보고 싶은 오버레이 이름 옆 네모를 체크합니다.</li>
+  <li>맨 위 「위치 · 크기 편집」을 체크하면 오버레이를 마우스로 옮길 수 있습니다. 가운데를 끌면 이동, 모서리나 변을 끌면 크기가 바뀝니다.</li>
+  <li>자리를 잡았으면 「위치 · 크기 편집」 체크를 풉니다. 풀어야 마우스 클릭이 게임으로 그대로 전달됩니다.</li>
+  <li>「배경 %」는 배경이 얼마나 비치는지입니다. 0 으로 해도 글자는 보입니다. 숫자 칸에 값을 직접 넣어도 됩니다.</li>
+</ol>
+<p class="dim">게임 데이터가 3초 넘게 없으면(메뉴 · 로딩) 오버레이는 저절로 숨습니다. 편집을 켜 둔 동안에는 데이터가 없어도 보입니다.</p>
+<p class="dim">방송하는 분: OBS 의 「윈도우 캡쳐」에서 「TeamRadio 오버레이 — …」 창을 고르고 캡쳐 방식을 「Windows 10 (1903 이상)」으로 두면 방송 화면에도 넣을 수 있습니다.</p>
+
+<h2 id="laps">8. 랩 기록과 비교</h2>
+<p>TeamRadio 를 켠 채로 랩을 완주하면 그 랩이 자동으로 저장됩니다. 따로 누를 버튼은 없습니다. 피트에서 나오는 랩과 들어가는 랩은 저장하지 않습니다.</p>
+<h3>두 랩 비교하기</h3>
+<ol>
+  <li>화면 위쪽 <span class="btn">랩 비교 분석</span> → <span class="btn">텔레메트리 랩 비교</span>를 엽니다.</li>
+  <li>왼쪽 목록에서 기준이 될 빠른 랩의 <span class="btn">A</span>, 살펴볼 랩의 <span class="btn">B</span>를 누릅니다.</li>
+  <li>오른쪽에 속도 · 브레이크 · 쓰로틀 그래프와 트랙 맵이 나옵니다. 두 랩의 선이 벌어지는 구간이 차이가 나는 곳입니다. 그래프에 마우스를 올리면 트랙 맵에서 그 지점이 표시됩니다.</li>
+</ol>
+<p class="dim">빠르게 시작하려면 <span class="btn">내 베스트 ↔ 세션 최고</span>를 누르세요. 내 가장 빠른 랩과 그 세션에서 가장 빨랐던 다른 드라이버의 랩을 바로 골라 줍니다.</p>
+<h3>랩을 다른 사람에게 보내기</h3>
+<ul>
+  <li><b>보내는 사람</b>: <span class="btn">📤 랩 내보내기</span>를 누르고, 목록 왼쪽 네모로 랩을 고른 뒤 <span class="btn">파일 내보내기</span>. 받은 파일(.json)을 메신저로 보냅니다.</li>
+  <li><b>받는 사람</b>: 화면 오른쪽 위 <span class="btn">랩 파일 가져오기(.json)</span>로 그 파일을 고르면 목록에 「가져온 랩」으로 나옵니다.</li>
+</ul>
+
+<h2 id="trouble">9. 안 될 때</h2>
+<table>
+  <tr><th>증상</th><th>확인할 것</th></tr>
+  <tr><td>「게임 데이터 대기 중」에서<br>안 바뀜</td><td>게임의 UDP 텔레메트리가 켜져 있는지, 포트가 <code>20790</code> 인지 확인합니다. 메뉴 화면에서는 데이터가 오지 않으니 <b>트랙에 나가서</b> 확인합니다.</td></tr>
+  <tr><td>「포트 오류」</td><td>다른 프로그램이 같은 번호를 쓰고 있습니다. 프로그램 창 「연결 설정」에서 번호를 바꾸고 <span class="btn">적용</span>을 누른 뒤, 게임 쪽 포트도 같은 번호로 맞춥니다.</td></tr>
+  <tr><td>브라우저에 화면이 안 열림</td><td>프로그램이 트레이(시계 옆)에서 실행 중인지 봅니다. 주소 끝의 숫자가 「연결 설정」의 화면 포트(기본 <code>8080</code>)와 같은지도 확인합니다.</td></tr>
+  <tr><td>화면이 멈춘 것 같음</td><td><span class="btn">↻ 새로고침</span>을 누릅니다. 그래도 안 되면 브라우저에서 <kbd>Ctrl</kbd> + <kbd>F5</kbd>.</td></tr>
+  <tr><td>오버레이가 안 보임</td><td>게임 화면 모드가 「테두리 없는 전체화면」 또는 「창 모드」인지 확인합니다. 메뉴 화면에서는 원래 숨습니다.</td></tr>
+  <tr><td>게임 중 마우스가<br>오버레이에 걸림</td><td>오버레이 설정의 「위치 · 크기 편집」 체크를 풉니다.</td></tr>
+  <tr><td>방 주소가 안 만들어짐</td><td><code>cloudflared.exe</code> 가 같은 폴더에 있는지, 인터넷이 되는지 확인합니다. 프로그램이 자동으로 다시 시도하니 방을 여러 번 다시 만들지 말고 잠시 기다립니다.</td></tr>
+  <tr><td>엔지니어가 방을 못 찾음</td><td>방 이름이 글자 하나까지 같은지, 드라이버가 방을 만들어 둔 상태인지 확인합니다.</td></tr>
+  <tr><td>방금 달린 랩이 목록에 없음</td><td>랩 비교 분석의 <span class="btn">↻ 새로고침</span>을 누릅니다. 피트에서 나온 랩 · 들어간 랩은 원래 저장하지 않습니다.</td></tr>
+  <tr><td>화면이 예전 모습 그대로임</td><td>트레이 아이콘 우클릭 → 「종료」 후 다시 실행합니다. 업데이트는 프로그램을 다시 켜야 적용됩니다.</td></tr>
+</table>
+
+<h2 id="words">10. 용어 풀이</h2>
+<table>
+  <tr><th>말</th><th>뜻</th></tr>
+  <tr><td>텔레메트리</td><td>차의 상태를 숫자로 보내는 것. 게임이 내보내고 TeamRadio 가 받습니다.</td></tr>
+  <tr><td>섹터 (S1 · S2 · S3)</td><td>트랙 한 바퀴를 셋으로 나눈 구간. 어느 구간에서 느린지 볼 때 씁니다.</td></tr>
+  <tr><td>간격 (갭)</td><td>앞차 또는 선두와의 시간 차이(초).</td></tr>
+  <tr><td>델타</td><td>비교 대상과의 시간 차이. 음수(−)면 내가 빠릅니다.</td></tr>
+  <tr><td>컴파운드</td><td>타이어 종류. 소프트(S, 빨강) = 빠르지만 빨리 닳음, 미디엄(M, 노랑) = 중간, 하드(H, 흰색) = 느리지만 오래 감. 인터(I) · 웨트(W)는 비 올 때.</td></tr>
+  <tr><td>마모</td><td>타이어가 닳은 정도(%). 높을수록 느려지고 미끄러집니다.</td></tr>
+  <tr><td>스틴트</td><td>타이어 한 세트로 달리는 구간(피트에서 나와 다음 피트까지).</td></tr>
+  <tr><td>ERS · 배터리</td><td>전기 에너지. 직선에서 쓰면 빨라지고, 브레이크를 밟을 때 다시 채워집니다.</td></tr>
+  <tr><td>회수 · 충전 제한</td><td>한 랩에 채울 수 있는 전기에는 한도가 있습니다. 한도에 닿으면 「충전 제한」으로 표시됩니다.</td></tr>
+  <tr><td>OT (오버테이크)</td><td>앞차에 1초 안으로 붙으면 받는 추가 전기 출력. 추월할 때 씁니다.</td></tr>
+  <tr><td>언더컷 · 오버컷</td><td>언더컷 = 상대보다 먼저 피트해 새 타이어로 앞서는 작전. 오버컷 = 반대로 더 오래 버텨 앞서는 작전.</td></tr>
+  <tr><td>피트 손실</td><td>피트에 한 번 들어갔다 나오면 잃는 시간(초).</td></tr>
+  <tr><td>SC · VSC</td><td>세이프티카 · 가상 세이프티카. 사고가 나면 모두 천천히 달립니다. 이때 피트하면 평소보다 덜 잃습니다.</td></tr>
+  <tr><td>DT · SG</td><td>드라이브 스루 · 스톱 앤 고 페널티. 피트 레인을 지나가거나 멈췄다 가야 하는 벌칙입니다.</td></tr>
+  <tr><td>백마커</td><td>선두에게 한 바퀴 이상 뒤진 차.</td></tr>
+  <tr><td>D1 · D2</td><td>방 안의 첫 번째 · 두 번째 드라이버.</td></tr>
+</table>
+<p class="dim" style="margin-top:28px">모든 기능의 자세한 설명은 프로그램 폴더의 <code>MANUAL.md</code>, 버전별로 바뀐 내용은 <code>CHANGELOG.md</code> 에 있습니다.</p>
+</main>
+<script>fetch('version.txt').then(r => r.ok ? r.text() : '').then(v => { v = v.trim().replace(/[<>&]/g, ''); if (v) document.querySelector('.brand').insertAdjacentHTML('beforeend', ' <small style="font-weight:400;letter-spacing:0;opacity:.6">v' + v + '</small>'); }).catch(() => {});</script>
+</body>
+</html>
