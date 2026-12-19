@@ -731,14 +731,37 @@ $('spec2Sel').addEventListener('change', e => { spec2 = e.target.value === '' ? 
 $('tbody').addEventListener('mousedown', e => { if (e.button) return; const tr = e.target.closest('tr[data-i]'); if (!tr) return; const i = +tr.dataset.i; focus = focus === i ? null : i; if (last) render(last); });
 $('team').addEventListener('mousedown', e => { if (e.target.closest('[data-unfocus]')) { focus = null; if (last) render(last); } });
 function buildCols() {
-  $('cols').innerHTML = COLS.map(c => '<label><input type="checkbox" data-id="' + c.id + '"' + (off[c.id] ? '' : ' checked') + '> ' + c.label + '</label>').join('');
+  $('cols').innerHTML = COLS.map(c => '<label><input type="checkbox" data-id="' + c.id + '"' + (off[c.id] ? '' : ' checked') + '> ' + c.label + '</label>').join('') +
+    '<button class="sm" id="laySave" style="display:block;margin-top:8px" title="지금 화면 구성(보이는 항목 · 한눈에 보기 · 칸 너비)을 이 PC에 저장합니다. 다음에 열 때 이 구성으로 시작합니다. 방 주소나 브라우저가 바뀌어도 같은 이름이면 그대로 불러옵니다.">💾 이 구성 저장</button><span id="layMsg" class="dim" style="display:block;margin-top:4px;font-size:13px;max-width:190px">' + (window.__layMsg || '') + '</span>';
   // 머리글은 render 가 이번 세션(퀄리 · 레이스)에 맞는 열로 그린다. 여기서 모든 열로 써 두면, 지금 세션에 없는 열(레이스 중의 S1 등)을
   // 켜고 끌 때 render 가 "바뀐 것 없음"으로 보고 다시 쓰지 않아 머리글과 행의 칸 수가 어긋났다 → 순위표 비율이 깨지고 전전랩 · 대미지 열이 자동으로 숨겨졌다
   if (last) $('thead').__h = null;
   else $('thead').innerHTML = '<tr>' + COLS.filter(c => !off[c.id] && !c.m).map(c => '<th>' + c.label + '</th>').join('') + '</tr>';
 }
+// ---- 화면 구성 저장: 고친 구성은 이 브라우저에 바로 기억되지만(주소가 같을 때만), 「이 구성 저장」을 누르면 PC 파일에도 남는다.
+// 다음에 열 때 저장해 둔 구성이 지금 것과 다르면 저장한 구성으로 되돌린다 (엔지니어 이름별, 이름이 없으면 공용)
+const LAY_KEYS = ['pitwall.cols', 'pitwall.fit', 'rsz.idx.c2', 'rsz.idx.c3', 'rsz.idx.aside'];
+const layName = () => (localStorage.getItem('tr.eng') || '').trim().slice(0, 24);
+const layMsg = m => { window.__layMsg = m; const e = $('layMsg'); if (e) e.textContent = m; };
+$('cols').addEventListener('click', e => {
+  if (!e.target || e.target.id !== 'laySave') return;
+  const d = {}; LAY_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v != null) d[k] = v; });
+  if (d['pitwall.cols'] === undefined) d['pitwall.cols'] = JSON.stringify(off);
+  layMsg('저장 중…');
+  fetch('/layout/save?n=' + encodeURIComponent(layName()) + '&d=' + encodeURIComponent(JSON.stringify(d))).then(r => r.json())
+    .then(j => layMsg(j && j.ok ? '저장했습니다 ✓ 다음부터 이 구성으로 열립니다' : '저장하지 못했습니다 (이 브라우저에는 기억됩니다)'))
+    .catch(() => layMsg('저장하지 못했습니다 (이 브라우저에는 기억됩니다)'));
+});
+fetch('/layout/get?n=' + encodeURIComponent(layName())).then(r => r.json()).then(j => {
+  const d = j && j.d; if (!d || typeof d !== 'object') return;
+  let diff = false; LAY_KEYS.forEach(k => { const cur = localStorage.getItem(k); if ((d[k] === undefined ? null : d[k]) !== cur) diff = true; });
+  if (!diff || sessionStorage.getItem('tr.layApplied')) return;
+  LAY_KEYS.forEach(k => { if (d[k] === undefined) localStorage.removeItem(k); else localStorage.setItem(k, d[k]); });
+  sessionStorage.setItem('tr.layApplied', '1'); location.reload();   // 저장한 구성으로 다시 그린다 (한 번만)
+}).catch(() => {});
 $('cols').addEventListener('change', e => {
-  off[e.target.dataset.id] = !e.target.checked;
+  if (!e.target.dataset.id) return;
+  off[e.target.dataset.id] = !e.target.checked; layMsg('');
   colDrop.n = 0;   // 열 설정을 바꾸면 좁은 화면 때문에 자동으로 숨긴 열을 되돌리고 다시 판단한다
   localStorage.setItem('pitwall.cols', JSON.stringify(off));
   buildCols(); if (last) render(last);
