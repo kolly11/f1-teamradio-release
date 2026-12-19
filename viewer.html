@@ -237,6 +237,13 @@
     <div class="row" style="margin:8px 0">
       <button id="qRival" title="B=내 베스트, A=이 세션에서 가장 빠른 다른 드라이버">내 베스트 ↔ 세션 최고</button>
       <button id="qSelf" title="A=내 베스트, B=내 다음으로 빠른 랩">내 베스트 ↔ 내 다른 랩</button>
+      <button id="expLapBtn" title="아래 목록에서 랩을 골라 파일(.json)로 저장합니다. 받은 사람은 위의 「랩 파일 가져오기」로 불러와 자기 랩과 비교할 수 있습니다.">📤 랩 내보내기</button>
+    </div>
+    <div id="expLapBar" class="row" style="display:none;margin:0 0 8px;align-items:center;gap:6px;flex-wrap:wrap">
+      <span class="sub" id="expLapCnt" style="flex:1;min-width:120px"></span>
+      <button id="expLapAll" title="지금 목록에 보이는 랩을 모두 고르거나 모두 해제합니다">목록 전체</button>
+      <button id="expLapGo" title="고른 랩을 파일로 저장합니다">파일 내보내기</button>
+      <button id="expLapNo">취소</button>
     </div>
     <div class="sub" style="margin-bottom:4px">드라이버 · 정렬</div>
     <div class="row"><select id="drvF" style="flex:1;min-width:0"></select><select id="lapSort" style="width:auto"><option value="lap">랩 순서</option><option value="time">빠른 순</option><option value="slow">느린 순</option><option value="date">최신 순</option></select></div>
@@ -380,14 +387,38 @@ function renderLaps(){
     else laps=ok.slice().sort((x,y)=>pick==='top'?x.lapTimeMs-y.lapTimeMs:y.lapTimeMs-x.lapTimeMs).slice(0,10); }
   const multi=$('sess').value==='*', tracks=new Set(all.map(m=>m.track));
   if(!((pick==='top'||pick==='bottom')&&srt==='lap')) laps.sort((x,y)=>srt==='time'?x.lapTimeMs-y.lapTimeMs:srt==='slow'?y.lapTimeMs-x.lapTimeMs:srt==='date'?(y.date.localeCompare(x.date)||x.lapTimeMs-y.lapTimeMs):((multi?y.session.localeCompare(x.session):0)||x.driver.localeCompare(y.driver)||x.lap-y.lap));
-  $('lapsHead').innerHTML=`<th>드라이버</th>${multi?'<th>날짜</th>':''}<th>랩</th><th>타임</th><th>S1</th><th>S2</th><th>S3</th><th></th>`;
+  S.shown=laps.slice(0,400).map(m=>m.file);
+  const xc=m=>S.exp?`<td><input type="checkbox" data-x="${esc(m.file)}"${S.exp.has(m.file)?' checked':''} title="내보낼 랩으로 고르기"></td>`:'';
+  $('lapsHead').innerHTML=`${S.exp?'<th></th>':''}<th>드라이버</th>${multi?'<th>날짜</th>':''}<th>랩</th><th>타임</th><th>S1</th><th>S2</th><th>S3</th><th></th>`;
   $('lapsNote').innerHTML=multi&&tracks.size>1?'<span style="color:var(--b)">트랙 '+tracks.size+'곳의 랩이 섞여 있습니다. 비교하려면 위에서 트랙을 고르세요.</span><br>':'';
   const best=laps.reduce((b,m)=>m.valid&&m.lapTimeMs>0&&(!b||m.lapTimeMs<b)?m.lapTimeMs:b,0);
   $('laps').querySelector('tbody').innerHTML = laps.slice(0,400).map(m=>
-    `<tr class="${m.valid?'':'inv'} ${m.isPlayer?'me':''}"><td title="${esc(m.driver)}">${m.isPlayer?'★ ':''}${esc(m.driver.slice(0,12))}</td>${multi?`<td title="${esc(m.date+' · '+m.track+' · '+m.sessionType.replace(/_/g,' '))}">${esc(m.date.slice(5,16))}</td>`:''}<td>${m.lap}</td><td${m.valid&&m.lapTimeMs===best?' style="color:#c084fc;font-weight:700" title="이 목록에서 가장 빠른 기록"':''}>${fmtT(m.lapTimeMs)}</td><td>${fmtS(m.s1)}</td><td>${fmtS(m.s2)}</td><td>${fmtS(m.s3)}</td>`+
+    `<tr class="${m.valid?'':'inv'} ${m.isPlayer?'me':''}">${xc(m)}<td title="${esc(m.driver)}">${m.isPlayer?'★ ':''}${esc(m.driver.slice(0,12))}</td>${multi?`<td title="${esc(m.date+' · '+m.track+' · '+m.sessionType.replace(/_/g,' '))}">${esc(m.date.slice(5,16))}</td>`:''}<td>${m.lap}</td><td${m.valid&&m.lapTimeMs===best?' style="color:#c084fc;font-weight:700" title="이 목록에서 가장 빠른 기록"':''}>${fmtT(m.lapTimeMs)}</td><td>${fmtS(m.s1)}</td><td>${fmtS(m.s2)}</td><td>${fmtS(m.s3)}</td>`+
     `<td><button data-f="${esc(m.file)}" data-w="A" class="${S.A===m.file?'selA':''}">A</button> <button data-f="${esc(m.file)}" data-w="B" class="${S.B===m.file?'selB':''}">B</button></td></tr>`).join('')
-    || '<tr><td colspan="8" class="sub">랩이 없습니다</td></tr>';
+    || '<tr><td colspan="9" class="sub">랩이 없습니다</td></tr>';
+  expLapUi();
 }
+// ---- 랩 내보내기: 목록에서 고른 랩을 파일로 저장. 1개 = 랩 파일 그대로, 여러 개 = 한 파일에 묶음 (둘 다 「랩 파일 가져오기」로 불러온다)
+function expLapUi(){ $('expLapBar').style.display=S.exp?'flex':'none'; $('expLapBtn').style.display=S.exp?'none':''; if(S.exp){ $('expLapCnt').textContent=S.exp.size?`내보낼 랩 ${S.exp.size}개를 골랐습니다`:'목록 왼쪽의 네모를 눌러 내보낼 랩을 고르세요'; $('expLapGo').disabled=!S.exp.size; } }
+$('expLapBtn').addEventListener('click',()=>{ S.exp=new Set(); renderLaps(); });
+$('expLapNo').addEventListener('click',()=>{ S.exp=null; renderLaps(); });
+$('expLapAll').addEventListener('click',()=>{ const sh=S.shown||[]; if(sh.length&&sh.every(f=>S.exp.has(f))) sh.forEach(f=>S.exp.delete(f)); else sh.forEach(f=>S.exp.add(f)); renderLaps(); });
+$('laps').addEventListener('change',e=>{ const f=e.target&&e.target.dataset?e.target.dataset.x:null; if(!f||!S.exp) return; if(e.target.checked) S.exp.add(f); else S.exp.delete(f); expLapUi(); });
+$('expLapGo').addEventListener('click',async()=>{
+  if(!S.exp||!S.exp.size) return; const b=$('expLapGo'), old=b.textContent; b.disabled=true;
+  try{
+    const out=[], files=[...S.exp];
+    for(let i=0;i<files.length;i++){ b.textContent=`읽는 중 ${i+1}/${files.length}`; const f=files[i], imp=S.imported.find(l=>l.meta.file===f); let lap;
+      if(imp) lap=imp; else { const r=await api('/api/lap?f='+encodeURIComponent(f)); if(!r.ok) throw new Error('랩 파일을 읽을 수 없습니다: '+f); lap=await r.json(); }
+      const c={}; for(const k in lap) if(k.slice(0,2)!=='__') c[k]=lap[k]; out.push(c); }
+    const safe=s=>String(s||'').replace(/[^0-9A-Za-z가-힣._-]+/g,'_').replace(/^_+|_+$/g,''), m0=out[0].meta||{};
+    const name=out.length===1?`${safe(m0.driver)}_${safe(m0.track)}_L${m0.lap}_${safe(fmtT(m0.lapTimeMs))}.json`:`TeamRadio_laps_${out.length}_${safe(m0.track)}_${new Date().toISOString().slice(0,10)}.json`;
+    const blob=new Blob([JSON.stringify(out.length===1?out[0]:{teamradioLaps:out})],{type:'application/json'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    $('expLapCnt').textContent=`${out.length}개 랩을 ${name} 로 저장했습니다`;
+  }catch(err){ alert(err.message||'내보내지 못했습니다'); }
+  b.textContent=old; b.disabled=false;
+});
 // 랩 시계 보정: 퀄리 플라잉 스타트에서 게임이 선을 지나도 랩 시계를 리셋하지 않아 시간이 아웃랩만큼 밀려 기록된 랩(3.36 이전 기록)을 0부터 다시 센다 (섹터 ±89초 버그)
 function fixT(lap) {
   const t = lap && lap.t, d = lap && lap.d; if (!t || !d || t.length < 5 || lap.__fixT) return lap; lap.__fixT = 1;
@@ -1079,7 +1110,8 @@ $('map').addEventListener('mousemove', e=>{ const r=$('map').getBoundingClientRe
   if(!S.cmp||!S.mapPts||e.buttons||S.mapFollow||S.play.playing){ if(S.cmp&&!S.play.playing) schedule(); return; } let bi=0,bd=Infinity; for(let i=0;i<S.cmp.n;i+=3){ const dx=S.mapPts.PX(i)-mx, dy=S.mapPts.PZ(i)-my, d=dx*dx+dy*dy; if(d<bd){bd=d;bi=i;} } S.cursor = bd<900 ? bi : null; schedule(); });
 $('map').addEventListener('mouseleave', ()=>{ S.mapMouse=null; if(S.cmp) schedule(); if(S.mapFollow||S.play.playing||(S.tNow!=null&&S.cursor===S.tCur)) return; S.cursor=null; schedule(); });
 $('imp').addEventListener('change', async e=>{
-  for(const f of e.target.files){ try{ const lap=JSON.parse(await f.text()); if(!lap.meta||!lap.d) throw 0; lap.meta.file='import:'+f.name; lap.meta.session='가져온 랩'; lap.meta.isPlayer=false; lap.meta.date=lap.meta.date||''; S.imported=S.imported.filter(l=>l.meta.file!==lap.meta.file); S.imported.push(lap); }catch(err){ alert(f.name+': 랩 파일 형식이 아닙니다.'); } }
+  for(const f of e.target.files){ try{ const j=JSON.parse(await f.text()), arr=Array.isArray(j.teamradioLaps)?j.teamradioLaps:[j]; if(!arr.length) throw 0;   // 여러 랩을 묶어 내보낸 파일도 받는다
+    arr.forEach((lap,i)=>{ if(!lap||!lap.meta||!lap.d) throw 0; lap.meta.file='import:'+f.name+(arr.length>1?'#'+(i+1):''); lap.meta.session='가져온 랩'; lap.meta.isPlayer=false; lap.meta.date=lap.meta.date||''; S.imported=S.imported.filter(l=>l.meta.file!==lap.meta.file); S.imported.push(lap); }); }catch(err){ alert(f.name+': 랩 파일 형식이 아닙니다.'); } }
   e.target.value=''; renderSessions();
 });
 window.addEventListener('resize', ()=>{ schedule(); for(const k in OV) ovDraw(k); });
