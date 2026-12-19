@@ -277,7 +277,11 @@ function evidence(D) {
   const r1 = rel(tc - 1), r03 = rel(tc - 0.3), r0 = rel(tc); if (!r1 || !r0) return { ca, cb, single: true };
   const closing = (r1.dist - r0.dist) / 1.0;   // m/s
   // 서로를 향한 옆 이동 (접촉 전 0.8초): 각자 자기 진행 방향에 수직으로 상대 쪽으로 움직인 속도
-  const toward = (c, o) => { const p0 = at(c, tc - 0.8), p1 = at(c, tc - 0.05), q0 = at(o, tc - 0.8); if (!p0 || !p1 || !q0) return 0; const ex = -p0.fz, ez = p0.fx, side = Math.sign((q0.x - p0.x) * ex + (q0.z - p0.z) * ez) || 1; return ((p1.x - p0.x) * ex + (p1.z - p0.z) * ez) * side / 0.75; };
+  // 코너에서는 누구나 옆으로 움직이므로, 트랙(저장된 랩의 주행선) 기준 좌우 위치가 상대 쪽으로 얼마나 변했는지를 본다. 기준 선이 없으면 판단하지 않는다
+  if (!D.band || D.bandFlip !== S.flip || D.bandTrk !== S.track) { D.band = bandFor(D); D.bandFlip = S.flip; D.bandTrk = S.track; }
+  const cl = D.band && !D.band.est ? D.band.cl : null;
+  const off = p => { let bi = 0, bd = 1e18; for (let i = 0; i < cl.length; i++) { const d = (cl[i][0] - p.x) ** 2 + (cl[i][1] - p.z) ** 2; if (d < bd) { bd = d; bi = i; } } const a = cl[Math.max(0, bi - 2)], b = cl[Math.min(cl.length - 1, bi + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return (p.x - cl[bi][0]) * (-(b[1] - a[1]) / l) + (p.z - cl[bi][1]) * ((b[0] - a[0]) / l); };
+  const toward = (c, o) => { if (!cl) return null; const p0 = at(c, tc - 0.8), p1 = at(c, tc - 0.05), q0 = at(o, tc - 0.8); if (!p0 || !p1 || !q0) return null; const o0 = off(p0), side = Math.sign(off(q0) - o0) || 1; return (off(p1) - o0) * side / 0.75; };
   const brk = c => { if (!c.tel) return null; let mx = 0, first = null; for (let q = 0; q < D.n; q++) { if (D.t[q] < tc - 4 || D.t[q] > tc) continue; const v = c.d.brk[q] || 0; if (v > mx) mx = v; if (v > 0.1 && first == null) first = D.t[q] - tc; } return { mx, first }; };
   const steer = c => { if (!c.tel) return null; let s = 0, k = 0; for (let q = 0; q < D.n; q++) { if (D.t[q] < tc - 0.8 || D.t[q] > tc) continue; s += (S.flip ? -1 : 1) * (c.d.str[q] || 0); k++; } return k ? s / k : 0; };
   return { ca, cb, tc, r1, r03, r0, closing, tA: toward(ca, cb), tB: toward(cb, ca), bA: brk(ca), bB: brk(cb), sA: steer(ca), sB: steer(cb) };
@@ -293,24 +297,25 @@ function evHtml(D) {
   const posTxt = r => Math.abs(r.long) < 0.4 ? '나란히' : (r.long > 0 ? `<span class="cb">B</span>가 ${f1(Math.abs(r.long))} m 앞` : `<span class="ca">A</span>가 ${f1(Math.abs(r.long))} m 앞`);
   const bt = b => b == null ? '비공개' : b.mx < 0.1 ? '안 밟음' : Math.round(b.mx * 100) + '% (' + f1(-b.first) + '초 전부터)';
   const stx = s => s == null ? '비공개' : Math.abs(s) < 0.04 ? '직진' : (s > 0 ? '오른쪽 ' : '왼쪽 ') + Math.round(Math.abs(s) * 100) + '%';
-  const tw = v => Math.abs(v) < 0.25 ? '거의 없음' : (v > 0 ? '상대 쪽으로 ' : '상대 반대쪽으로 ') + f1(Math.abs(v)) + ' m/s';
+  const tw = v => v == null ? '–' : Math.abs(v) < 0.25 ? '거의 없음' : (v > 0 ? '상대 쪽으로 ' : '상대 반대쪽으로 ') + f1(Math.abs(v)) + ' m/s';
   h += `<div class="secn">판단 근거 <span style="font-weight:400">(실제로 닿은 순간 기준)</span></div><table><thead><tr><th></th><th><span class="ca">A · ${esc(E.ca.name)}</span></th><th><span class="cb">B · ${esc(E.cb.name)}</span></th></tr></thead><tbody>
     <tr><td>접촉 1초 전 속도</td><td>${Math.round(E.r1.a.v)} km/h</td><td>${Math.round(E.r1.b.v)} km/h</td></tr>
     <tr><td>접촉 순간 속도</td><td>${Math.round(E.r0.a.v)} km/h</td><td>${Math.round(E.r0.b.v)} km/h</td></tr>
     <tr><td>브레이크 (4초 안)</td><td>${bt(E.bA)}</td><td>${bt(E.bB)}</td></tr>
     <tr><td>핸들 (0.8초 안)</td><td>${stx(E.sA)}</td><td>${stx(E.sB)}</td></tr>
-    <tr><td>옆으로 움직임</td><td>${tw(E.tA)}</td><td>${tw(E.tB)}</td></tr></tbody></table>
+    <tr><td title="트랙 방향을 기준으로 접촉 전 0.8초 동안 상대 쪽으로 옆으로 움직인 속도">옆으로 움직임</td><td>${tw(E.tA)}</td><td>${tw(E.tB)}</td></tr></tbody></table>
     <table style="margin-top:8px"><tbody>
     <tr><td>1초 전 위치</td><td>${posTxt(E.r1)} · 겹침 ${Math.round(ov(E.r1))}% · 좌우 ${f1(E.r1.lat)} m</td></tr>
     <tr><td>0.3초 전 위치</td><td>${E.r03 ? posTxt(E.r03) + ' · 겹침 ' + Math.round(ov(E.r03)) + '% · 좌우 ' + f1(E.r03.lat) + ' m' : '–'}</td></tr>
     <tr><td>가까워진 속도</td><td>${f1(E.closing)} m/s (${Math.round(E.closing * 3.6)} km/h)</td></tr></tbody></table>`;
   // 참고 의견 (단순 규칙)
-  const front = who[0], rear = who[1], fl = front === E.ca ? 'A' : 'B', rl = rear === E.ca ? 'A' : 'B', tF = front === E.ca ? E.tA : E.tB, tR = rear === E.ca ? E.tA : E.tB, o1 = ov(E.r1), rb = rear === E.ca ? E.bA : E.bB;
+  const front = who[0], rear = who[1], fl = front === E.ca ? 'A' : 'B', rl = rear === E.ca ? 'A' : 'B', tF = (front === E.ca ? E.tA : E.tB) || 0, tR = (rear === E.ca ? E.tA : E.tB) || 0, tA0 = E.tA || 0, tB0 = E.tB || 0, o1 = ov(E.r1), rb = rear === E.ca ? E.bA : E.bB;
   let v;
   if (o1 < 25 && E.closing > 2.5 && tF < 1.2) v = `<b>뒤차(${rl} · ${esc(rear.name)})의 추돌</b>로 보입니다. 1초 전 겹침이 ${Math.round(o1)}%로 거의 없었고, 뒤차가 초속 ${f1(E.closing)} m로 다가왔습니다.` + (rb && rb.mx < 0.1 ? ' 뒤차는 접촉 전 브레이크를 밟지 않았습니다.' : '') + (tF > 0.6 ? ` 다만 앞차도 상대 쪽으로 ${f1(tF)} m/s 움직였습니다.` : '');
-  else if (o1 >= 25 && Math.max(E.tA, E.tB) > 0.9 && Math.min(E.tA, E.tB) < 0.4) { const mv = E.tA > E.tB ? ['A', E.ca, E.tA] : ['B', E.cb, E.tB]; v = `두 차가 겹쳐 있었고(겹침 ${Math.round(o1)}%), <b>${mv[0]} · ${esc(mv[1].name)} 쪽이 상대에게 붙었습니다</b>(초속 ${f1(mv[2])} m). 상대는 옆으로 거의 움직이지 않았습니다.`; }
+  else if (o1 >= 25 && Math.max(tA0, tB0) > 0.9 && Math.min(tA0, tB0) < 0.4) { const mv = tA0 > tB0 ? ['A', E.ca, tA0] : ['B', E.cb, tB0]; v = `두 차가 겹쳐 있었고(겹침 ${Math.round(o1)}%), <b>${mv[0]} · ${esc(mv[1].name)} 쪽이 상대에게 붙었습니다</b>(초속 ${f1(mv[2])} m). 상대는 옆으로 거의 움직이지 않았습니다.`; }
   else if (o1 < 25 && tF >= 1.2) v = `앞차(${fl} · ${esc(front.name)})가 접촉 직전 상대 쪽으로 초속 ${f1(tF)} m 움직였습니다. <b>앞차의 진로 변경</b>이 원인일 수 있으니 화면에서 확인하세요.`;
   else v = '<b>한쪽 과실로 보기 어렵습니다</b>(레이싱 인시던트 가능성). 두 차 모두 서로 쪽으로 움직였거나 차이가 작습니다.';
+  if (E.tA == null) v += ' <span class="sub">이 트랙의 저장된 랩이 없어 「옆으로 움직임」은 판단에서 뺐습니다.</span>';
   h += `<div id="verdict"><b>참고 의견</b><br>${v}<div class="sub" style="margin-top:6px">위치와 입력 숫자만으로 낸 의견입니다. 트랙 경계, 앞선 상황(브레이크 테스트, 복귀 방식 등)은 반영되지 않으니 최종 판단은 화면을 보고 사람이 내려야 합니다.</div></div>`;
   return h;
 }
