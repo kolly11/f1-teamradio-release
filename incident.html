@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeamRadio — 사고 분석 3D</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  :root { --bg:#141518; --surface:#1d1f23; --surface2:#26292f; --grid:#2e3138; --axis:#444952; --text:#efefef; --text2:#9c9c9c; --a:#338ced; --b:#e76624; --loss:#eb6263; --gain:#0aac23; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", "Malgun Gothic", sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--grid); flex-wrap: wrap; }
+  .brand { font-weight: 800; letter-spacing: 2px; }
+  .mainnav { display: flex; gap: 6px; flex-wrap: wrap; }
+  a.nav { color: var(--text); text-decoration: none; padding: 4px 11px; border: 1px solid var(--grid); border-radius: 6px; background: var(--surface); }
+  a.nav.on { border-color: #fff; }
+  button, select { font: inherit; color: var(--text); background: var(--surface2); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 11px; cursor: pointer; }
+  button:hover { border-color: #8a8f99; } button.on { border-color: #fff; background: #3a3e47; }
+  select { padding: 4px 8px; }
+  .sub { color: var(--text2); font-size: 13px; }
+  #wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0,1fr) 360px; gap: 10px; padding: 10px; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 10px; min-height: 0; }
+  #side, #info { overflow: auto; }
+  #mid { display: flex; flex-direction: column; min-height: 0; padding: 8px; }
+  #cv { flex: 1; min-height: 200px; width: 100%; display: block; background: #0d0f12; border-radius: 6px; cursor: grab; touch-action: none; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  .it { padding: 7px 9px; border: 1px solid transparent; border-radius: 6px; background: var(--surface2); margin-bottom: 5px; cursor: pointer; }
+  .it:hover { border-color: var(--axis); } .it.on { border-color: #fff; }
+  .it b { font-weight: 700; } .it .t { display: flex; justify-content: space-between; gap: 6px; }
+  .bdg { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #cf4446; color: #fff; }
+  .bdg.p { background: #b07a00; } .bdg.m { background: #2c6fd1; }
+  .secn { font-size: 12px; color: var(--text2); font-weight: 700; margin: 10px 2px 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--grid); padding: 5px 6px; text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; color: var(--text2); font-weight: 400; }
+  thead th { color: var(--text); font-weight: 700; }
+  #info td:first-child, #info th { white-space: nowrap; } #info table { font-size: 13.5px; }
+  .ca { color: var(--a); font-weight: 700; } .cb { color: var(--b); font-weight: 700; }
+  #verdict { border-left: 4px solid #f2a600; background: var(--surface2); border-radius: 6px; padding: 8px 10px; margin-top: 10px; line-height: 1.55; }
+  #tT { flex: 1; min-width: 120px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  @media (max-width: 1250px) { #wrap { grid-template-columns: 260px minmax(0,1fr); } #info { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">TEAMRADIO</span>
+  <nav class="mainnav"><a class="nav" href="/">전략</a><a class="nav" href="/compare">실시간 랩 비교</a><a class="nav" href="/summary">세션 요약</a><a class="nav" href="/viewer#live">라이브 타이밍</a><a class="nav" href="/viewer#hist">세션 기록</a><a class="nav" href="/viewer#cmp">랩 비교 분석</a><a class="nav on" href="/incident">사고 분석</a></nav>
+  <span class="sub" id="hStat"></span>
+</header>
+<div id="wrap">
+  <div class="card" id="side">
+    <div class="row" style="margin-top:0"><button id="mLive" class="on" title="지금 달리는 차들의 이동 경로를 실시간으로 봅니다">● 실시간</button><button id="mRec" title="저장된 사고를 골라 다시 봅니다">사고 기록</button><button id="reload" title="사고 목록을 다시 읽습니다">↻</button></div>
+    <div id="liveBox">
+      <div class="secn">기준 차량</div>
+      <select id="refCar" style="width:100%"></select>
+      <p class="sub" style="margin:8px 0 0">기준 차량과 그 주변 150 m 안의 차들이 최근 12초 동안 지나온 길을 보여 줍니다. 충돌이나 페널티가 나오면 그 앞 15초 · 뒤 6초가 「사고 기록」에 자동으로 남습니다.</p>
+    </div>
+    <div id="recBox" style="display:none">
+      <div class="row"><label class="sub"><input type="checkbox" id="fMine"> 내 사고만</label><select id="fSess" style="flex:1;min-width:0" title="세션"></select></div>
+      <div id="list" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="card" id="mid">
+    <canvas id="cv"></canvas>
+    <div class="row" id="playRow">
+      <button id="play">▶ 재생</button>
+      <select id="spd"><option value="0.1">0.1배속</option><option value="0.25">0.25배속</option><option value="0.5" selected>0.5배속</option><option value="1">1배속</option></select>
+      <input type="range" id="tT" min="0" max="1000" value="0">
+      <span id="tInfo" class="sub" style="min-width:150px;text-align:right;font-variant-numeric:tabular-nums"></span>
+      <button id="toHit" title="충돌 순간으로 이동">충돌 순간</button>
+    </div>
+    <div class="row">
+      <span class="sub">시점</span>
+      <button data-cam="free" class="cam on">자유</button><button data-cam="top" class="cam">위에서</button><button data-cam="A" class="cam">A 뒤</button><button data-cam="B" class="cam">B 뒤</button>
+      <label class="sub"><input type="checkbox" id="oFollow" checked> 차량 따라가기</label>
+      <label class="sub"><input type="checkbox" id="oDir" checked> 방향 표시</label>
+      <label class="sub"><input type="checkbox" id="oFut" checked> 이후 경로</label>
+      <button id="flip" title="게임 좌표의 좌우를 뒤집습니다. 트랙 모양이 거울처럼 보이면 누르세요">좌우반전</button>
+    </div>
+    <p class="sub" style="margin:6px 0 0">끌기: 돌려 보기 · 오른쪽 버튼(또는 Shift)으로 끌기: 이동 · 휠: 확대/축소. 굵은 선 = 지나온 길, <span style="color:#ff5a52">빨강 점선</span> = 브레이크를 밟은 구간, 차 앞의 흰 화살표 = 차가 향한 방향. <span id="trkNote"></span></p>
+  </div>
+  <div class="card" id="info">
+    <h2 id="iTitle">실시간</h2>
+    <div id="iBody" class="sub">게임 데이터를 기다리는 중…</div>
+  </div>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const F = '"Segoe UI","Malgun Gothic",sans-serif';
+const COL = ['#338ced', '#e76624', '#b9bdc6', '#9aa0aa', '#8a8f99', '#7c8088', '#70747c', '#666a72', '#5c6068', '#54585f'];
+const CARL = 5.6, CARW = 2.0, CARH = 0.95;
+const PEN = { 0: '드라이브 스루', 1: '스톱 앤 고', 2: '그리드 페널티', 3: '페널티 알림', 4: '시간 페널티', 5: '경고', 6: '실격', 10: '랩 무효', 11: '이번 · 다음 랩 무효', 16: '리타이어' };
+const INF = { 0: '느린 주행으로 방해', 1: '역주행 방해', 3: '큰 충돌', 4: '가벼운 충돌', 5: '충돌 후 순위 미반환', 6: '충돌 후 순위 미반환(여러 대)', 7: '코너 컷으로 시간 이득', 8: '코너 컷 추월', 9: '코너 컷 추월(여러 대)', 10: '피트 출구선 침범', 11: '청기 무시', 12: '황기 무시', 13: '드라이브 스루 불이행', 17: '피트 레인 과속', 18: '너무 오래 정차', 20: '페널티 누적', 21: '경고 누적', 27: '코너 컷 이득(경미)', 28: '코너 컷 이득(상당)', 29: '코너 컷 이득(심각)', 33: '피트 레인 방해', 34: '부정 출발', 35: '세이프티카 중 충돌', 36: '세이프티카 중 추월', 37: '세이프티카 속도 위반', 38: 'VSC 속도 위반', 52: '부당한 시간 이득' };
+
+const S = { mode: 'live', data: null, tNow: 0, playing: false, last: 0, cam: 'free', yaw: 0.6, pitch: 0.75, dist: 90, tgt: [0, 0, 0], flip: localStorage.getItem('tr.incFlip') === '1', list: [], sel: null, ref: -1, track: null, trackKey: '', follow: true };
+
+// ---------------------------------------------------------------- 데이터
+function prep(j) {   // 사고 파일 / 실시간 응답을 쓰기 좋게
+  const t = j.t || [], n = t.length, cars = [];
+  const meta = j.meta || {}, refs = meta.refs || [];
+  const order = (meta.cars || []).slice().sort((p, q) => { const a = refs.indexOf(p.i), b = refs.indexOf(q.i); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b); });
+  order.forEach((c, k) => { const d = j.cars[c.i]; if (!d) return;
+    const o = { i: c.i, name: c.name || ('차량 ' + c.i), pos: c.pos, lap: c.lap, col: COL[Math.min(k, COL.length - 1)], lab: k === 0 ? 'A' : k === 1 ? 'B' : '', me: c.i === meta.player, d };
+    // 속도: 텔레메트리 값이 없으면(비공개) 위치로 계산
+    o.v = new Float32Array(n);
+    for (let q = 0; q < n; q++) { let v = d.spd[q]; if (!(v > 0)) { const a = Math.max(0, q - 2), b = Math.min(n - 1, q + 2); if (d.x[a] != null && d.x[b] != null && t[b] > t[a]) v = Math.hypot(d.x[b] - d.x[a], d.z[b] - d.z[a]) / (t[b] - t[a]) * 3.6; else v = 0; } o.v[q] = v; }
+    o.tel = d.thr.some(v => v > 0) || d.brk.some(v => v > 0);
+    cars.push(o); });
+  const ev = (meta.events || []).slice().sort((a, b) => a.t - b.t);
+  const hit = ev.find(e => e.type === 'COLL') || ev[0] || null;
+  return { t, n, cars, meta, ev, tHit: hit ? hit.t : (n ? t[n - 1] : 0), t0: n ? t[0] : 0, t1: n ? t[n - 1] : 0 };
+}
+function frameAt(D, tm) { const t = D.t; let lo = 0, hi = D.n - 1; if (hi < 0) return null; if (tm <= t[0]) return { i: 0, f: 0 }; if (tm >= t[hi]) return { i: hi, f: 0 }; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m] <= tm) lo = m; else hi = m; } return { i: lo, f: (tm - t[lo]) / Math.max(1e-6, t[hi] - t[lo]) }; }
+function carAt(c, fr) {   // 보간한 위치 · 방향
+  const d = c.d, i = fr.i, j = Math.min(d.x.length - 1, i + 1), f = fr.f; if (d.x[i] == null) return null; const k = d.x[j] == null ? i : j;
+  const L = (a) => a[i] + (a[k] - a[i]) * f;
+  let fx = L(d.fx), fz = L(d.fz); const l = Math.hypot(fx, fz); if (l > 1e-3) { fx /= l; fz /= l; } else { fx = 1; fz = 0; }
+  return { x: S.flip ? -L(d.x) : L(d.x), y: L(d.y), z: L(d.z), fx: S.flip ? -fx : fx, fz, v: c.v[i] + (c.v[k] - c.v[i]) * f, thr: d.thr[i] || 0, brk: d.brk[i] || 0, str: (S.flip ? -1 : 1) * (d.str[i] || 0) };
+}
+const PX = (c, q) => S.flip ? -c.d.x[q] : c.d.x[q];
+
+// ---------------------------------------------------------------- 3D (캔버스에 직접 투영)
+let CAMV = null;
+function camSetup(W, H) {
+  const cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), pos = [S.tgt[0] + S.dist * cp * Math.sin(S.yaw), S.tgt[1] + S.dist * sp, S.tgt[2] + S.dist * cp * Math.cos(S.yaw)];
+  let f = [S.tgt[0] - pos[0], S.tgt[1] - pos[1], S.tgt[2] - pos[2]]; const fl = Math.hypot(f[0], f[1], f[2]); f = f.map(v => v / fl);
+  let r = [-f[2], 0, f[0]]; const rl = Math.hypot(r[0], r[2]) || 1; r = [r[0] / rl, 0, r[2] / rl];   // f × up
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  CAMV = { pos, f, r, u, W, H, fl: H * 1.15 };
+}
+function P(x, y, z) { const c = CAMV, dx = x - c.pos[0], dy = y - c.pos[1], dz = z - c.pos[2], d = dx * c.f[0] + dy * c.f[1] + dz * c.f[2]; if (d < 0.6) return null;
+  return [c.W / 2 + c.fl * (dx * c.r[0] + dy * c.r[1] + dz * c.r[2]) / d, c.H / 2 - c.fl * (dx * c.u[0] + dy * c.u[1] + dz * c.u[2]) / d, d]; }
+function setup(cv) { const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); } const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height); return [g, r.width, r.height]; }
+
+// 트랙 띠: 저장된 랩(같은 트랙의 가장 빠른 랩)이 있으면 그 주행선을 가운데로, 없으면 사고 전 차들이 지나온 길로 추정
+async function loadTrack(D) {
+  const key = (D.meta.track || '') + '|' + (D.meta.trackLength || 0);
+  if (S.trackKey === key) return; S.trackKey = key; S.track = null;
+  if (!D.meta.track) return;
+  try { const txt = await (await fetch('/api/index', { cache: 'no-store' })).text(); let best = null;
+    for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.track === D.meta.track && m.valid && !m.flashback && m.lapTimeMs > 0 && (!best || m.lapTimeMs < best.lapTimeMs)) best = m; } catch (e) { } }
+    if (!best) return; const lap = await (await fetch('/api/lap?f=' + encodeURIComponent(best.file))).json();
+    if (lap && lap.x && lap.x.length > 50 && S.trackKey === key) { S.track = { x: lap.x, z: lap.z }; draw(); } } catch (e) { }
+}
+function bandFor(D) {   // 지금 장면 근처의 트랙 띠 (가운데 선 + 좌우 끝). 높이는 가장 가까운 차 기록의 높이
+  const pts = []; const A = D.cars[0]; if (!A) return null;
+  let cx = 0, cz = 0, cn = 0; for (const c of D.cars.slice(0, 2)) for (let q = 0; q < D.n; q += 4) if (c.d.x[q] != null) { cx += PX(c, q); cz += c.d.z[q]; cn++; } if (!cn) return null; cx /= cn; cz /= cn;
+  let rad = 60; for (const c of D.cars.slice(0, 2)) for (let q = 0; q < D.n; q += 4) if (c.d.x[q] != null) rad = Math.max(rad, Math.hypot(PX(c, q) - cx, c.d.z[q] - cz)); rad += 60;
+  let line = [];
+  if (S.track) { const tx = S.track.x, tz = S.track.z, m = tx.length; let runs = [], cur = null;
+    for (let i = 0; i < m; i++) { const x = S.flip ? -tx[i] : tx[i], z = tz[i]; if (Math.hypot(x - cx, z - cz) <= rad) { if (!cur) runs.push(cur = []); cur.push([x, z]); } else cur = null; }
+    if (runs.length > 1 && Math.hypot(runs[0][0][0] - runs[runs.length - 1].slice(-1)[0][0], runs[0][0][1] - runs[runs.length - 1].slice(-1)[0][1]) < 30) { const last = runs.pop(); runs[0] = last.concat(runs[0]); }   // 출발선을 걸친 구간
+    line = runs.sort((a, b) => b.length - a.length)[0] || []; }
+  let est = false;
+  if (line.length < 8) { est = true; line = []; const hitQ = frameAt(D, D.tHit - 0.4); const end = D.meta.live ? D.n - 1 : (hitQ ? hitQ.i : D.n - 1);   // 사고 전까지 A가 지나온 길 + 그 방향으로 연장
+    for (let q = 0; q <= end; q++) if (A.d.x[q] != null) { const p = [PX(A, q), A.d.z[q]]; if (!line.length || Math.hypot(p[0] - line[line.length - 1][0], p[1] - line[line.length - 1][1]) > 2) line.push(p); }
+    if (line.length >= 2) { const a = line[Math.max(0, line.length - 6)], b = line[line.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (let k = 1; k <= 40; k++) line.push([b[0] + (b[0] - a[0]) / l * k * 3, b[1] + (b[1] - a[1]) / l * k * 3]); } }
+  if (line.length < 4) return null;
+  // 3 m 간격으로 다시 찍고 좌우 끝을 정한다 (최소 15 m, 사고 전 차들이 지나간 곳은 포함)
+  const cl = [line[0]]; for (const p of line) { const l = cl[cl.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) >= 3) cl.push(p); }
+  const n = cl.length, lo = new Float32Array(n).fill(-7.5), hi = new Float32Array(n).fill(7.5), nx = new Float32Array(n), nz = new Float32Array(n), ys = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const a = cl[Math.max(0, i - 2)], b = cl[Math.min(n - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; nx[i] = -(b[1] - a[1]) / l; nz[i] = (b[0] - a[0]) / l; }
+  const hq = frameAt(D, D.tHit - 0.6), lim = D.meta.live ? D.n - 1 : (hq ? hq.i : D.n - 1);
+  const near = (x, z) => { let bi = 0, bd = 1e18; for (let i = 0; i < n; i += 2) { const d = (cl[i][0] - x) ** 2 + (cl[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+  const yAcc = new Float32Array(n), yCnt = new Float32Array(n);
+  for (const c of D.cars) for (let q = 0; q < D.n; q += 2) { if (c.d.x[q] == null) continue; const x = PX(c, q), z = c.d.z[q], i = near(x, z); if (Math.hypot(cl[i][0] - x, cl[i][1] - z) > 40) continue; yAcc[i] += c.d.y[q]; yCnt[i]++;
+    if (q <= lim) { const o = (x - cl[i][0]) * nx[i] + (z - cl[i][1]) * nz[i]; if (Math.abs(o) < 14) { lo[i] = Math.min(lo[i], o - 1.6); hi[i] = Math.max(hi[i], o + 1.6); } } }
+  const sm = a => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, k = 0; for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++) { s += a[j]; k++; } o[i] = s / k; } return o; };
+  const lo2 = sm(lo), hi2 = sm(hi);
+  let lastY = null; for (let i = 0; i < n; i++) if (yCnt[i]) { ys[i] = yAcc[i] / yCnt[i]; lastY = ys[i]; } else ys[i] = NaN;
+  let first = ys.find(v => !isNaN(v)); if (first === undefined) first = 0; let pv = first; for (let i = 0; i < n; i++) { if (isNaN(ys[i])) ys[i] = pv; else pv = ys[i]; }
+  const ys2 = sm(ys);
+  return { cl, n, L: cl.map((p, i) => [p[0] + nx[i] * lo2[i], ys2[i] - 0.33, p[1] + nz[i] * lo2[i]]), R: cl.map((p, i) => [p[0] + nx[i] * hi2[i], ys2[i] - 0.33, p[1] + nz[i] * hi2[i]]), est };
+}
+
+function drawCar(g, c, s, alpha) {
+  // 차 상자 (길이 5.6 × 폭 2.0 × 높이 0.95 m): 방향 = 차가 향한 쪽
+  const fx = s.fx, fz = s.fz, rx = -fz, rz = fx, y0 = s.y - 0.33, hl = CARL / 2, hw = CARW / 2;
+  const V = (a, b, h) => P(s.x + fx * a + rx * b, y0 + h, s.z + fz * a + rz * b);
+  const nose = hl, tail = -hl;
+  const p = { fl0: V(nose, -hw * 0.55, 0), fr0: V(nose, hw * 0.55, 0), rl0: V(tail, -hw, 0), rr0: V(tail, hw, 0), ml0: V(0.4, -hw, 0), mr0: V(0.4, hw, 0),
+    fl1: V(nose - 0.3, -hw * 0.45, CARH * 0.45), fr1: V(nose - 0.3, hw * 0.45, CARH * 0.45), rl1: V(tail, -hw, CARH), rr1: V(tail, hw, CARH), ml1: V(0.4, -hw, CARH), mr1: V(0.4, hw, CARH) };
+  for (const k in p) if (!p[k]) return;
+  const faces = [['rl0', 'rr0', 'rr1', 'rl1', 0.55], ['rl0', 'ml0', 'ml1', 'rl1', 0.7], ['rr0', 'mr0', 'mr1', 'rr1', 0.7], ['ml0', 'fl0', 'fl1', 'ml1', 0.75], ['mr0', 'fr0', 'fr1', 'mr1', 0.75], ['fl0', 'fr0', 'fr1', 'fl1', 0.9], ['rl1', 'rr1', 'mr1', 'ml1', 1], ['ml1', 'mr1', 'fr1', 'fl1', 0.95]];
+  faces.map(f => ({ f, d: (p[f[0]][2] + p[f[1]][2] + p[f[2]][2] + p[f[3]][2]) / 4 })).sort((a, b) => b.d - a.d).forEach(({ f }) => {
+    g.beginPath(); for (let k = 0; k < 4; k++) { const q = p[f[k]]; k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.closePath();
+    g.globalAlpha = alpha; g.fillStyle = shade(c.col, f[4]); g.fill(); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.stroke(); });
+  g.globalAlpha = alpha;
+  // 차가 향한 방향 화살표
+  if ($('oDir').checked) { const a = V(nose, 0, 0.5), b = V(nose + 5, 0, 0.5), l = V(nose + 3.6, -0.8, 0.5), r = V(nose + 3.6, 0.8, 0.5); if (a && b && l && r) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(l[0], l[1]); g.lineTo(b[0], b[1]); g.lineTo(r[0], r[1]); g.stroke(); } }
+  const top = P(s.x, y0 + CARH + 1.4, s.z); if (top) { const t = (c.lab ? c.lab + ' · ' : '') + c.name + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
+  g.globalAlpha = 1;
+}
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r * k)},${Math.round(gg * k)},${Math.round(b * k)})`; }
+
+function draw() {
+  const D = S.data, cv = $('cv'), [g, W, H] = setup(cv);
+  if (!D || !D.n || !D.cars.length) { g.fillStyle = '#9c9c9c'; g.font = '15px ' + F; g.textAlign = 'center'; g.fillText(S.mode === 'live' ? '게임 데이터를 기다리는 중… (트랙에 나가면 나타납니다)' : '왼쪽에서 사고를 고르세요', W / 2, H / 2); return; }
+  const fr = frameAt(D, S.tNow), st = D.cars.map(c => carAt(c, fr));
+  // 시점
+  const A = st[0], B = st[1] || st[0];
+  if (A && (S.follow || S.cam === 'A' || S.cam === 'B' || S.mode === 'live')) { const m = B && S.cam !== 'A' && S.cam !== 'B' ? [(A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2] : null; const far = B && Math.hypot(A.x - B.x, A.z - B.z) > 120;
+    const tg = S.cam === 'B' && B ? [B.x, B.y, B.z] : (S.cam === 'A' || !m || far) ? [A.x, A.y, A.z] : m; if (S.follow || S.cam === 'A' || S.cam === 'B') S.tgt = tg; }
+  if (S.cam === 'A' || S.cam === 'B') { const s = S.cam === 'B' && B ? B : A; if (s) { S.yaw = Math.atan2(-s.fx, -s.fz); S.pitch = 0.32; S.dist = Math.max(14, Math.min(40, S.dist)); } }
+  if (S.cam === 'top') { S.pitch = 1.45; }
+  camSetup(W, H);
+  // 땅 격자 (20 m)
+  { const y = (A ? A.y : 0) - 0.4, gx = Math.round(S.tgt[0] / 20) * 20, gz = Math.round(S.tgt[2] / 20) * 20, R = Math.min(400, Math.max(120, S.dist * 2.5)); g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1;
+    for (let d = -R; d <= R; d += 20) { for (const [a, b] of [[[gx + d, y, gz - R], [gx + d, y, gz + R]], [[gx - R, y, gz + d], [gx + R, y, gz + d]]]) { let prev = null; g.beginPath(); for (let k = 0; k <= 12; k++) { const p = P(a[0] + (b[0] - a[0]) * k / 12, y, a[2] + (b[2] - a[2]) * k / 12); if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); } } }
+  // 트랙 띠
+  if (!D.band || D.bandFlip !== S.flip || D.bandTrk !== S.track) { D.band = bandFor(D); D.bandFlip = S.flip; D.bandTrk = S.track; }
+  const bd = D.band;
+  if (bd) { const quads = []; for (let i = 0; i + 1 < bd.n; i++) { const a = P(...bd.L[i]), b = P(...bd.R[i]), c = P(...bd.R[i + 1]), d = P(...bd.L[i + 1]); if (a && b && c && d) quads.push([a, b, c, d, i]); }
+    quads.sort((p, q) => q[0][2] - p[0][2]); for (const q of quads) { g.beginPath(); g.moveTo(q[0][0], q[0][1]); g.lineTo(q[1][0], q[1][1]); g.lineTo(q[2][0], q[2][1]); g.lineTo(q[3][0], q[3][1]); g.closePath(); g.fillStyle = q[4] % 2 ? '#2b2f37' : '#2f333c'; g.fill(); }
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.6; for (const E of [bd.L, bd.R]) { let prev = null; g.beginPath(); for (const e of E) { const p = P(...e); if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); }
+    $('trkNote').textContent = bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없음).' : '트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것입니다.'; }
+  // 지나온 길 (+ 이후 경로는 옅게)
+  const fut = $('oFut').checked && !D.meta.live;
+  D.cars.forEach((c, k) => { const d = c.d;
+    const seg = (q0, q1, col, lw, dash, al) => { g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = al; g.setLineDash(dash || []); let prev = null; g.beginPath(); for (let q = q0; q <= q1; q++) { if (d.x[q] == null) { prev = null; continue; } const p = P(PX(c, q), d.y[q] - 0.28, d.z[q]); if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
+    if (fut) seg(fr.i, D.n - 1, c.col, 1.5, [5, 5], 0.45);
+    seg(0, fr.i, c.col, k < 2 ? 3.2 : 2, null, k < 2 ? 1 : 0.7);
+    // 브레이크 구간 (빨강 점선)
+    if (c.tel) { let a = -1; for (let q = 0; q <= fr.i + 1; q++) { const on = q <= fr.i && d.brk[q] > 0.1; if (on && a < 0) a = q; if (!on && a >= 0) { seg(a, q - 1, '#ff5a52', 2.2, [4, 4], 1); a = -1; } } }
+    // 방향 표시: 0.5초마다 차가 향하던 쪽
+    if ($('oDir').checked && k < 2) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.4; let lt = -1e9; for (let q = 0; q <= fr.i; q++) { if (d.x[q] == null || D.t[q] - lt < 0.5) continue; lt = D.t[q]; const sx = S.flip ? -1 : 1, a = P(PX(c, q), d.y[q] - 0.2, d.z[q]), b = P(PX(c, q) + sx * d.fx[q] * 3, d.y[q] - 0.2, d.z[q] + d.fz[q] * 3); if (a && b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(b[0], b[1], 1.8, 0, 7); g.fill(); } } } });
+  // 충돌 지점 표시
+  if (!D.meta.live) for (const e of D.ev) { if (e.type !== 'COLL' || e.t > S.tNow + 0.05) continue; const c = D.cars.find(x => x.i === e.a); if (!c) continue; const s = carAt(c, frameAt(D, e.t)); if (!s) continue; const p = P(s.x, s.y + 0.2, s.z); if (!p) continue;
+    g.strokeStyle = '#ffd60a'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r0 = 7, r1 = 15; g.moveTo(p[0] + Math.cos(a) * r0, p[1] + Math.sin(a) * r0 * 0.6); g.lineTo(p[0] + Math.cos(a) * r1, p[1] + Math.sin(a) * r1 * 0.6); } g.stroke(); }
+  // 차량 (먼 것부터)
+  D.cars.map((c, k) => ({ c, s: st[k], p: st[k] ? P(st[k].x, st[k].y, st[k].z) : null })).filter(o => o.p).sort((a, b) => b.p[2] - a.p[2]).forEach(o => drawCar(g, o.c, o.s, 1));
+  g.fillStyle = '#9c9c9c'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('격자 한 칸 = 20 m', 8, H - 8);
+  // 시간 표시
+  if (!D.meta.live) { const rel = S.tNow - D.tHit; $('tInfo').textContent = (rel < 0 ? '충돌 ' + (-rel).toFixed(2) + '초 전' : '충돌 ' + rel.toFixed(2) + '초 후'); $('tT').value = Math.round((S.tNow - D.t0) / Math.max(0.01, D.t1 - D.t0) * 1000); }
+  liveInfo(D, st);
+}
+let raf = 0; function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+
+// ---------------------------------------------------------------- 판단 근거
+function evidence(D) {
+  const pe = D.ev.find(e => e.b >= 0) || D.ev[0]; if (!pe) return null;
+  const ca = D.cars.find(c => c.i === pe.a), cb = D.cars.find(c => c.i === pe.b); if (!ca || !cb) return { ca, cb, single: true };
+  // 실제로 맞닿은 순간: 이벤트 시각 앞뒤 1.5초 안에서 두 차가 가장 가까웠던 때 (이벤트는 조금 늦게 온다)
+  let tc = D.tHit, best = 1e9; for (let q = 0; q < D.n; q++) { if (Math.abs(D.t[q] - pe.t) > 1.5 || ca.d.x[q] == null || cb.d.x[q] == null) continue; const d = Math.hypot(ca.d.x[q] - cb.d.x[q], ca.d.z[q] - cb.d.z[q]); if (d < best) { best = d; tc = D.t[q]; } if (d < 2.6 && D.t[q] < tc) tc = D.t[q]; }
+  for (let q = 0; q < D.n; q++) { if (D.t[q] < pe.t - 1.5 || D.t[q] > pe.t + 1.5 || ca.d.x[q] == null || cb.d.x[q] == null) continue; if (Math.hypot(ca.d.x[q] - cb.d.x[q], ca.d.z[q] - cb.d.z[q]) < Math.max(2.6, best + 0.3)) { tc = D.t[q]; break; } }
+  const at = (c, t) => carAt(c, frameAt(D, t));
+  const rel = t => { const a = at(ca, t), b = at(cb, t); if (!a || !b) return null; const dx = b.x - a.x, dz = b.z - a.z; return { a, b, long: dx * a.fx + dz * a.fz, lat: Math.abs(-dx * a.fz + dz * a.fx), dist: Math.hypot(dx, dz) }; };
+  const r1 = rel(tc - 1), r03 = rel(tc - 0.3), r0 = rel(tc); if (!r1 || !r0) return { ca, cb, single: true };
+  const closing = (r1.dist - r0.dist) / 1.0;   // m/s
+  // 서로를 향한 옆 이동 (접촉 전 0.8초): 각자 자기 진행 방향에 수직으로 상대 쪽으로 움직인 속도
+  const toward = (c, o) => { const p0 = at(c, tc - 0.8), p1 = at(c, tc - 0.05), q0 = at(o, tc - 0.8); if (!p0 || !p1 || !q0) return 0; const ex = -p0.fz, ez = p0.fx, side = Math.sign((q0.x - p0.x) * ex + (q0.z - p0.z) * ez) || 1; return ((p1.x - p0.x) * ex + (p1.z - p0.z) * ez) * side / 0.75; };
+  const brk = c => { if (!c.tel) return null; let mx = 0, first = null; for (let q = 0; q < D.n; q++) { if (D.t[q] < tc - 4 || D.t[q] > tc) continue; const v = c.d.brk[q] || 0; if (v > mx) mx = v; if (v > 0.1 && first == null) first = D.t[q] - tc; } return { mx, first }; };
+  const steer = c => { if (!c.tel) return null; let s = 0, k = 0; for (let q = 0; q < D.n; q++) { if (D.t[q] < tc - 0.8 || D.t[q] > tc) continue; s += (S.flip ? -1 : 1) * (c.d.str[q] || 0); k++; } return k ? s / k : 0; };
+  return { ca, cb, tc, r1, r03, r0, closing, tA: toward(ca, cb), tB: toward(cb, ca), bA: brk(ca), bB: brk(cb), sA: steer(ca), sB: steer(cb) };
+}
+function evHtml(D) {
+  const E = evidence(D), m = D.meta;
+  let h = `<div class="sub">${esc(m.date || '')} · ${esc(m.track || '')} ${esc((m.sessionType || '').replace(/_/g, ' '))}${m.lap ? ' · ' + m.lap + '랩' : ''}</div>`;
+  h += '<div class="secn">기록된 이벤트</div>' + D.ev.map(e => { const a = D.cars.find(c => c.i === e.a), b = D.cars.find(c => c.i === e.b), nm = c => c ? esc(c.name) : '?';
+    return `<div style="margin:2px 0"><span class="bdg ${e.type === 'PENA' ? 'p' : ''}">${e.type === 'COLL' ? '충돌' : '페널티'}</span> ${nm(a)}${e.b >= 0 ? ' ↔ ' + nm(b) : ''}${e.type === 'PENA' ? ` — <b>${PEN[e.pen] || '벌칙 ' + e.pen}${e.pen === 4 && e.secs ? ' +' + e.secs + '초' : ''}</b> (${INF[e.inf] || '위반 ' + e.inf})` : ''} <span class="sub">${(e.t - D.tHit >= 0 ? '+' : '−') + Math.abs(e.t - D.tHit).toFixed(1)}초</span></div>`; }).join('');
+  if (!E || E.single || !E.cb) return h + '<p class="sub" style="margin-top:10px">상대 차량이 기록되지 않은 사고입니다. 화면에서 경로와 방향을 직접 확인하세요.</p>';
+  const f1 = v => v.toFixed(1), who = E.r1.long > 0 ? [E.cb, E.ca] : [E.ca, E.cb];   // [앞차, 뒤차] (접촉 1초 전)
+  const ov = r => Math.max(0, Math.min(100, (CARL - Math.abs(r.long)) / CARL * 100));
+  const posTxt = r => Math.abs(r.long) < 0.4 ? '나란히' : (r.long > 0 ? `<span class="cb">B</span>가 ${f1(Math.abs(r.long))} m 앞` : `<span class="ca">A</span>가 ${f1(Math.abs(r.long))} m 앞`);
+  const bt = b => b == null ? '비공개' : b.mx < 0.1 ? '안 밟음' : Math.round(b.mx * 100) + '% (' + f1(-b.first) + '초 전부터)';
+  const stx = s => s == null ? '비공개' : Math.abs(s) < 0.04 ? '직진' : (s > 0 ? '오른쪽 ' : '왼쪽 ') + Math.round(Math.abs(s) * 100) + '%';
+  const tw = v => Math.abs(v) < 0.25 ? '거의 없음' : (v > 0 ? '상대 쪽으로 ' : '상대 반대쪽으로 ') + f1(Math.abs(v)) + ' m/s';
+  h += `<div class="secn">판단 근거 <span style="font-weight:400">(실제로 닿은 순간 기준)</span></div><table><thead><tr><th></th><th><span class="ca">A · ${esc(E.ca.name)}</span></th><th><span class="cb">B · ${esc(E.cb.name)}</span></th></tr></thead><tbody>
+    <tr><td>접촉 1초 전 속도</td><td>${Math.round(E.r1.a.v)} km/h</td><td>${Math.round(E.r1.b.v)} km/h</td></tr>
+    <tr><td>접촉 순간 속도</td><td>${Math.round(E.r0.a.v)} km/h</td><td>${Math.round(E.r0.b.v)} km/h</td></tr>
+    <tr><td>브레이크 (4초 안)</td><td>${bt(E.bA)}</td><td>${bt(E.bB)}</td></tr>
+    <tr><td>핸들 (0.8초 안)</td><td>${stx(E.sA)}</td><td>${stx(E.sB)}</td></tr>
+    <tr><td>옆으로 움직임</td><td>${tw(E.tA)}</td><td>${tw(E.tB)}</td></tr></tbody></table>
+    <table style="margin-top:8px"><tbody>
+    <tr><td>1초 전 위치</td><td>${posTxt(E.r1)} · 겹침 ${Math.round(ov(E.r1))}% · 좌우 ${f1(E.r1.lat)} m</td></tr>
+    <tr><td>0.3초 전 위치</td><td>${E.r03 ? posTxt(E.r03) + ' · 겹침 ' + Math.round(ov(E.r03)) + '% · 좌우 ' + f1(E.r03.lat) + ' m' : '–'}</td></tr>
+    <tr><td>가까워진 속도</td><td>${f1(E.closing)} m/s (${Math.round(E.closing * 3.6)} km/h)</td></tr></tbody></table>`;
+  // 참고 의견 (단순 규칙)
+  const front = who[0], rear = who[1], fl = front === E.ca ? 'A' : 'B', rl = rear === E.ca ? 'A' : 'B', tF = front === E.ca ? E.tA : E.tB, tR = rear === E.ca ? E.tA : E.tB, o1 = ov(E.r1), rb = rear === E.ca ? E.bA : E.bB;
+  let v;
+  if (o1 < 25 && E.closing > 2.5 && tF < 1.2) v = `<b>뒤차(${rl} · ${esc(rear.name)})의 추돌</b>로 보입니다. 1초 전 겹침이 ${Math.round(o1)}%로 거의 없었고, 뒤차가 초속 ${f1(E.closing)} m로 다가왔습니다.` + (rb && rb.mx < 0.1 ? ' 뒤차는 접촉 전 브레이크를 밟지 않았습니다.' : '') + (tF > 0.6 ? ` 다만 앞차도 상대 쪽으로 ${f1(tF)} m/s 움직였습니다.` : '');
+  else if (o1 >= 25 && Math.max(E.tA, E.tB) > 0.9 && Math.min(E.tA, E.tB) < 0.4) { const mv = E.tA > E.tB ? ['A', E.ca, E.tA] : ['B', E.cb, E.tB]; v = `두 차가 겹쳐 있었고(겹침 ${Math.round(o1)}%), <b>${mv[0]} · ${esc(mv[1].name)} 쪽이 상대에게 붙었습니다</b>(초속 ${f1(mv[2])} m). 상대는 옆으로 거의 움직이지 않았습니다.`; }
+  else if (o1 < 25 && tF >= 1.2) v = `앞차(${fl} · ${esc(front.name)})가 접촉 직전 상대 쪽으로 초속 ${f1(tF)} m 움직였습니다. <b>앞차의 진로 변경</b>이 원인일 수 있으니 화면에서 확인하세요.`;
+  else v = '<b>한쪽 과실로 보기 어렵습니다</b>(레이싱 인시던트 가능성). 두 차 모두 서로 쪽으로 움직였거나 차이가 작습니다.';
+  h += `<div id="verdict"><b>참고 의견</b><br>${v}<div class="sub" style="margin-top:6px">위치와 입력 숫자만으로 낸 의견입니다. 트랙 경계, 앞선 상황(브레이크 테스트, 복귀 방식 등)은 반영되지 않으니 최종 판단은 화면을 보고 사람이 내려야 합니다.</div></div>`;
+  return h;
+}
+function liveInfo(D, st) {   // 오른쪽 칸: 실시간일 때는 지금 수치, 사고 재생일 때는 지금 순간의 입력
+  const rows = D.cars.map((c, k) => { const s = st[k]; if (!s) return ''; return `<tr><td><span class="sw" style="background:${c.col}"></span>${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${c.me ? ' ★' : ''}</td><td>${Math.round(s.v)}</td><td>${c.tel ? Math.round(s.thr * 100) : '–'}</td><td>${c.tel ? Math.round(s.brk * 100) : '–'}</td><td>${c.tel ? (Math.abs(s.str) < 0.04 ? '0' : (s.str > 0 ? '→' : '←') + Math.round(Math.abs(s.str) * 100)) : '–'}</td></tr>`; }).join('');
+  const tbl = `<div class="secn">${D.meta.live ? '지금' : '이 순간'}</div><table><thead><tr><th>차량</th><th>km/h</th><th>쓰로틀</th><th>브레이크</th><th>핸들</th></tr></thead><tbody>${rows}</tbody></table>`;
+  if (D.meta.live) { $('iTitle').textContent = '실시간 · ' + (D.meta.track || '') + ' ' + (D.meta.sessionType || '').replace(/_/g, ' '); $('iBody').className = ''; $('iBody').innerHTML = tbl + '<p class="sub">가까운 차가 150 m 안에 들어오면 함께 나타납니다.</p>'; }
+  else { const el = $('nowTbl'); if (el) el.innerHTML = tbl; }
+}
+
+// ---------------------------------------------------------------- 실시간 / 목록
+async function pollLive() {
+  if (S.mode !== 'live') return;
+  try { const j = await (await fetch('/incident/live?sec=12&car=' + S.ref, { cache: 'no-store' })).json(); if (S.mode !== 'live') return;
+    const D = prep(j); const old = S.data; if (old && old.meta && old.meta.live) { D.band = null; }
+    S.data = D; S.tNow = D.t1; loadTrack(D);
+    const all = j.meta.all || [], sel = $('refCar'), sig = all.map(c => c.i + c.name + c.pos).join('|');
+    if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.innerHTML = '<option value="-1">내 차량</option>' + all.slice().sort((a, b) => a.pos - b.pos).map(c => `<option value="${c.i}">P${c.pos} ${esc(c.name)}${c.i === j.meta.player ? ' ★' : ''}</option>`).join(''); sel.value = String(S.ref); if (sel.value !== String(S.ref)) { sel.value = '-1'; S.ref = -1; } }
+    $('hStat').textContent = D.n ? '' : '게임 데이터 없음'; schedule();
+  } catch (e) { $('hStat').textContent = '프로그램에 연결할 수 없습니다'; }
+}
+setInterval(pollLive, 200);
+async function loadList() {
+  try { const txt = await (await fetch('/incident/list', { cache: 'no-store' })).text(); const out = []; for (const line of txt.split('\n')) { if (!line.trim()) continue; try { out.push(JSON.parse(line)); } catch (e) { } } S.list = out.reverse(); } catch (e) { S.list = []; }
+  const ss = [...new Set(S.list.map(m => m.session))], sel = $('fSess'), pv = sel.value; sel.innerHTML = '<option value="">모든 세션 (' + S.list.length + '건)</option>' + ss.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join(''); if (ss.includes(pv)) sel.value = pv;
+  renderList();
+}
+function renderList() {
+  const mine = $('fMine').checked, ses = $('fSess').value, l = S.list.filter(m => (!mine || m.mine) && (!ses || m.session === ses));
+  $('list').innerHTML = l.length ? l.map(m => { const nm = i => { const c = (m.cars || []).find(x => x.i === i); return c ? esc(c.name) : '?'; }, r = m.refs || [];
+    return `<div class="it${S.sel === m.file ? ' on' : ''}" data-f="${esc(m.file)}"><div class="t"><b>${nm(r[0])}${r.length > 1 ? ' ↔ ' + nm(r[1]) : ''}${r.length > 2 ? ' 외 ' + (r.length - 2) : ''}</b><span>${m.kind.indexOf('COLL') >= 0 ? '<span class="bdg">충돌</span>' : ''}${m.kind.indexOf('PENA') >= 0 ? ' <span class="bdg p">페널티</span>' : ''}${m.mine ? ' <span class="bdg m">내 차</span>' : ''}</span></div><div class="sub">${esc((m.date || '').slice(5, 16))} · ${esc(m.track || '')} ${esc((m.sessionType || '').replace(/_/g, ' '))}${m.lap ? ' · ' + m.lap + '랩' : ''}</div></div>`; }).join('')
+    : '<p class="sub">저장된 사고가 없습니다. 충돌이나 페널티가 나오면 자동으로 여기에 쌓입니다.</p>';
+}
+async function openInc(f) {
+  S.sel = f; renderList();
+  try { const j = await (await fetch('/incident/get?f=' + encodeURIComponent(f))).json(); const D = prep(j); S.data = D; S.tNow = Math.max(D.t0, D.tHit - 3); S.playing = false; $('play').textContent = '▶ 재생';
+    const a = D.cars[0], s = a ? carAt(a, frameAt(D, D.tHit)) : null; if (s) S.tgt = [s.x, s.y, s.z]; S.dist = 70; if (S.cam === 'free') { S.pitch = 0.75; }
+    $('iTitle').textContent = '사고 분석'; $('iBody').className = ''; $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; loadTrack(D); schedule();
+  } catch (e) { $('iBody').innerHTML = '<p class="sub">사고 파일을 읽을 수 없습니다.</p>'; }
+}
+function setMode(m) { S.mode = m; $('mLive').classList.toggle('on', m === 'live'); $('mRec').classList.toggle('on', m === 'rec'); $('liveBox').style.display = m === 'live' ? '' : 'none'; $('recBox').style.display = m === 'rec' ? '' : 'none'; $('playRow').style.display = m === 'rec' ? '' : 'none';
+  S.playing = false; if (m === 'rec') { S.data = null; S.sel = null; $('iTitle').textContent = '사고 분석'; $('iBody').className = 'sub'; $('iBody').textContent = '왼쪽에서 사고를 고르세요.'; loadList().then(() => { if (S.list.length) openInc(S.list[0].file); }); } else { S.data = null; $('iTitle').textContent = '실시간'; $('iBody').className = 'sub'; $('iBody').textContent = '게임 데이터를 기다리는 중…'; }
+  location.hash = m; schedule(); }
+
+// ---------------------------------------------------------------- 조작
+$('mLive').onclick = () => setMode('live'); $('mRec').onclick = () => setMode('rec'); $('reload').onclick = () => { if (S.mode === 'rec') loadList(); };
+$('refCar').onchange = e => { S.ref = +e.target.value; };
+$('fMine').onchange = renderList; $('fSess').onchange = renderList;
+$('list').onclick = e => { const it = e.target.closest('.it'); if (it) openInc(it.dataset.f); };
+$('play').onclick = () => { const D = S.data; if (!D || D.meta.live) return; S.playing = !S.playing; $('play').textContent = S.playing ? '❚❚ 일시정지' : '▶ 재생'; if (S.playing) { if (S.tNow >= D.t1 - 0.05) S.tNow = D.t0; S.last = performance.now(); requestAnimationFrame(tick); } };
+function tick(now) { const D = S.data; if (!S.playing || !D || D.meta.live) return; S.tNow += (now - S.last) / 1000 * (+$('spd').value); S.last = now; if (S.tNow >= D.t1) { S.tNow = D.t1; S.playing = false; $('play').textContent = '▶ 재생'; } draw(); if (S.playing) requestAnimationFrame(tick); }
+$('tT').oninput = e => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.t0 + (D.t1 - D.t0) * e.target.value / 1000; schedule(); };
+$('toHit').onclick = () => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.tHit - 0.05; schedule(); };
+for (const b of document.querySelectorAll('button.cam')) b.onclick = () => { S.cam = b.dataset.cam; for (const x of document.querySelectorAll('button.cam')) x.classList.toggle('on', x === b); if (S.cam === 'free') S.pitch = Math.min(S.pitch, 1.2); if (S.cam === 'top') S.dist = Math.max(S.dist, 60); schedule(); };
+$('oFollow').onchange = e => { S.follow = e.target.checked; schedule(); }; $('oDir').onchange = schedule; $('oFut').onchange = schedule;
+$('flip').onclick = () => { S.flip = !S.flip; localStorage.setItem('tr.incFlip', S.flip ? '1' : '0'); S.tgt[0] = -S.tgt[0]; schedule(); };
+{ const cv = $('cv'); let d = null;
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch, tgt: S.tgt.slice(), pan: e.button === 2 || e.shiftKey }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', e => { if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (d.pan) { const k = S.dist / 600, c = Math.cos(S.yaw), s = Math.sin(S.yaw); S.tgt = [d.tgt[0] - (dx * c + dy * s) * k, d.tgt[1], d.tgt[2] - (-dx * s + dy * c) * k]; S.follow = false; $('oFollow').checked = false; }
+    else { if (S.cam === 'A' || S.cam === 'B') { S.cam = 'free'; for (const x of document.querySelectorAll('button.cam')) x.classList.toggle('on', x.dataset.cam === 'free'); } S.yaw = d.yaw - dx * 0.008; if (S.cam !== 'top') S.pitch = Math.max(0.08, Math.min(1.5, d.pitch + dy * 0.006)); }
+    schedule(); });
+  const end = () => { d = null; cv.style.cursor = 'grab'; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', e => { e.preventDefault(); S.dist = Math.max(10, Math.min(900, S.dist * (e.deltaY < 0 ? 1 / 1.18 : 1.18))); schedule(); }, { passive: false }); }
+window.addEventListener('resize', schedule);
+setMode(location.hash === '#rec' ? 'rec' : 'live');
+</script>
+</body>
+</html>
