@@ -249,7 +249,7 @@ const CARPARTS = [
   [-2.46, -2.28, 0, 0.035, 0.035, 0.30, 0.30, 0.80, 0.78, 'k'],    // 리어 윙 기둥
   [-2.80, -2.76, 0, 0.045, 0.045, 0.30, 0.30, 0.42, 0.42, 'r'],    // 뒤 경고등
 ];
-const WHEELS = [[1.75, 0.83, 0.36, 0.155], [1.75, -0.83, 0.36, 0.155], [-1.85, 0.79, 0.36, 0.205], [-1.85, -0.79, 0.36, 0.205]];   // [x, y, 반지름, 반폭]
+const WHEELS = [[1.65, 0.81, 0.355, 0.14], [1.65, -0.81, 0.355, 0.14], [-1.75, 0.7625, 0.355, 0.1875], [-1.75, -0.7625, 0.355, 0.1875]];   // [x, y, 반지름, 반폭]
 // 선으로 그리는 부분: 헤일로, 서스펜션 암  [[x,y,h] …, 색 종류, 굵기(m)]
 const CARLINES = [
   [[[0.66, 0, 0.60], [0.42, 0, 0.82]], 'k', 0.05], [[[0.42, 0, 0.82], [0.16, 0.21, 0.84], [-0.34, 0.25, 0.76]], 'k', 0.05], [[[0.42, 0, 0.82], [0.16, -0.21, 0.84], [-0.34, -0.25, 0.76]], 'k', 0.05],
@@ -358,40 +358,78 @@ function meshBuilder() {
   // 앞뒤 단면이 다른 육면체 [x0, x1, 가운데 y, 반폭0, 반폭1, 바닥0, 바닥1, 위0, 위1, 색 칸]
   const box = r => { const [x0, x1, yc, w0, w1, b0, b1, t0, t1, s] = r, A = [x0, yc - w0, b0], B = [x0, yc + w0, b0], C = [x0, yc + w0, t0], D = [x0, yc - w0, t0], E = [x1, yc - w1, b1], F2 = [x1, yc + w1, b1], G = [x1, yc + w1, t1], H = [x1, yc - w1, t1];
     quad(A, B, C, D, s); quad(F2, E, H, G, s); quad(E, A, D, H, s); quad(B, F2, G, C, s); quad(D, C, G, H, s); quad(A, E, F2, B, s); };
-  // 단면을 이어 만든 곡면 몸통. st = [x, 가운데 y, 반폭, 바닥, 위] …, ex = 모서리 둥글기(2 = 타원, 클수록 네모), slot(x) = 색 칸
-  const loft = (st, M, ex, slot, capA, capB) => { const P2 = st.map(([x, yc, hw, b, t]) => { const mid = (b + t) / 2, hh = (t - b) / 2, ring = []; for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a); ring.push([x, yc + hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / ex), mid + hh * Math.sign(s2) * Math.pow(Math.abs(s2), 2 / ex)]); } return ring; });
-    const K = st.length, N2 = P2.map((ring, k) => ring.map((p, j) => { const tr = sub(ring[(j + 1) % M], ring[(j + M - 1) % M]), tl = sub(P2[Math.min(K - 1, k + 1)][j], P2[Math.max(0, k - 1)][j]); let n = norm(cross(tl, tr)); const out = [0, p[1] - st[k][1], p[2] - (st[k][3] + st[k][4]) / 2]; if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]]; return n; }));
-    for (let k = 0; k + 1 < K; k++) { const s = slot((st[k][0] + st[k + 1][0]) / 2); for (let j = 0; j < M; j++) { const j2 = (j + 1) % M; quadN(P2[k][j], P2[k][j2], P2[k + 1][j2], P2[k + 1][j], N2[k][j], N2[k][j2], N2[k + 1][j2], N2[k + 1][j], s); } }
-    const cap = (k, s, nx) => { const c = [st[k][0], st[k][1], (st[k][3] + st[k][4]) / 2], n = [nx, 0, 0]; for (let j = 0; j < M; j++) tri(c, P2[k][j], P2[k][(j + 1) % M], n, n, n, s); };
-    if (capA != null) cap(0, capA, -1); if (capB != null) cap(K - 1, capB, 1); };
-  const tube = (pts, r, s) => { for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], d = norm(sub(b, a)), u = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), w = cross(d, u), M = 6, ring = (p) => { const o = []; for (let j = 0; j < M; j++) { const t = j / M * Math.PI * 2, n = [u[0] * Math.cos(t) + w[0] * Math.sin(t), u[1] * Math.cos(t) + w[1] * Math.sin(t), u[2] * Math.cos(t) + w[2] * Math.sin(t)]; o.push([[p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r], n]); } return o; }, ra = ring(a), rb = ring(b);
+  // 고리(단면)들을 이어 만든 매끈한 곡면. rings[k][j] = [x, y, h], slot(k, j) = 색 칸
+  const loftRings = (rings, slot, capA, capB) => { const K = rings.length, M = rings[0].length, cen = rings.map(r => { const c = [0, 0, 0]; for (const p of r) { c[0] += p[0] / M; c[1] += p[1] / M; c[2] += p[2] / M; } return c; });
+    const N2 = rings.map((ring, k) => ring.map((p, j) => { const tr = sub(ring[(j + 1) % M], ring[(j + M - 1) % M]), tl = sub(rings[Math.min(K - 1, k + 1)][j], rings[Math.max(0, k - 1)][j]); let n = norm(cross(tl, tr)); const out = sub(p, cen[k]); if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]]; return n; }));
+    for (let k = 0; k + 1 < K; k++) for (let j = 0; j < M; j++) { const j2 = (j + 1) % M; quadN(rings[k][j], rings[k][j2], rings[k + 1][j2], rings[k + 1][j], N2[k][j], N2[k][j2], N2[k + 1][j2], N2[k + 1][j], slot(k, j)); }
+    const cap = (k, s) => { const c = cen[k], n = norm(sub(cen[k], cen[k === 0 ? 1 : K - 2])); for (let j = 0; j < M; j++) tri(c, rings[k][j], rings[k][(j + 1) % M], n, n, n, s); };
+    if (capA != null) cap(0, capA); if (capB != null) cap(K - 1, capB); };
+  // 몸통 단면: [x, 가운데 y, 반폭, 바닥, 위, 모서리 둥글기(2 = 타원, 클수록 네모), 위쪽 좁아짐(0~1)]
+  const loft = (st, M, slot, capA, capB) => loftRings(st.map(([x, yc, hw, b, t, e, kt]) => { const mid = (b + t) / 2, hh = (t - b) / 2, ex = e || 2.6, ring = []; for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a); ring.push([x, yc + hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / ex) * (1 - (kt || 0) * Math.max(0, s2)), mid + hh * Math.sign(s2) * Math.pow(Math.abs(s2), 2 / ex)]); } return ring; }), (k, j) => slot((st[k][0] + st[k + 1][0]) / 2, Math.sin((j + 0.5) / M * Math.PI * 2), Math.cos((j + 0.5) / M * Math.PI * 2)), capA, capB);
+  // 날개 한 장: 폭 방향으로 단면(얇은 타원)을 이어 만든다. at(y) = [앞전 x, 높이, 시위 길이, 두께, 받음각(rad)]
+  const wing = (y0, y1, n, at, slot, cap) => { const rings = []; for (let k = 0; k <= n; k++) { const y = y0 + (y1 - y0) * k / n, [xle, z, c, th, al] = at(y), ca = Math.cos(al), sa = Math.sin(al), xc = xle - c / 2 * ca, zc = z + c / 2 * sa, ring = []; for (let j = 0; j < 10; j++) { const t = j / 10 * Math.PI * 2, u = c / 2 * Math.cos(t), w = th / 2 * Math.sin(t); ring.push([xc + u * ca + w * sa, y, zc - u * sa + w * ca]); } rings.push(ring); } loftRings(rings, () => slot, cap, cap); };
+  const tube = (pts, r, s) => { for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], d = norm(sub(b, a)), u = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), w = cross(d, u), M = 8, ring = (p) => { const o = []; for (let j = 0; j < M; j++) { const t = j / M * Math.PI * 2, n = [u[0] * Math.cos(t) + w[0] * Math.sin(t), u[1] * Math.cos(t) + w[1] * Math.sin(t), u[2] * Math.cos(t) + w[2] * Math.sin(t)]; o.push([[p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r], n]); } return o; }, ra = ring(a), rb = ring(b);
       for (let j = 0; j < M; j++) { const j2 = (j + 1) % M; quadN(ra[j][0], ra[j2][0], rb[j2][0], rb[j][0], ra[j][1], ra[j2][1], rb[j2][1], rb[j][1], s); } } };
-  return { v, box, loft, tube, quad, quadN, tri, norm };
+  return { v, box, loft, loftRings, wing, tube, quad, quadN, tri, norm };
 }
+// 2026년 규정 비율의 일반적인 F1 차 (직접 만든 형태: 축간 3.4 m · 폭 1.9 m · 앞 타이어 280 mm · 뒤 375 mm, 앞 · 뒤 윙 3장, 빔 윙 없음). 특정 팀의 차를 본뜬 것이 아니며 로고는 없다
+// 색 칸: 0 차체, 1 포인트, 2 윙, 3 카본, 4 아주 어두움, 5 헬멧, 6 빨강 등, 7 타이어, 8 금속, 9 타이어 띠
 function buildCarBody() {
-  const m = meshBuilder();
-  for (const r of [[-2.05, 1.30, 0, 0.80, 0.72, 0.035, 0.035, 0.085, 0.085, 3], [1.30, 1.72, 0, 0.72, 0.26, 0.035, 0.05, 0.085, 0.10, 3], [-2.48, -2.05, 0, 0.56, 0.78, 0.07, 0.035, 0.30, 0.09, 3],
-    [-0.28, 0.42, 0, 0.18, 0.16, 0.60, 0.58, 0.652, 0.632, 4], [-2.00, -0.95, 0, 0.012, 0.012, 0.42, 0.90, 0.66, 0.97, 1],
-    [0.46, 0.60, 0.50, 0.075, 0.075, 0.63, 0.63, 0.70, 0.69, 1], [0.46, 0.60, -0.50, 0.075, 0.075, 0.63, 0.63, 0.70, 0.69, 1],
-    [2.38, 2.84, 0, 0.94, 0.94, 0.065, 0.06, 0.105, 0.09, 2], [2.18, 2.52, 0.56, 0.38, 0.38, 0.13, 0.10, 0.20, 0.15, 1], [2.18, 2.52, -0.56, 0.38, 0.38, 0.13, 0.10, 0.20, 0.15, 1],
-    [2.12, 2.84, 0.955, 0.02, 0.02, 0.06, 0.06, 0.31, 0.15, 3], [2.12, 2.84, -0.955, 0.02, 0.02, 0.06, 0.06, 0.31, 0.15, 3],
-    [-2.62, -2.24, 0, 0.50, 0.50, 0.79, 0.76, 0.84, 0.81, 2], [-2.74, -2.52, 0, 0.50, 0.50, 0.87, 0.84, 0.97, 0.90, 1],
-    [-2.78, -2.14, 0.51, 0.02, 0.02, 0.42, 0.30, 0.98, 0.98, 3], [-2.78, -2.14, -0.51, 0.02, 0.02, 0.42, 0.30, 0.98, 0.98, 3],
-    [-2.56, -2.30, 0, 0.46, 0.46, 0.44, 0.42, 0.48, 0.46, 3], [-2.46, -2.28, 0, 0.035, 0.035, 0.30, 0.30, 0.80, 0.78, 3], [-2.80, -2.76, 0, 0.045, 0.045, 0.30, 0.30, 0.42, 0.42, 6]]) m.box(r);
-  // 몸통: 뒤(엔진 커버) → 에어박스 → 콕핏 → 노즈
-  m.loft([[-2.15, 0, 0.07, 0.12, 0.40], [-1.70, 0, 0.13, 0.10, 0.60], [-1.20, 0, 0.18, 0.09, 0.82], [-0.82, 0, 0.20, 0.09, 0.96], [-0.55, 0, 0.24, 0.09, 0.93], [-0.36, 0, 0.33, 0.09, 0.70], [-0.26, 0, 0.36, 0.09, 0.64], [0.45, 0, 0.34, 0.10, 0.62], [0.90, 0, 0.31, 0.13, 0.57], [1.30, 0, 0.28, 0.19, 0.52], [2.10, 0, 0.19, 0.17, 0.40], [2.60, 0, 0.12, 0.14, 0.27], [2.84, 0, 0.07, 0.13, 0.19]], 22, 3.0, x => x > 2.1 ? 1 : 0, 0, 1);
-  for (const sd of [1, -1]) m.loft([[-1.80, 0.28 * sd, 0.06, 0.10, 0.22], [-1.25, 0.44 * sd, 0.14, 0.09, 0.40], [-0.55, 0.55 * sd, 0.26, 0.09, 0.54], [0.15, 0.57 * sd, 0.28, 0.20, 0.57], [0.48, 0.57 * sd, 0.27, 0.30, 0.55]], 16, 2.8, () => 0, 0, 4);   // 사이드포드 (앞 = 흡기구)
-  m.loft([[-0.14, 0, 0.02, 0.72, 0.76], [-0.11, 0, 0.09, 0.66, 0.82], [0, 0, 0.125, 0.62, 0.86], [0.10, 0, 0.10, 0.65, 0.83], [0.14, 0, 0.03, 0.71, 0.77]], 14, 2.0, () => 5, 5, 5);   // 헬멧
-  m.box([0.02, 0.145, 0, 0.085, 0.07, 0.71, 0.71, 0.78, 0.77, 4]);   // 바이저
-  for (const L of CARLINES) m.tube(L[0], L[2] / 2, 3);
+  const m = meshBuilder(), FX = WHEELS[0][0], RX = WHEELS[2][0];
+  // 바닥 · 디퓨저 · 뒤 충돌 구조물
+  for (const r of [[-2.05, 1.20, 0, 0.78, 0.74, 0.030, 0.030, 0.075, 0.075, 3], [1.20, 1.55, 0, 0.74, 0.22, 0.030, 0.045, 0.075, 0.085, 3], [-2.50, -2.05, 0, 0.60, 0.78, 0.10, 0.030, 0.34, 0.085, 3],
+    [-2.05, 1.05, 0.765, 0.012, 0.012, 0.03, 0.03, 0.11, 0.10, 3], [-2.05, 1.05, -0.765, 0.012, 0.012, 0.03, 0.03, 0.11, 0.10, 3]]) m.box(r);
+  for (const sd of [1, -1]) { for (const yy of [0.42, 0.55, 0.68]) m.box([0.86, 1.20, yy * sd, 0.008, 0.008, 0.075, 0.075, 0.20, 0.30, 3]);   // 바닥 앞 세로판
+    m.box([0.62, 1.12, 0.50 * sd, 0.01, 0.01, 0.10, 0.12, 0.40, 0.30, 3]); }   // 앞바퀴 뒤 정류판
+  m.loft([[-2.66, 0, 0.045, 0.27, 0.35, 2.4], [-2.30, 0, 0.07, 0.20, 0.36, 2.4]], 12, () => 3, 6, null);   // 뒤 충돌 구조물 (끝 = 경고등)
+  // 몸통: 꼬리 → 엔진 커버 → 에어박스 → 콕핏 → 노즈
+  m.loft([[-2.34, 0, 0.05, 0.20, 0.32, 2.4], [-2.15, 0, 0.08, 0.16, 0.40, 2.4], [-1.85, 0, 0.12, 0.13, 0.54, 2.6, 0.25], [-1.45, 0, 0.16, 0.11, 0.73, 2.8, 0.4], [-1.05, 0, 0.19, 0.10, 0.88, 2.8, 0.5], [-0.76, 0, 0.21, 0.10, 0.955, 2.8, 0.55], [-0.56, 0, 0.25, 0.09, 0.93, 2.8, 0.5], [-0.40, 0, 0.31, 0.09, 0.74, 3.0, 0.3], [-0.28, 0, 0.345, 0.09, 0.645, 3.2, 0.12],
+    [0.10, 0, 0.345, 0.09, 0.635, 3.2, 0.12], [0.45, 0, 0.335, 0.09, 0.62, 3.2, 0.12], [0.80, 0, 0.30, 0.11, 0.58, 3.0, 0.15], [1.20, 0, 0.26, 0.15, 0.53, 2.8, 0.15], [1.65, 0, 0.215, 0.17, 0.455, 2.6, 0.1], [2.05, 0, 0.17, 0.16, 0.375, 2.5], [2.40, 0, 0.13, 0.15, 0.30, 2.4], [2.62, 0, 0.095, 0.145, 0.24, 2.3], [2.74, 0, 0.05, 0.16, 0.21, 2.2]], 26,
+    (x, s, c) => x > 2.25 ? 1 : (s > 0.86 && x < -0.85 && x > -2.1 ? 1 : (s < -0.55 ? 3 : 0)), 0, 1);
+  m.loft([[-0.60, 0, 0.115, 0.70, 0.925, 2.4, 0.3], [-0.345, 0, 0.125, 0.69, 0.915, 2.4, 0.3]], 14, () => 3, null, 4);   // 흡기구
+  m.box([-0.74, -0.58, 0, 0.022, 0.022, 0.95, 0.94, 1.00, 0.995, 3]); m.box([-0.70, -0.62, 0, 0.09, 0.09, 0.975, 0.975, 0.99, 0.99, 3]);   // 위쪽 카메라
+  m.box([-1.95, -0.95, 0, 0.011, 0.011, 0.50, 0.86, 0.70, 0.985, 1]);   // 샤크 핀
+  m.box([-0.27, 0.40, 0, 0.185, 0.165, 0.60, 0.58, 0.654, 0.632, 4]);   // 콕핏 구멍
+  m.box([-0.30, -0.16, 0, 0.16, 0.15, 0.62, 0.62, 0.80, 0.74, 4]);   // 머리 받침
+  // 사이드포드 (앞 = 높게 뚫린 흡기구, 아래는 파이고 뒤로 갈수록 낮고 좁아진다)
+  for (const sd of [1, -1]) m.loft([[-2.02, 0.20 * sd, 0.05, 0.11, 0.19, 2.6], [-1.72, 0.29 * sd, 0.10, 0.10, 0.25, 2.8], [-1.28, 0.42 * sd, 0.18, 0.095, 0.38, 3.0], [-0.80, 0.53 * sd, 0.25, 0.10, 0.50, 3.0], [-0.30, 0.585 * sd, 0.275, 0.15, 0.575, 3.0], [0.18, 0.59 * sd, 0.265, 0.25, 0.595, 3.0], [0.50, 0.58 * sd, 0.235, 0.34, 0.585, 3.0]], 18, (x, s) => s < -0.45 ? 3 : (x < -1.0 ? 1 : 0), 3, 4);
+  for (const sd of [1, -1]) { m.loft([[0.44, 0.535 * sd, 0.012, 0.672, 0.70, 2.0], [0.50, 0.535 * sd, 0.075, 0.655, 0.715, 2.4], [0.58, 0.535 * sd, 0.07, 0.66, 0.71, 2.4]], 10, () => 1, 1, 4); m.tube([[0.52, 0.46 * sd, 0.665], [0.50, 0.33 * sd, 0.61]], 0.012, 3); }   // 미러
+  // 헬멧
+  m.loft([[-0.145, 0, 0.02, 0.72, 0.76, 2], [-0.11, 0, 0.095, 0.655, 0.825, 2], [0, 0, 0.128, 0.62, 0.865, 2], [0.10, 0, 0.105, 0.645, 0.835, 2], [0.145, 0, 0.03, 0.71, 0.77, 2]], 16, () => 5, 5, 5);
+  m.box([0.03, 0.15, 0, 0.09, 0.072, 0.715, 0.715, 0.785, 0.775, 4]);
+  // 헤일로
+  m.tube([[0.66, 0, 0.60], [0.50, 0, 0.74], [0.40, 0, 0.845]], 0.032, 3);
+  for (const sd of [1, -1]) m.tube([[0.40, 0, 0.845], [0.30, 0.10 * sd, 0.862], [0.14, 0.19 * sd, 0.862], [-0.08, 0.245 * sd, 0.84], [-0.30, 0.27 * sd, 0.78], [-0.42, 0.285 * sd, 0.70]], 0.034, 3);
+  // 앞 윙: 주 날개 + 플랩 2장, 끝판 (2026: 폭이 줄고 3장 구성)
+  const fs = 0.885, sw = y => 0.22 * Math.pow(Math.abs(y) / fs, 1.6);   // 바깥으로 갈수록 뒤로 물러남
+  m.wing(-fs, fs, 14, y => [2.80 - sw(y), 0.075 + 0.035 * Math.exp(-Math.pow(y / 0.28, 2)), 0.36, 0.030, 0.06], 2, 2);
+  for (const sd of [1, -1]) { m.wing(0.12 * sd, fs * sd, 8, y => [2.52 - sw(y), 0.135 + 0.01 * (1 - Math.abs(y) / fs), 0.24 - 0.05 * Math.abs(y) / fs, 0.022, 0.30], 1, 1);
+    m.wing(0.14 * sd, fs * sd, 8, y => [2.36 - sw(y), 0.205 + 0.01 * (1 - Math.abs(y) / fs), 0.20 - 0.06 * Math.abs(y) / fs, 0.020, 0.50], 2, 2);
+    m.box([2.02, 2.62, (fs + 0.012) * sd, 0.012, 0.012, 0.05, 0.05, 0.33, 0.13, 3]); m.box([2.02, 2.62, (fs - 0.06) * sd, 0.075, 0.075, 0.045, 0.045, 0.06, 0.06, 3]);   // 끝판 · 발판
+    m.tube([[2.50, 0.10 * sd, 0.19], [2.56, 0.12 * sd, 0.10]], 0.02, 3); }   // 노즈와 윙을 잇는 기둥
+  // 뒤 윙: 주 날개 + 플랩 2장 (빔 윙 없음), 끝판, 기둥
+  const rs = 0.485;
+  m.wing(-rs, rs, 6, () => [-2.20, 0.745, 0.34, 0.034, 0.10], 2, 2); m.wing(-rs, rs, 6, () => [-2.49, 0.835, 0.20, 0.022, 0.42], 1, 1); m.wing(-rs, rs, 6, () => [-2.62, 0.915, 0.13, 0.018, 0.72], 2, 2);
+  for (const sd of [1, -1]) { m.box([-2.74, -2.16, (rs + 0.012) * sd, 0.012, 0.012, 0.50, 0.40, 0.985, 0.955, 0]); m.box([-2.72, -2.30, (rs + 0.012) * sd, 0.012, 0.012, 0.30, 0.30, 0.50, 0.40, 3]);
+    m.tube([[-2.26, 0.055 * sd, 0.36], [-2.42, 0.055 * sd, 0.55], [-2.38, 0.055 * sd, 0.74]], 0.018, 3); }
+  // 서스펜션 (위 · 아래 삼각 암, 푸시로드, 조향 로드) 과 구동축
+  for (const sd of [1, -1]) {
+    const fu = [FX, 0.69 * sd], ru = [RX, 0.60 * sd];
+    for (const [a, b] of [[[fu[0], fu[1], 0.475], [FX + 0.30, 0.20 * sd, 0.44]], [[fu[0], fu[1], 0.475], [FX - 0.42, 0.25 * sd, 0.50]], [[fu[0], fu[1], 0.215], [FX + 0.32, 0.15 * sd, 0.185]], [[fu[0], fu[1], 0.215], [FX - 0.45, 0.21 * sd, 0.17]], [[fu[0], fu[1] - 0.03 * sd, 0.23], [FX - 0.06, 0.20 * sd, 0.45]], [[FX + 0.13, fu[1], 0.37], [FX + 0.13, 0.20 * sd, 0.345]],
+      [[ru[0], ru[1], 0.47], [RX + 0.42, 0.17 * sd, 0.40]], [[ru[0], ru[1], 0.47], [RX - 0.28, 0.09 * sd, 0.36]], [[ru[0], ru[1], 0.215], [RX + 0.45, 0.20 * sd, 0.15]], [[ru[0], ru[1], 0.215], [RX - 0.28, 0.10 * sd, 0.17]], [[ru[0], ru[1] - 0.03 * sd, 0.45], [RX + 0.12, 0.13 * sd, 0.20]]]) m.tube([a, b], 0.014, 3);
+    m.tube([[RX, 0.60 * sd, 0.355], [RX, 0.10 * sd, 0.30]], 0.026, 8);
+    for (const [x, y] of [[FX, 0.655 * sd], [RX, 0.565 * sd]]) m.loft([[x - 0.17, y, 0.05, 0.19, 0.52, 2], [x + 0.17, y, 0.05, 0.19, 0.52, 2]], 12, () => 3, 3, 3); }   // 바퀴 안쪽 브레이크 덮개
+  m.tube([[1.05, 0, 0.545], [1.05, 0, 0.64]], 0.006, 8);   // 속도 측정 관
   return new Float32Array(m.v);
 }
-function buildWheel(r, hw) {   // 바퀴 가운데가 원점, 축은 y
-  const m = meshBuilder(), N = 32, ys = [-hw, -hw * 0.72, hw * 0.72, hw], rs = [r * 0.90, r, r, r * 0.90], ax = [-0.7, 0, 0, 0.7];
-  const pt = (k, j) => { const a = j / N * Math.PI * 2; return [Math.cos(a) * rs[k], ys[k], Math.sin(a) * rs[k]]; }, nm = (k, j) => { const a = j / N * Math.PI * 2; return m.norm([Math.cos(a), ax[k], Math.sin(a)]); };
-  for (let k = 0; k < 3; k++) for (let j = 0; j < N; j++) m.quadN(pt(k, j), pt(k, j + 1), pt(k + 1, j + 1), pt(k + 1, j), nm(k, j), nm(k, j + 1), nm(k + 1, j + 1), nm(k + 1, j), 7);
-  for (const sd of [-1, 1]) { const rings = [[0.90, 0, 7], [0.80, 0, 9], [0.73, 0, 7], [0.60, 0, 8], [0.16, 0.035, 3], [0.0, 0.035, 3]];   // [반지름 비율, 안으로 들어간 깊이, 그 안쪽 색 칸]
-    for (let q = 0; q + 1 < rings.length; q++) for (let j = 0; j < N; j++) { const a0 = j / N * Math.PI * 2, a1 = (j + 1) / N * Math.PI * 2, P3 = (a, g) => [Math.cos(a) * r * g[0], sd * (hw - g[1]), Math.sin(a) * r * g[0]]; m.quad(P3(a0, rings[q]), P3(a1, rings[q]), P3(a1, rings[q + 1]), P3(a0, rings[q + 1]), rings[q][2], [0, sd, 0]); } }
+function buildWheel(r, hw) {   // 바퀴 가운데가 원점, 축은 y. 타이어는 어깨가 둥글고 옆면에 색 띠, 가운데는 매끈한 휠 커버
+  const m = meshBuilder(), N = 40, prof = [[-1, 0.87], [-0.985, 0.93], [-0.90, 0.975], [-0.70, 1.0], [0.70, 1.0], [0.90, 0.975], [0.985, 0.93], [1, 0.87]];
+  const pt = (k, j) => { const a = j / N * Math.PI * 2; return [Math.cos(a) * r * prof[k][1], hw * prof[k][0], Math.sin(a) * r * prof[k][1]]; };
+  const nm = (k, j) => { const a = j / N * Math.PI * 2, p0 = prof[Math.max(0, k - 1)], p1 = prof[Math.min(prof.length - 1, k + 1)], dy = (p1[0] - p0[0]) * hw, dr = (p1[1] - p0[1]) * r; return m.norm([Math.cos(a) * dy, -dr, Math.sin(a) * dy]); };
+  for (let k = 0; k + 1 < prof.length; k++) for (let j = 0; j < N; j++) m.quadN(pt(k, j), pt(k, j + 1), pt(k + 1, j + 1), pt(k + 1, j), nm(k, j), nm(k, j + 1), nm(k + 1, j + 1), nm(k + 1, j), 7);
+  for (const sd of [-1, 1]) { const rings = [[0.87, 0, 7], [0.80, -0.006, 9], [0.745, -0.008, 7], [0.655, -0.004, 8], [0.625, 0.012, 3], [0.30, 0.0, 3], [0.085, -0.006, 8], [0.0, -0.006, 8]];   // [반지름 비율, 안으로 들어간 깊이, 그 안쪽 색 칸]
+    const P3 = (a, g) => [Math.cos(a) * r * g[0], sd * (hw - g[1]), Math.sin(a) * r * g[0]];
+    for (let q = 0; q + 1 < rings.length; q++) { const g0 = rings[q], g1 = rings[q + 1], dr = (g0[0] - g1[0]) * r, dy = g1[1] - g0[1]; for (let j = 0; j < N; j++) { const a0 = j / N * Math.PI * 2, a1 = (j + 1) / N * Math.PI * 2, n0 = m.norm([Math.cos(a0) * -dy, sd * dr, Math.sin(a0) * -dy]), n1 = m.norm([Math.cos(a1) * -dy, sd * dr, Math.sin(a1) * -dy]); m.quadN(P3(a0, g0), P3(a1, g0), P3(a1, g1), P3(a0, g1), n0, n1, n1, n0, g0[2]); } } }
   return new Float32Array(m.v);
 }
 const GLX = { ok: null, trkFor: null };
@@ -442,13 +480,13 @@ function glDraw(D, st, fr, bd, W, H, scn) {
     // 타이어 자국: 차가 향한 쪽과 실제로 가는 쪽이 10도 넘게 어긋난 구간 (미끄러짐)
     if (k < 2) { const sx = S.flip ? -1 : 1; let seg = [[], []]; const flush = () => { for (const sg of seg) if (sg.length > 1) rib(sg, 0.30, [0.02, 0.02, 0.02, 0.6], 0, 0.02); seg = [[], []]; };
       for (let q = 1; q < fr.i; q++) { if (d.x[q] == null || d.x[q - 1] == null || d.x[q + 1] == null) { flush(); continue; } const vx = PX(c, q + 1) - PX(c, q - 1), vz = d.z[q + 1] - d.z[q - 1], vl = Math.hypot(vx, vz), dt = D.t[q + 1] - D.t[q - 1], fx = sx * d.fx[q], fz = d.fz[q];
-        if (dt > 0 && vl / dt > 6 && Math.abs(vx * fz - vz * fx) / vl > 0.17) { const x = PX(c, q), z = d.z[q], y = d.y[q] - 0.33; seg[0].push([x - fx * 1.85 - fz * 0.79, y, z - fz * 1.85 + fx * 0.79]); seg[1].push([x - fx * 1.85 + fz * 0.79, y, z - fz * 1.85 - fx * 0.79]); } else flush(); } flush(); }
+        if (dt > 0 && vl / dt > 6 && Math.abs(vx * fz - vz * fx) / vl > 0.17) { const x = PX(c, q), z = d.z[q], y = d.y[q] - 0.33; seg[0].push([x - fx * 1.75 - fz * 0.76, y, z - fz * 1.75 + fx * 0.76]); seg[1].push([x - fx * 1.75 + fz * 0.76, y, z - fz * 1.75 - fx * 0.76]); } else flush(); } flush(); }
     if (fut) rib(path(fr.i, D.n - 1), 0.12, rgb1(c.col, 0.55), 2.4, 0.04);
     rib(path(0, fr.i), k < 2 ? 0.22 : 0.13, rgb1(c.col, k < 2 ? 1 : 0.7), 0, 0.05);
     if (c.tel) { let a = -1; for (let q = 0; q <= fr.i + 1; q++) { const on = q <= fr.i && d.brk[q] > 0.1; if (on && a < 0) a = q; if (!on && a >= 0) { rib(path(a, q - 1), 0.16, [1, 0.35, 0.32, 1], 1.4, 0.07); a = -1; } } }
     if (dirOn && k < 2) { let lt = -1e9; const sx = S.flip ? -1 : 1; for (let q = 0; q <= fr.i; q++) { if (d.x[q] == null || D.t[q] - lt < 0.5) continue; lt = D.t[q]; const x = PX(c, q), y = d.y[q] - 0.33, z = d.z[q]; rib([[x, y, z], [x + sx * d.fx[q] * 3, y, z + d.fz[q] * 3]], 0.09, [1, 1, 1, 0.8], 0, 0.09); } }
     const s = st[k]; if (s) { const y = s.y - 0.33, fx = s.fx, fz = s.fz, rx = -fz, rz = fx, at = (a, b) => [s.x + fx * a + rx * b, y, s.z + fz * a + rz * b];
-      if (c.lab) { const o = [at(-2.9, -1.1), at(3.0, -1.1), at(3.0, 1.1), at(-2.9, 1.1), at(-2.9, -1.1)]; rib(o, 0.10, rgb1(c.col, 0.95), 0, 0.03); }   // A · B 구분 테두리
+      if (c.lab) { const o = [at(-2.85, -1.08), at(2.95, -1.08), at(2.95, 1.08), at(-2.85, 1.08), at(-2.85, -1.08)]; rib(o, 0.10, rgb1(c.col, 0.95), 0, 0.03); }   // A · B 구분 테두리
       if (dirOn) { rib([at(2.95, 0), at(7.2, 0)], 0.12, [1, 1, 1, 0.95], 0, 0.1); rib([at(6.4, -0.8), at(7.95, 0)], 0.12, [1, 1, 1, 0.95], 0, 0.1); rib([at(6.4, 0.8), at(7.95, 0)], 0.12, [1, 1, 1, 0.95], 0, 0.1); } } });
   if (scn && bd && bd.G) for (const sc of bd.G.secs) rib([[bd.L[sc.i][0], bd.L[sc.i][1], bd.L[sc.i][2]], [bd.R[sc.i][0], bd.R[sc.i][1], bd.R[sc.i][2]]], 0.3, [1, 0.84, 0.04, 0.95], 2, 0.03);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -2);
