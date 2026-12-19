@@ -32,12 +32,14 @@
   <form id="f">
     <label for="room">방 이름</label>
     <input id="room" autocomplete="off" spellcheck="false" placeholder="드라이버가 만든 방 이름 (예: w1)" required>
+    <label for="pw" style="margin-top:12px">방 비밀번호 <span style="font-weight:400;opacity:.7">(드라이버가 정했을 때만)</span></label>
+    <input id="pw" type="password" autocomplete="off" spellcheck="false" maxlength="40" placeholder="없으면 비워 두세요">
     <label for="eng" style="margin-top:12px">엔지니어 이름</label>
     <div class="row"><input id="eng" autocomplete="nickname" spellcheck="false" maxlength="24" placeholder="드라이버 화면에 보일 이름" required><button id="go">입장</button></div>
   </form>
   <div id="msg"></div>
   <div id="link"></div>
-  <div class="foot">이 페이지는 길 안내만 합니다. 화면과 데이터는 방을 만든 드라이버 PC의 TeamRadio 에서 나오므로, 그 PC에서 방이 열려 있어야 합니다. 방 이름을 아는 사람은 누구나 볼 수 있습니다.</div>
+  <div class="foot">이 페이지는 길 안내만 합니다. 화면과 데이터는 방을 만든 드라이버 PC의 TeamRadio 에서 나오므로, 그 PC에서 방이 열려 있어야 합니다. 비밀번호가 없는 방은 방 이름을 아는 사람 누구나 볼 수 있으니, 드라이버가 방을 만들 때 비밀번호를 정하는 것을 권합니다.</div>
 </main>
 <script>
 // TeamRadio.cs 의 Room 과 같은 방식: 방 이름 → (PBKDF2-SHA1 20000회) → AES 키 · 서명 키 · 중계 채널 · 접속 토큰
@@ -45,8 +47,8 @@
 const $ = id => document.getElementById(id), enc = new TextEncoder();
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
 async function derive(title) {
-  const t = title.trim();
-  const base = await crypto.subtle.importKey('raw', enc.encode('TeamRadio-open-room'), 'PBKDF2', false, ['deriveBits']);
+  const t = title.trim(), pw = $('pw').value.trim();   // 비밀번호가 있으면 열쇠 계산에 넣는다 (TeamRadio.cs 의 Room.Derive 와 같게). 주소에는 절대 넣지 않는다
+  const base = await crypto.subtle.importKey('raw', enc.encode('TeamRadio-open-room' + (pw ? '|' + pw : '')), 'PBKDF2', false, ['deriveBits']);
   const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-1', salt: enc.encode('TeamRadio-room|' + t.toLowerCase()), iterations: 20000 }, base, 92 * 8));
   return { aes: bits.slice(0, 32), mac: bits.slice(32, 64), topic: 'tr' + hex(bits.slice(64, 80)), token: hex(bits.slice(80, 92)) };
 }
@@ -119,12 +121,13 @@ async function go(room, auto) {
     }
     if (live) {
       const dest = live + '/?k=' + k.token + '&eng=' + encodeURIComponent($('eng').value.trim());
+      try { sessionStorage.setItem('tr.pw.' + room, $('pw').value.trim()); } catch (x) { }   // 같은 탭에서 다시 들어올 때만 기억 (탭을 닫으면 지워진다)
       say('방 「' + room + '」을 찾았습니다. 이동합니다…', 'ok');
       $('link').innerHTML = '이동하지 않으면: <a rel="noreferrer"></a>'; const a = $('link').querySelector('a'); a.href = dest; a.textContent = dest;
       location.replace(dest);
       return;
     }
-    say('방 「' + room + '」이 열려 있지 않습니다. 방장 PC에서 [방 만들기]를 누르면 자동으로 다시 찾습니다… (10초마다)', 'err');
+    say('방 「' + room + '」이 열려 있지 않거나 비밀번호가 다릅니다. 비밀번호를 확인하세요. 방장 PC에서 [방 만들기]를 누르면 자동으로 다시 찾습니다… (10초마다)', 'err');
     timer = setTimeout(() => go(room, true), 10000);
   } catch (e) {
     say('방을 찾지 못했습니다: ' + e.message + ' — 10초 뒤 다시 시도합니다.', 'err');
@@ -142,7 +145,7 @@ window.addEventListener('unhandledrejection', e => say('오류: ' + ((e.reason &
 // 이름은 이 브라우저에 기억해 다음부터 자동으로 채운다. ?room= 링크로 왔고 이름도 기억돼 있으면 바로 입장
 { $('eng').value = localStorage.getItem('tr.engName') || '';
   const q = new URLSearchParams(location.search).get('room');
-  if (q) { $('room').value = q; if ($('eng').value) go(q, true); else { say('엔지니어 이름을 넣고 [입장]을 누르세요.', 'wait'); $('eng').focus(); } } else $('room').focus(); }
+  if (q) { $('room').value = q; try { $('pw').value = sessionStorage.getItem('tr.pw.' + q.trim().toUpperCase()) || ''; } catch (x) { } if ($('eng').value) go(q, true); else { say('엔지니어 이름을 넣고 [입장]을 누르세요.', 'wait'); $('eng').focus(); } } else $('room').focus(); }
 </script>
 </body>
 </html>
