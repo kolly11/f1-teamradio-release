@@ -527,10 +527,65 @@ function wearHtml(c) {
   if (!c.wear || (hidden(c) && !c.wear.some(v => v > 0))) return na(c);
   return '<div class="wear">' + c.wear.map(v => '<span class="' + wearCls(v) + '">' + Math.round(v) + '%</span>').join('') + '</div>';
 }
-// 타이어 심부(내부) 온도 FL FR / RL RR. 파랑 = 차가움, 초록 = 적정, 노랑 · 빨강 = 과열
+// 타이어 심부(내부) 온도 FL FR / RL RR. 색은 게임 파일(F1 26)의 컴파운드별 「심부 온도 → 그립」 곡선에서 계산한다:
+// 그립 손실 0.4% 까지 초록, 2% 에서 파랑(차가움) / 빨강(과열), 그 사이는 서서히 변한다 (오버레이의 「내 차량 상태」와 같은 기준)
+// 줄 순서: C5 C4 C3 C2 C1 C6 인터 웻, 값은 25℃ 부터 10℃ 간격
+const GRIP_IN = [
+  [0.925, 0.937, 0.955, 0.975, 0.992, 1, 1, 0.996, 0.99, 0.9835, 0.9775, 0.971, 0.964, 0.9585, 0.954, 0.951],
+  [0.925, 0.935, 0.95, 0.97, 0.9875, 0.9985, 1, 0.9984, 0.993, 0.987, 0.981, 0.975, 0.9689, 0.9625, 0.9575, 0.9545],
+  [0.923, 0.931, 0.944, 0.957, 0.975, 0.9925, 1, 1, 0.9965, 0.991, 0.985, 0.9788, 0.9727, 0.9663, 0.961, 0.958],
+  [0.926, 0.932, 0.9415, 0.9533, 0.97, 0.985, 0.996, 1, 0.998, 0.994, 0.988, 0.9815, 0.9755, 0.9695, 0.9643, 0.9615],
+  [0.9265, 0.932, 0.9385, 0.9485, 0.962, 0.975, 0.99, 1, 1, 0.9985, 0.993, 0.9865, 0.98, 0.974, 0.969, 0.965],
+  [0.95, 0.968, 0.979, 0.988, 0.995, 1, 0.998, 0.994, 0.987, 0.982, 0.9775, 0.971, 0.964, 0.9585, 0.954, 0.951],
+  [0.972, 0.9802, 0.989, 0.997, 1, 1, 0.996, 0.991, 0.985, 0.979, 0.972, 0.966, 0.96, 0.955, 0.9505, 0.948],
+  [0.978, 0.985, 0.994, 0.999, 1, 0.997, 0.993, 0.988, 0.982, 0.975, 0.968, 0.962, 0.956, 0.951, 0.947, 0.944]];
+const GRIP_IX = { 16: 0, 17: 1, 18: 2, 19: 3, 20: 4, 21: 4, 22: 5, 7: 6, 8: 7 };
+function mixCol(a, b, f) { f = Math.max(0, Math.min(1, f)); return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',') + ')'; }
+function gripRef(c) {   // 이 차의 타이어에 맞는 심부 그립 곡선과 최고점 위치
+  let ix = GRIP_IX[c.tya]; if (ix === undefined) ix = c.tyre === 7 ? 6 : c.tyre === 8 ? 7 : c.tyre === 16 ? 1 : c.tyre === 18 ? 3 : 2;   // 실제 컴파운드를 모르면 보이는 종류로 어림
+  const y = GRIP_IN[ix]; let pk = 0, pe = 0; y.forEach((g, i) => { if (g > y[pk] + 1e-6) { pk = i; pe = i; } else if (Math.abs(g - y[pk]) <= 1e-6 && pe === i - 1) pe = i; });
+  return { y, mid: Math.floor((pk + pe) / 2) };
+}
+function gripLoss(r, v) { const y = r.y, f = (v - 25) / 10, i = Math.max(0, Math.min(y.length - 2, Math.floor(f))); const g = f <= 0 ? y[0] : f >= y.length - 1 ? y[y.length - 1] : y[i] + (y[i + 1] - y[i]) * (f - i); return 1 - g / y[r.mid]; }
+function tyreWin(c) {   // 그립 손실 0.4% 이내인 심부 온도 범위 [최저, 최고]
+  const r = gripRef(c), pk = 25 + r.mid * 10; let lo = pk, hi = pk;
+  for (let v = pk; v >= 25; v--) { if (gripLoss(r, v) > 0.004) break; lo = v; }
+  for (let v = pk; v <= 175; v++) { if (gripLoss(r, v) > 0.004) break; hi = v; }
+  return [lo, hi];
+}
+function tyreTempCol(c, v) {
+  const TG = [74, 222, 128], TS = [96, 200, 250], TB = [58, 160, 255], TY = [250, 204, 21], TO = [251, 146, 60], TR = [248, 81, 73];
+  const r = gripRef(c), loss = gripLoss(r, v);
+  if (loss <= 0.004) return mixCol(TG, TG, 0);
+  const h = (loss - 0.004) / 0.016;
+  if (v <= 25 + r.mid * 10) return h < 0.5 ? mixCol(TG, TS, h * 2) : mixCol(TS, TB, h * 2 - 1);
+  return h < 0.33 ? mixCol(TG, TY, h / 0.33) : h < 0.66 ? mixCol(TY, TO, (h - 0.33) / 0.33) : mixCol(TO, TR, (h - 0.66) / 0.34);
+}
+// ---- 예열 알림 (엔지니어 알림의 「내 차」 줄): 세이프티카 · VSC · 포메이션 랩 중, 재출발 직후(75초), 피트 아웃 랩에
+// 기준 드라이버의 타이어 심부 온도 · 브레이크 온도가 적정 범위보다 낮으면 「얼마나 더 올려야 하는지」를 알린다.
+// 기준은 게임 파일의 곡선: 타이어 = 그립 손실 0.4% 이내가 되는 최저 온도, 브레이크 = 제동 효율 99.5% 가 되는 520℃
+const WARM = { sc: 0, rs: 0, lines: [] }, BRAKE_OK = 520;
+// 알림은 화면 아래 가운데에 떠 있는 띠로 보여 준다 (position: fixed → 다른 칸의 배치를 건드리지 않는다. 클릭은 아래로 통과)
+function warmBar() {
+  let el = $('warmBar');
+  if (!el) { if (!WARM.lines.length) return; el = document.createElement('div'); el.id = 'warmBar'; el.style.cssText = 'position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:60;pointer-events:none;max-width:94vw;padding:7px 18px;border-radius:9px;background:rgba(20,22,26,.95);border:1px solid #f59e0b;box-shadow:0 6px 24px rgba(0,0,0,.55);font-size:15px;line-height:1.55;white-space:nowrap;text-align:center'; document.body.appendChild(el); }
+  const h = WARM.lines.join('<br>'); if (el.__h !== h) { el.__h = h; el.innerHTML = h; el.style.display = h ? '' : 'none'; }
+}
+function warmItem(R, eR, s, now) {
+  const sc = s ? s.sc || 0 : 0;
+  if (eR.outAt && eR.outSeen !== eR.outAt) { eR.outSeen = eR.outAt; eR.outLap = R.lap; }
+  if (eR.outLap !== undefined && R.lap !== eR.outLap) eR.outLap = undefined;
+  const why = sc === 1 ? '세이프티카' : sc === 2 ? 'VSC' : sc === 3 ? '포메이션 랩' : WARM.rs > now ? '재출발' : eR.outLap !== undefined ? '피트 아웃' : '';
+  if (!why || eR.inPit || !R.tt) return null;
+  const w = tyreWin(R), fd = w[0] - Math.min(R.tt[0], R.tt[1]), rd = w[0] - Math.min(R.tt[2], R.tt[3]), ps = [];
+  if (fd > 0 || rd > 0) ps.push('타이어 ' + (fd > 0 ? '앞 +' + fd + '°' : '') + (fd > 0 && rd > 0 ? ' ' : '') + (rd > 0 ? '뒤 +' + rd + '°' : '') + ' (→' + w[0] + '°)');
+  if (R.bt) { const bf = BRAKE_OK - Math.round((R.bt[0] + R.bt[1]) / 20) * 10, br = BRAKE_OK - Math.round((R.bt[2] + R.bt[3]) / 20) * 10;
+    if (bf > 0 || br > 0) ps.push('브레이크 ' + (bf > 0 ? '앞 +' + bf + '°' : '') + (bf > 0 && br > 0 ? ' ' : '') + (br > 0 ? '뒤 +' + br + '°' : '') + ' (→' + BRAKE_OK + '°)'); }
+  return ps.length ? { sev: fd > 0 || rd > 0 ? 3 : 2, txt: why + ' — 예열 필요: ' + ps.join(' · ') } : null;   // 적정이면 알리지 않는다 (이 줄은 「내 차」 경고 자리라 빨갛게 나온다)
+}
 function ttHtml(c) {
   if (!c.tt) return na(c);
-  return '<div class="tt">' + c.tt.map(v => '<span style="color:' + (v < 75 ? '#5ab0ff' : v <= 105 ? 'var(--green)' : v <= 115 ? 'var(--yellow)' : 'var(--red)') + '">' + v + '°</span>').join('') + '</div>';
+  return '<div class="tt">' + c.tt.map(v => '<span style="color:' + tyreTempCol(c, v) + '">' + v + '°</span>').join('') + '</div>';
 }
 function dmgHtml(c) {
   if (!c.dmg) return na(c);
@@ -864,6 +919,7 @@ const putH = (id, h) => { const e = $(id); if (e.__h !== h) { e.__h = h; e.inner
 function engPanel(st, s, cars, x, li) {
   const now = Date.now(), loss = li ? li.eff || li.loss : DEFAULT_LOSS, out = [];
   const refs = [[x.l1, x.d1], ['D2', x.d2]].filter(r => r[1] && r[1].rs === 2);
+  { const sc0 = s ? s.sc || 0 : 0; if (WARM.sc && !sc0) WARM.rs = now + 75000; WARM.sc = sc0; WARM.lines = []; }   // 세이프티카 · VSC 가 끝난 뒤 75초 = 재출발
   const act = cars.filter(c => c.rs === 2);
   act.forEach(c => { const e = ENG[c.i] || (ENG[c.i] = { warn: c.warn, pen: c.pen, inPit: false }), inPit = !!(c.pit || c.la);
     if (inPit && !e.inPit) { e.pitGap = c.gap; e.paceB = paceOf(c); e.cost = e.c0 || tyreLoss(c, x); e.raw = e.r0 || 0; e.fg = !s.sc && e.raw > 0.15; }
@@ -891,6 +947,7 @@ function engPanel(st, s, cars, x, li) {
       add(b ? 3 : 2, '내 페널티', '+' + R.pen + '초 페널티' + (b ? ' · 뒤 ' + b + '대가 ' + R.pen + '초 안 → 갭을 벌려야 함' : ' · ' + R.pen + '초 안에 뒤차 없음')); }
     if (R.dt || R.sg) add(3, '내 페널티', (R.dt ? '드라이브스루 ' + R.dt + '회 ' : '') + (R.sg ? '스톱앤고 ' + R.sg + '회' : ''));
     if (R.warn >= 2) add(2, '내 경고', fresh(eR.warnAt) + '경고 ' + R.warn + '회 — 트랙 리밋 주의');
+    { const wi = warmItem(R, eR, s, now); if (wi) WARM.lines.push('<b>' + esc(nameOf(R)) + '</b> · <span style="color:#f59e0b">' + wi.txt + '</span>'); }
     act.forEach(c => { if (mine(c)) return;
       const e = ENG[c.i], g = rel(c); if (g == null) return;
       const near = Math.abs(g) <= 10, adj = Math.abs(c.pos - R.pos) === 1 && Math.abs(g) <= 2.5;
@@ -940,6 +997,7 @@ function engPanel(st, s, cars, x, li) {
   putH('engBody', col('f', '▲ 앞차') + col('b', '▼ 뒷차'));
   // 내 차의 페널티 · 경고는 드물어서 칸을 따로 두지 않고, 있을 때만 제목 옆에 빨간 글씨로 알린다
   const meTxt = all.filter(gr => gr.side === 'me').map(gr => (refs.length > 1 ? nameOf(gr.car) + ' ' : '') + gr.items.map(it => plain(it.frag)).join(' · ')).join(' / ');
+  warmBar();
   putH('engInfo', refs.length ? '기준: ' + esc(refs.map(r => r[0] + ' ' + nameOf(r[1])).join(' · ')) + (meTxt ? ' · <b class="red">내 차: ' + esc(meTxt) + '</b>' : '') : '기준 드라이버 없음');
 }
 
@@ -1709,7 +1767,7 @@ function render(resp) {
     if (!c) return;
     c.mate = t.name || tc.name || '팀원'; c.mateId = t.id;
     if (t.id === resp.viewId) return;
-    ['tsN', 'tsU', 'tsG', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt', 'hv', 'hl', 'hc', 'hx'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
+    ['tsN', 'tsU', 'tsG', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt', 'tya', 'bt', 'hv', 'hl', 'hc', 'hx'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
   });
 
   const specCar = st.spec >= 0 ? cars.find(c => c.i === st.spec) : null;
@@ -1784,7 +1842,7 @@ function render(resp) {
   finalPanel(st);
   drawMap(s, cars, x);
   $('engCard').style.display = race && !qm ? '' : 'none';
-  if (race && !qm) engPanel(st, s, cars, x, li);
+  if (race && !qm) engPanel(st, s, cars, x, li); else if (WARM.lines.length) { WARM.lines = []; warmBar(); }
   const nearOn = nearPanel(s, cars, x, race, li);
   $('strips').style.display = nearOn || (race && !qm) ? '' : 'none';
   qresPanel(st);
