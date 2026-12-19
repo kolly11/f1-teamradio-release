@@ -27,7 +27,9 @@
   .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 10px; min-height: 0; }
   #side, #info { overflow: auto; }
   #mid { display: flex; flex-direction: column; min-height: 0; padding: 8px; }
-  #cv { flex: 1; min-height: 200px; width: 100%; display: block; background: #0d0f12; border-radius: 6px; cursor: grab; touch-action: none; }
+  #stage { flex: 1; min-height: 200px; position: relative; border-radius: 6px; overflow: hidden; background: #0d0f12; }
+  #gl, #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #cv { cursor: grab; touch-action: none; }
   .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
   h2 { font-size: 15px; margin: 0 0 6px; }
   .it { padding: 7px 9px; border: 1px solid transparent; border-radius: 6px; background: var(--surface2); margin-bottom: 5px; cursor: pointer; }
@@ -68,7 +70,7 @@
     </div>
   </div>
   <div class="card" id="mid">
-    <canvas id="cv"></canvas>
+    <div id="stage"><canvas id="gl"></canvas><canvas id="cv"></canvas></div>
     <div class="row" id="playRow">
       <button id="play">▶ 재생</button>
       <select id="spd"><option value="0.1">0.1배속</option><option value="0.25">0.25배속</option><option value="0.5" selected>0.5배속</option><option value="1">1배속</option></select>
@@ -86,6 +88,7 @@
       <label class="sub" title="트랙 전체에서 지금 위치를 오른쪽 위에 보여 줍니다"><input type="checkbox" id="oMap" checked> 트랙 지도</label>
       <label class="sub" title="차체를 팀 색 조합으로 칠합니다. 끄면 A 파랑 · B 주황"><input type="checkbox" id="oLiv" checked> 팀 도색</label>
       <label class="sub" title="A · B 의 쓰로틀 · 브레이크 게이지와 핸들을 화면 아래에 보여 줍니다"><input type="checkbox" id="oHud" checked> 입력 표시</label>
+      <label class="sub" title="조명 · 그림자 · 질감이 있는 3D 그래픽(WebGL). 화면이 느리면 끄세요"><input type="checkbox" id="oGl" checked> 고급 그래픽</label>
       <button id="flip" title="게임 좌표의 좌우를 뒤집습니다. 트랙 모양이 거울처럼 보이면 누르세요">좌우반전</button>
     </div>
     <p class="sub" style="margin:6px 0 0">끌기: 돌려 보기 · 오른쪽 버튼(또는 Shift)으로 끌기: 이동 · 휠: 확대/축소. 굵은 선 = 지나온 길, <span style="color:#ff5a52">빨강 점선</span> = 브레이크를 밟은 구간, 차 앞의 흰 화살표 = 차가 향한 방향. <span id="trkNote"></span></p>
@@ -293,9 +296,183 @@ function drawCar(g, c, s, alpha) {
 }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r * k)},${Math.round(gg * k)},${Math.round(b * k)})`; }
 
+// ---------------------------------------------------------------- 고급 그래픽 (WebGL2): 하늘 · 잔디 · 아스팔트 질감 · 곡면 차체 · 조명 · 그림자 · 타이어 자국
+// 이름표 · 게이지 · 지도 · 표지판은 그대로 위쪽 2D 캔버스에 그린다. WebGL2 를 쓸 수 없으면 예전 방식으로 그린다.
+const GL_COMMON = `
+uniform vec3 uCam, uR, uU, uF; uniform vec4 uProj; uniform vec3 uSun;
+vec4 proj(vec3 p){ vec3 d = p - uCam; float z = dot(d, uF); return vec4(dot(d, uR) * uProj.x, dot(d, uU) * uProj.y, (z * (uProj.w + uProj.z) - 2.0 * uProj.w * uProj.z) / (uProj.w - uProj.z), z); }
+vec3 sky(vec3 r){ float h = clamp(r.y, 0.0, 1.0); vec3 c = mix(vec3(0.60, 0.72, 0.84), vec3(0.14, 0.33, 0.70), pow(h, 0.55)); float s = max(dot(r, uSun), 0.0); c += vec3(1.0, 0.9, 0.7) * pow(s, 90.0) * 0.7 + vec3(1.0, 0.95, 0.85) * pow(s, 6.0) * 0.07; return c; }
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+vec3 fog(vec3 c, float d){ float f = 1.0 - exp(-d * 0.00055); return mix(c, vec3(0.60, 0.72, 0.84), clamp(f, 0.0, 0.85)); }
+vec3 grass(vec3 p, float d){ float n = vnoise(p.xz * 0.9) * 0.5 + vnoise(p.xz * 0.13) * 0.5; float det = exp(-d * 0.012); float mow = step(0.5, fract(p.x / 14.0)); vec3 c = mix(vec3(0.070, 0.20, 0.045), vec3(0.105, 0.26, 0.065), mow * 0.35 * exp(-d * 0.004)); c *= 0.8 + 0.4 * mix(0.5, n, det); return c * (0.55 + 0.75 * max(uSun.y, 0.2)); }
+vec3 outc(vec3 c){ c = c / (c + 0.6) * 1.6; return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
+`;
+const GL_SRC = {
+  bgV: `layout(location=0) in vec2 aP; out vec2 vN; void main(){ vN = aP; gl_Position = vec4(aP, 0.0, 1.0); }`,
+  bgF: `in vec2 vN; uniform float uGy, uPlain; out vec4 o;
+void main(){ vec3 ray = normalize(uF + uR * (vN.x / uProj.x) + uU * (vN.y / uProj.y)); vec3 c;
+  if (ray.y < -0.0008) { float t = (uGy - uCam.y) / ray.y; vec3 p = uCam + ray * t; c = uPlain > 0.5 ? vec3(0.004, 0.005, 0.007) : grass(p, t);
+    vec2 gd = abs(fract(p.xz / 20.0 + 0.5) - 0.5) * 20.0; vec2 fw = fwidth(p.xz) * 1.2 + 0.03; float ln = max(1.0 - smoothstep(0.0, fw.x, gd.x), 1.0 - smoothstep(0.0, fw.y, gd.y)); c += vec3(0.045) * ln * exp(-t * 0.008); if (uPlain < 0.5) c = fog(c, t); }
+  else c = uPlain > 0.5 ? vec3(0.004, 0.005, 0.007) : sky(ray);
+  o = vec4(outc(c), 1.0); }`,
+  trkV: `layout(location=0) in vec3 aP; layout(location=1) in vec4 aT; out vec3 vW; out vec4 vT; void main(){ vW = aP; vT = aT; gl_Position = proj(aP); }`,
+  trkF: `in vec3 vW; in vec4 vT; uniform float uPlain; out vec4 o;
+void main(){ float d = distance(vW, uCam); vec3 V = normalize(uCam - vW); vec3 c; float lit = 0.5 + 0.8 * max(uSun.y, 0.0);
+  if (vT.w < 0.5) { float lat = vT.x, wd = vT.y, al = vT.z; float n = vnoise(vW.xz * 5.0) * 0.5 + vnoise(vW.xz * 0.4) * 0.5; float det = exp(-d * 0.02);
+    c = vec3(0.060, 0.062, 0.066) * (1.0 + 0.5 * (n - 0.5) * det);
+    if (uPlain < 0.5) { c *= 1.0 - 0.24 * (1.0 - smoothstep(0.7, 3.2, abs(lat - wd * 0.5)));   // 주행선의 고무 자국
+      float e = min(lat, wd - lat), aa = fwidth(lat) + 0.01; c = mix(c, vec3(0.70), (1.0 - smoothstep(0.20, 0.20 + aa, e)) * 0.92);   // 흰 가장자리 선
+      if (al >= 0.0 && al < 1.5) { float ch = mod(floor(lat / 0.75) + floor(al / 0.75), 2.0); c = mix(vec3(0.02), vec3(0.75), ch); } }
+    else { float e = min(lat, wd - lat), aa = fwidth(lat) + 0.01; c = mix(c, vec3(0.55), (1.0 - smoothstep(0.14, 0.14 + aa, e)) * 0.9); }
+    c *= lit; c += vec3(1.0, 0.95, 0.85) * pow(max(dot(reflect(-V, vec3(0.0, 1.0, 0.0)), uSun), 0.0), 60.0) * 0.10; }
+  else if (vT.w < 1.5) { float s = mod(floor(vT.z / 3.0), 2.0); c = mix(vec3(0.50, 0.025, 0.035), vec3(0.72), s) * lit; }
+  else c = grass(vW, d);
+  if (uPlain < 0.5) c = fog(c, d);
+  o = vec4(outc(c), 1.0); }`,
+  mshV: `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aS; uniform vec3 uO, uA, uB; uniform float uShadow, uGy; out vec3 vW, vNn; out float vS;
+void main(){ vec3 w = uO + uA * aP.x + uB * aP.y + vec3(0.0, aP.z, 0.0); if (uShadow > 0.5) { w -= uSun * ((w.y - uGy) / uSun.y); w.y = uGy + 0.02; }
+  vW = w; vNn = uA * aN.x + uB * aN.y + vec3(0.0, aN.z, 0.0); vS = aS; gl_Position = proj(w); }`,
+  mshF: `in vec3 vW, vNn; in float vS; uniform vec3 uPal[12]; uniform float uShadow; out vec4 o;
+void main(){ if (uShadow > 0.5) { o = vec4(0.0, 0.0, 0.0, 0.5); return; }
+  int s = int(vS + 0.5); vec3 col = uPal[s]; vec3 N = normalize(vNn), V = normalize(uCam - vW); if (dot(N, V) < 0.0) N = -N;
+  float gloss = (s <= 2 || s == 5) ? 1.0 : (s == 3 ? 0.45 : (s == 8 ? 0.7 : 0.08)); float sh = mix(12.0, 90.0, gloss);
+  float dif = max(dot(N, uSun), 0.0); vec3 amb = mix(vec3(0.09, 0.12, 0.08), vec3(0.42, 0.52, 0.66), N.y * 0.5 + 0.5);
+  vec3 c = col * (amb * 0.95 + dif * vec3(1.0, 0.96, 0.9) * 1.15);
+  vec3 Hh = normalize(uSun + V); float spec = pow(max(dot(N, Hh), 0.0), sh) * gloss * 0.9 * step(0.0, dot(N, uSun));
+  vec3 R = reflect(-V, N); vec3 env = R.y > 0.0 ? sky(R) : mix(vec3(0.10, 0.15, 0.08), vec3(0.06), 0.5);
+  float fr = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0); c = mix(c, env, clamp(fr * gloss * 0.85, 0.0, 0.7)) + vec3(1.0, 0.97, 0.9) * spec;
+  if (s == 6) c += vec3(1.6, 0.05, 0.05);
+  c = fog(c, distance(vW, uCam)); o = vec4(outc(c), 1.0); }`,
+  flaV: `layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; layout(location=2) in vec2 aD; out vec4 vC; out vec2 vD; void main(){ vC = aC; vD = aD; gl_Position = proj(aP); }`,
+  flaF: `in vec4 vC; in vec2 vD; out vec4 o; void main(){ if (vD.y > 0.0 && fract(vD.x / vD.y) > 0.5) discard; o = vC; }`,
+};
+const SUN = (() => { const v = [0.55, 0.62, 0.45], l = Math.hypot(v[0], v[1], v[2]); return v.map(x => x / l); })();
+// 차 모양 만들기 --------------------------------------------------
+function meshBuilder() {
+  const v = [];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const tri = (a, b, c, na, nb, nc, s) => { for (const [p, n] of [[a, na], [b, nb], [c, nc]]) v.push(p[0], p[1], p[2], n[0], n[1], n[2], s); };
+  const quad = (a, b, c, d, s, n) => { const nn = n || norm(cross(sub(b, a), sub(d, a))); tri(a, b, c, nn, nn, nn, s); tri(a, c, d, nn, nn, nn, s); };
+  const quadN = (a, b, c, d, na, nb, nc, nd, s) => { tri(a, b, c, na, nb, nc, s); tri(a, c, d, na, nc, nd, s); };
+  // 앞뒤 단면이 다른 육면체 [x0, x1, 가운데 y, 반폭0, 반폭1, 바닥0, 바닥1, 위0, 위1, 색 칸]
+  const box = r => { const [x0, x1, yc, w0, w1, b0, b1, t0, t1, s] = r, A = [x0, yc - w0, b0], B = [x0, yc + w0, b0], C = [x0, yc + w0, t0], D = [x0, yc - w0, t0], E = [x1, yc - w1, b1], F2 = [x1, yc + w1, b1], G = [x1, yc + w1, t1], H = [x1, yc - w1, t1];
+    quad(A, B, C, D, s); quad(F2, E, H, G, s); quad(E, A, D, H, s); quad(B, F2, G, C, s); quad(D, C, G, H, s); quad(A, E, F2, B, s); };
+  // 단면을 이어 만든 곡면 몸통. st = [x, 가운데 y, 반폭, 바닥, 위] …, ex = 모서리 둥글기(2 = 타원, 클수록 네모), slot(x) = 색 칸
+  const loft = (st, M, ex, slot, capA, capB) => { const P2 = st.map(([x, yc, hw, b, t]) => { const mid = (b + t) / 2, hh = (t - b) / 2, ring = []; for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a); ring.push([x, yc + hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / ex), mid + hh * Math.sign(s2) * Math.pow(Math.abs(s2), 2 / ex)]); } return ring; });
+    const K = st.length, N2 = P2.map((ring, k) => ring.map((p, j) => { const tr = sub(ring[(j + 1) % M], ring[(j + M - 1) % M]), tl = sub(P2[Math.min(K - 1, k + 1)][j], P2[Math.max(0, k - 1)][j]); let n = norm(cross(tl, tr)); const out = [0, p[1] - st[k][1], p[2] - (st[k][3] + st[k][4]) / 2]; if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]]; return n; }));
+    for (let k = 0; k + 1 < K; k++) { const s = slot((st[k][0] + st[k + 1][0]) / 2); for (let j = 0; j < M; j++) { const j2 = (j + 1) % M; quadN(P2[k][j], P2[k][j2], P2[k + 1][j2], P2[k + 1][j], N2[k][j], N2[k][j2], N2[k + 1][j2], N2[k + 1][j], s); } }
+    const cap = (k, s, nx) => { const c = [st[k][0], st[k][1], (st[k][3] + st[k][4]) / 2], n = [nx, 0, 0]; for (let j = 0; j < M; j++) tri(c, P2[k][j], P2[k][(j + 1) % M], n, n, n, s); };
+    if (capA != null) cap(0, capA, -1); if (capB != null) cap(K - 1, capB, 1); };
+  const tube = (pts, r, s) => { for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], d = norm(sub(b, a)), u = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), w = cross(d, u), M = 6, ring = (p) => { const o = []; for (let j = 0; j < M; j++) { const t = j / M * Math.PI * 2, n = [u[0] * Math.cos(t) + w[0] * Math.sin(t), u[1] * Math.cos(t) + w[1] * Math.sin(t), u[2] * Math.cos(t) + w[2] * Math.sin(t)]; o.push([[p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r], n]); } return o; }, ra = ring(a), rb = ring(b);
+      for (let j = 0; j < M; j++) { const j2 = (j + 1) % M; quadN(ra[j][0], ra[j2][0], rb[j2][0], rb[j][0], ra[j][1], ra[j2][1], rb[j2][1], rb[j][1], s); } } };
+  return { v, box, loft, tube, quad, quadN, tri, norm };
+}
+function buildCarBody() {
+  const m = meshBuilder();
+  for (const r of [[-2.05, 1.30, 0, 0.80, 0.72, 0.035, 0.035, 0.085, 0.085, 3], [1.30, 1.72, 0, 0.72, 0.26, 0.035, 0.05, 0.085, 0.10, 3], [-2.48, -2.05, 0, 0.56, 0.78, 0.07, 0.035, 0.30, 0.09, 3],
+    [-0.28, 0.42, 0, 0.18, 0.16, 0.60, 0.58, 0.652, 0.632, 4], [-2.00, -0.95, 0, 0.012, 0.012, 0.42, 0.90, 0.66, 0.97, 1],
+    [0.46, 0.60, 0.50, 0.075, 0.075, 0.63, 0.63, 0.70, 0.69, 1], [0.46, 0.60, -0.50, 0.075, 0.075, 0.63, 0.63, 0.70, 0.69, 1],
+    [2.38, 2.84, 0, 0.94, 0.94, 0.065, 0.06, 0.105, 0.09, 2], [2.18, 2.52, 0.56, 0.38, 0.38, 0.13, 0.10, 0.20, 0.15, 1], [2.18, 2.52, -0.56, 0.38, 0.38, 0.13, 0.10, 0.20, 0.15, 1],
+    [2.12, 2.84, 0.955, 0.02, 0.02, 0.06, 0.06, 0.31, 0.15, 3], [2.12, 2.84, -0.955, 0.02, 0.02, 0.06, 0.06, 0.31, 0.15, 3],
+    [-2.62, -2.24, 0, 0.50, 0.50, 0.79, 0.76, 0.84, 0.81, 2], [-2.74, -2.52, 0, 0.50, 0.50, 0.87, 0.84, 0.97, 0.90, 1],
+    [-2.78, -2.14, 0.51, 0.02, 0.02, 0.42, 0.30, 0.98, 0.98, 3], [-2.78, -2.14, -0.51, 0.02, 0.02, 0.42, 0.30, 0.98, 0.98, 3],
+    [-2.56, -2.30, 0, 0.46, 0.46, 0.44, 0.42, 0.48, 0.46, 3], [-2.46, -2.28, 0, 0.035, 0.035, 0.30, 0.30, 0.80, 0.78, 3], [-2.80, -2.76, 0, 0.045, 0.045, 0.30, 0.30, 0.42, 0.42, 6]]) m.box(r);
+  // 몸통: 뒤(엔진 커버) → 에어박스 → 콕핏 → 노즈
+  m.loft([[-2.15, 0, 0.07, 0.12, 0.40], [-1.70, 0, 0.13, 0.10, 0.60], [-1.20, 0, 0.18, 0.09, 0.82], [-0.82, 0, 0.20, 0.09, 0.96], [-0.55, 0, 0.24, 0.09, 0.93], [-0.36, 0, 0.33, 0.09, 0.70], [-0.26, 0, 0.36, 0.09, 0.64], [0.45, 0, 0.34, 0.10, 0.62], [0.90, 0, 0.31, 0.13, 0.57], [1.30, 0, 0.28, 0.19, 0.52], [2.10, 0, 0.19, 0.17, 0.40], [2.60, 0, 0.12, 0.14, 0.27], [2.84, 0, 0.07, 0.13, 0.19]], 22, 3.0, x => x > 2.1 ? 1 : 0, 0, 1);
+  for (const sd of [1, -1]) m.loft([[-1.80, 0.28 * sd, 0.06, 0.10, 0.22], [-1.25, 0.44 * sd, 0.14, 0.09, 0.40], [-0.55, 0.55 * sd, 0.26, 0.09, 0.54], [0.15, 0.57 * sd, 0.28, 0.20, 0.57], [0.48, 0.57 * sd, 0.27, 0.30, 0.55]], 16, 2.8, () => 0, 0, 4);   // 사이드포드 (앞 = 흡기구)
+  m.loft([[-0.14, 0, 0.02, 0.72, 0.76], [-0.11, 0, 0.09, 0.66, 0.82], [0, 0, 0.125, 0.62, 0.86], [0.10, 0, 0.10, 0.65, 0.83], [0.14, 0, 0.03, 0.71, 0.77]], 14, 2.0, () => 5, 5, 5);   // 헬멧
+  m.box([0.02, 0.145, 0, 0.085, 0.07, 0.71, 0.71, 0.78, 0.77, 4]);   // 바이저
+  for (const L of CARLINES) m.tube(L[0], L[2] / 2, 3);
+  return new Float32Array(m.v);
+}
+function buildWheel(r, hw) {   // 바퀴 가운데가 원점, 축은 y
+  const m = meshBuilder(), N = 32, ys = [-hw, -hw * 0.72, hw * 0.72, hw], rs = [r * 0.90, r, r, r * 0.90], ax = [-0.7, 0, 0, 0.7];
+  const pt = (k, j) => { const a = j / N * Math.PI * 2; return [Math.cos(a) * rs[k], ys[k], Math.sin(a) * rs[k]]; }, nm = (k, j) => { const a = j / N * Math.PI * 2; return m.norm([Math.cos(a), ax[k], Math.sin(a)]); };
+  for (let k = 0; k < 3; k++) for (let j = 0; j < N; j++) m.quadN(pt(k, j), pt(k, j + 1), pt(k + 1, j + 1), pt(k + 1, j), nm(k, j), nm(k, j + 1), nm(k + 1, j + 1), nm(k + 1, j), 7);
+  for (const sd of [-1, 1]) { const rings = [[0.90, 0, 7], [0.80, 0, 9], [0.73, 0, 7], [0.60, 0, 8], [0.16, 0.035, 3], [0.0, 0.035, 3]];   // [반지름 비율, 안으로 들어간 깊이, 그 안쪽 색 칸]
+    for (let q = 0; q + 1 < rings.length; q++) for (let j = 0; j < N; j++) { const a0 = j / N * Math.PI * 2, a1 = (j + 1) / N * Math.PI * 2, P3 = (a, g) => [Math.cos(a) * r * g[0], sd * (hw - g[1]), Math.sin(a) * r * g[0]]; m.quad(P3(a0, rings[q]), P3(a1, rings[q]), P3(a1, rings[q + 1]), P3(a0, rings[q + 1]), rings[q][2], [0, sd, 0]); } }
+  return new Float32Array(m.v);
+}
+const GLX = { ok: null, trkFor: null };
+function glInit() {
+  if (GLX.ok !== null) return GLX.ok;
+  try { const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, stencil: true, alpha: false, preserveDrawingBuffer: true }); if (!gl) throw 0;
+    const mk = (vs, fs) => { const p = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + GL_COMMON + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, nm); } return { p, u }; };
+    const vao = (data, sizes, dyn) => { const a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); if (data) gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); const st = sizes.reduce((x, y) => x + y, 0) * 4; let off = 0; sizes.forEach((sz, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, sz, gl.FLOAT, false, st, off); off += sz * 4; }); gl.bindVertexArray(null); return { a, b, n: data ? data.length / (st / 4) : 0, st: st / 4 }; };
+    Object.assign(GLX, { cv, gl, bg: mk(GL_SRC.bgV, GL_SRC.bgF), trk: mk(GL_SRC.trkV, GL_SRC.trkF), msh: mk(GL_SRC.mshV, GL_SRC.mshF), fla: mk(GL_SRC.flaV, GL_SRC.flaF) });
+    GLX.vBg = vao(new Float32Array([-1, -1, 3, -1, -1, 3]), [2]); GLX.vTrk = vao(null, [3, 4], true); GLX.vRib = vao(null, [3, 4, 2], true);
+    GLX.vCar = vao(buildCarBody(), [3, 3, 1]); GLX.vWf = vao(buildWheel(WHEELS[0][2], WHEELS[0][3]), [3, 3, 1]); GLX.vWr = vao(buildWheel(WHEELS[2][2], WHEELS[2][3]), [3, 3, 1]);
+    GLX.ok = true; } catch (e) { GLX.ok = false; GLX.err = String(e && e.message || e); console.warn('WebGL 사용 불가:', GLX.err); }
+  return GLX.ok;
+}
+const lin = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.pow(v / 255, 2.2)); };
+const rgb1 = (hex, a) => { const n = parseInt(hex.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, a]; };
+function glTrackMesh(bd, scn) {   // [풀밭 가장자리 | 아스팔트 | 연석]
+  const v = [], n = bd.n, last = bd.closed ? n : n - 1, G = bd.G, push = (p, lat, wd, al, kind) => v.push(p[0], p[1], p[2], lat, wd, al, kind);
+  const wd = new Float32Array(n); for (let i = 0; i < n; i++) wd[i] = Math.hypot(bd.R[i][0] - bd.L[i][0], bd.R[i][2] - bd.L[i][2]);
+  const quad = (a, b, c, d, ta, tb, tc, td, kind) => { push(a, ...ta, kind); push(b, ...tb, kind); push(c, ...tc, kind); push(a, ...ta, kind); push(c, ...tc, kind); push(d, ...td, kind); };
+  let nA = 0, nT = 0, nK = 0;
+  if (scn && G) for (let i = 0; i < last; i++) { const j = (i + 1) % n; for (const sd of [-1, 1]) { const E = sd > 0 ? bd.R : bd.L, out = k => [E[k][0] + bd.nx[k] * sd * 45, E[k][1] - 0.06, E[k][2] + bd.nz[k] * sd * 45], inn = k => [E[k][0], E[k][1] - 0.04, E[k][2]]; quad(inn(i), inn(j), out(j), out(i), [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], 2); nA += 6; } }
+  const useAl = !!G;
+  for (let i = 0; i < last; i++) { const j = (i + 1) % n, a0 = useAl ? i * 3 : 99, a1 = useAl ? i * 3 + 3 : 99; quad(bd.L[i], bd.R[i], bd.R[j], bd.L[j], [0, wd[i], a0], [wd[i], wd[i], a0], [wd[j], wd[j], a1], [0, wd[j], a1], 0); nT += 6; }
+  if (scn && G) for (let i = 0; i < last; i++) { const j = (i + 1) % n; for (const sd of [G.kin[i], G.kout[i]]) { if (!sd) continue; const E = sd > 0 ? bd.R : bd.L, w = 1.5, inn = k => [E[k][0], E[k][1] + 0.015, E[k][2]], out = k => [E[k][0] + bd.nx[k] * sd * w, E[k][1] + 0.05, E[k][2] + bd.nz[k] * sd * w]; quad(inn(i), inn(j), out(j), out(i), [0, 0, i * 3 + 1.5], [0, 0, i * 3 + 1.5], [0, 0, i * 3 + 1.5], [0, 0, i * 3 + 1.5], 1); nK += 6; } }
+  return { data: new Float32Array(v), nA, nT, nK };
+}
+function glDraw(D, st, fr, bd, W, H, scn) {
+  const X = GLX, gl = X.gl, cvs = X.cv, dpr = Math.min(2, window.devicePixelRatio || 1), pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
+  gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  const C = CAMV, A0 = st[0], gy = (A0 ? A0.y : 0) - 0.4, plain = scn ? 0 : 1;
+  const use = pr => { gl.useProgram(pr.p); const u = pr.u; gl.uniform3fv(u.uCam, C.pos); gl.uniform3fv(u.uR, C.r); gl.uniform3fv(u.uU, C.u); gl.uniform3fv(u.uF, C.f); gl.uniform4f(u.uProj, 2 * C.fl / W, 2 * C.fl / H, 0.4, 8000); if (u.uSun) gl.uniform3fv(u.uSun, SUN); return u; };
+  // 하늘과 땅
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(false);
+  { const u = use(X.bg); gl.uniform1f(u.uGy, gy); gl.uniform1f(u.uPlain, plain); gl.bindVertexArray(X.vBg.a); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  // 트랙
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  if (bd) { if (X.trkFor !== bd || X.trkScn !== scn) { const m = glTrackMesh(bd, scn); gl.bindBuffer(gl.ARRAY_BUFFER, X.vTrk.b); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.DYNAMIC_DRAW); X.trkM = m; X.trkFor = bd; X.trkScn = scn; }
+    const u = use(X.trk), m = X.trkM; gl.uniform1f(u.uPlain, plain); gl.bindVertexArray(X.vTrk.a);
+    if (m.nA) { gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, m.nA); }
+    gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, m.nA, m.nT); if (m.nK) gl.drawArrays(gl.TRIANGLES, m.nA + m.nT, m.nK); }
+  // 길 위의 선: 지나온 길 · 이후 경로 · 브레이크 · 방향 · 타이어 자국 · 섹터 선
+  const rv = [], rib = (pts, w, col, per, lift) => { let al = 0; for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 1e-4 || l > 60) { continue; } const px = -dz / l * w / 2, pz = dx / l * w / 2, y0 = a[1] + lift, y1 = b[1] + lift, al2 = al + l;
+      const q = [[a[0] - px, y0, a[2] - pz, al], [a[0] + px, y0, a[2] + pz, al], [b[0] + px, y1, b[2] + pz, al2], [b[0] - px, y1, b[2] - pz, al2]]; for (const i of [0, 1, 2, 0, 2, 3]) rv.push(q[i][0], q[i][1], q[i][2], col[0], col[1], col[2], col[3], q[i][3], per); al = al2; } };
+  const fut = $('oFut').checked && !D.meta.live, dirOn = $('oDir').checked;
+  D.cars.forEach((c, k) => { const d = c.d, path = (q0, q1) => { const o = []; for (let q = q0; q <= q1; q++) if (d.x[q] != null) o.push([PX(c, q), d.y[q] - 0.33, d.z[q]]); return o; };
+    // 타이어 자국: 차가 향한 쪽과 실제로 가는 쪽이 10도 넘게 어긋난 구간 (미끄러짐)
+    if (k < 2) { const sx = S.flip ? -1 : 1; let seg = [[], []]; const flush = () => { for (const sg of seg) if (sg.length > 1) rib(sg, 0.30, [0.02, 0.02, 0.02, 0.6], 0, 0.02); seg = [[], []]; };
+      for (let q = 1; q < fr.i; q++) { if (d.x[q] == null || d.x[q - 1] == null || d.x[q + 1] == null) { flush(); continue; } const vx = PX(c, q + 1) - PX(c, q - 1), vz = d.z[q + 1] - d.z[q - 1], vl = Math.hypot(vx, vz), dt = D.t[q + 1] - D.t[q - 1], fx = sx * d.fx[q], fz = d.fz[q];
+        if (dt > 0 && vl / dt > 6 && Math.abs(vx * fz - vz * fx) / vl > 0.17) { const x = PX(c, q), z = d.z[q], y = d.y[q] - 0.33; seg[0].push([x - fx * 1.85 - fz * 0.79, y, z - fz * 1.85 + fx * 0.79]); seg[1].push([x - fx * 1.85 + fz * 0.79, y, z - fz * 1.85 - fx * 0.79]); } else flush(); } flush(); }
+    if (fut) rib(path(fr.i, D.n - 1), 0.12, rgb1(c.col, 0.55), 2.4, 0.04);
+    rib(path(0, fr.i), k < 2 ? 0.22 : 0.13, rgb1(c.col, k < 2 ? 1 : 0.7), 0, 0.05);
+    if (c.tel) { let a = -1; for (let q = 0; q <= fr.i + 1; q++) { const on = q <= fr.i && d.brk[q] > 0.1; if (on && a < 0) a = q; if (!on && a >= 0) { rib(path(a, q - 1), 0.16, [1, 0.35, 0.32, 1], 1.4, 0.07); a = -1; } } }
+    if (dirOn && k < 2) { let lt = -1e9; const sx = S.flip ? -1 : 1; for (let q = 0; q <= fr.i; q++) { if (d.x[q] == null || D.t[q] - lt < 0.5) continue; lt = D.t[q]; const x = PX(c, q), y = d.y[q] - 0.33, z = d.z[q]; rib([[x, y, z], [x + sx * d.fx[q] * 3, y, z + d.fz[q] * 3]], 0.09, [1, 1, 1, 0.8], 0, 0.09); } }
+    const s = st[k]; if (s) { const y = s.y - 0.33, fx = s.fx, fz = s.fz, rx = -fz, rz = fx, at = (a, b) => [s.x + fx * a + rx * b, y, s.z + fz * a + rz * b];
+      if (c.lab) { const o = [at(-2.9, -1.1), at(3.0, -1.1), at(3.0, 1.1), at(-2.9, 1.1), at(-2.9, -1.1)]; rib(o, 0.10, rgb1(c.col, 0.95), 0, 0.03); }   // A · B 구분 테두리
+      if (dirOn) { rib([at(2.95, 0), at(7.2, 0)], 0.12, [1, 1, 1, 0.95], 0, 0.1); rib([at(6.4, -0.8), at(7.95, 0)], 0.12, [1, 1, 1, 0.95], 0, 0.1); rib([at(6.4, 0.8), at(7.95, 0)], 0.12, [1, 1, 1, 0.95], 0, 0.1); } } });
+  if (scn && bd && bd.G) for (const sc of bd.G.secs) rib([[bd.L[sc.i][0], bd.L[sc.i][1], bd.L[sc.i][2]], [bd.R[sc.i][0], bd.R[sc.i][1], bd.R[sc.i][2]]], 0.3, [1, 0.84, 0.04, 0.95], 2, 0.03);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -2);
+  if (rv.length) { use(X.fla); gl.bindVertexArray(X.vRib.a); gl.bindBuffer(gl.ARRAY_BUFFER, X.vRib.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rv), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, rv.length / 9); }
+  // 차량: 그림자 → 차체 · 바퀴
+  const liv = $('oLiv').checked, u = use(X.msh);
+  const carDraw = (c, s, shadow) => { const y0 = s.y - 0.33, A = [s.fx, 0, s.fz], B = [-s.fz, 0, s.fx]; gl.uniform1f(u.uShadow, shadow ? 1 : 0); gl.uniform1f(u.uGy, y0);
+    if (!shadow) { const lv = liv ? LIV[c.team] : null, pal = [lv ? lv[0] : c.col, lv ? lv[1] : shade2(c.col, 0.55), lv ? lv[2] : c.col, '#17191d', '#060708', '#f1c40f', '#e11d2e', '#0b0c0e', '#3a3f48', '#e9c53a', c.col, '#ffffff'].map(lin); gl.uniform3fv(u.uPal, new Float32Array(pal.flat())); }
+    gl.uniform3f(u.uO, s.x, y0, s.z); gl.uniform3fv(u.uA, A); gl.uniform3fv(u.uB, B); gl.bindVertexArray(X.vCar.a); gl.drawArrays(gl.TRIANGLES, 0, X.vCar.n);
+    for (const w of WHEELS) { const front = w[0] > 0, dl = front ? (s.str || 0) * 0.33 * STEER_SIGN : 0, cd = Math.cos(dl), sd = Math.sin(dl), va = front ? X.vWf : X.vWr;
+      gl.uniform3f(u.uO, s.x + A[0] * w[0] + B[0] * w[1], y0 + w[2], s.z + A[2] * w[0] + B[2] * w[1]); gl.uniform3f(u.uA, A[0] * cd + B[0] * sd, 0, A[2] * cd + B[2] * sd); gl.uniform3f(u.uB, -A[0] * sd + B[0] * cd, 0, -A[2] * sd + B[2] * cd); gl.bindVertexArray(va.a); gl.drawArrays(gl.TRIANGLES, 0, va.n); } };
+  const list = D.cars.map((c, k) => ({ c, s: st[k] })).filter(o => o.s);
+  gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+  for (const o of list) carDraw(o.c, o.s, true);
+  gl.disable(gl.STENCIL_TEST); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true);
+  for (const o of list) carDraw(o.c, o.s, false);
+  gl.bindVertexArray(null);
+}
+const shade2 = (hex, k) => { const n = parseInt(hex.slice(1), 16), h = v => Math.round(v * k).toString(16).padStart(2, '0'); return '#' + h((n >> 16) & 255) + h((n >> 8) & 255) + h(n & 255); };
+function carLabel(g, c, s) { const top = P(s.x, s.y - 0.33 + 2.4, s.z); if (!top) return; const t = (c.lab ? c.lab + ' · ' : '') + c.name + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
+
 function draw() {
   const D = S.data, cv = $('cv'), [g, W, H] = setup(cv);
-  if (!D || !D.n || !D.cars.length) { g.fillStyle = '#9c9c9c'; g.font = '15px ' + F; g.textAlign = 'center'; g.fillText(S.mode === 'live' ? '게임 데이터를 기다리는 중… (트랙에 나가면 나타납니다)' : '왼쪽에서 사고를 고르세요', W / 2, H / 2); return; }
+  if (!D || !D.n || !D.cars.length) { $('gl').style.visibility = 'hidden'; g.fillStyle = '#9c9c9c'; g.font = '15px ' + F; g.textAlign = 'center'; g.fillText(S.mode === 'live' ? '게임 데이터를 기다리는 중… (트랙에 나가면 나타납니다)' : '왼쪽에서 사고를 고르세요', W / 2, H / 2); return; }
   const fr = frameAt(D, S.tNow), st = D.cars.map(c => carAt(c, fr));
   // 시점
   const A = st[0], B = st[1] || st[0];
@@ -304,41 +481,43 @@ function draw() {
   if (S.cam === 'A' || S.cam === 'B') { const s = S.cam === 'B' && B ? B : A; if (s) { S.yaw = Math.atan2(-s.fx, -s.fz); S.pitch = 0.32; S.dist = Math.max(14, Math.min(40, S.dist)); } }
   if (S.cam === 'top') { S.pitch = 1.45; }
   camSetup(W, H);
-  const scn = $('oScn').checked;
+  const scn = $('oScn').checked, GLon = $('oGl').checked && glInit();
+  $('gl').style.visibility = GLon ? 'visible' : 'hidden'; if (GLX.ok === false && !$('oGl').disabled) { $('oGl').disabled = true; $('oGl').checked = false; $('oGl').parentNode.title = '이 PC의 브라우저에서 WebGL2 를 쓸 수 없어 기본 그래픽으로 보여 줍니다'; }
   // 하늘과 땅
-  if (scn) { const yh = H / 2 - CAMV.fl * Math.tan(S.pitch), y0 = Math.max(0, Math.min(H, yh)); if (y0 > 0) { const gr = g.createLinearGradient(0, 0, 0, y0); gr.addColorStop(0, '#0b1422'); gr.addColorStop(1, '#22364e'); g.fillStyle = gr; g.fillRect(0, 0, W, y0); }
+  if (scn && !GLon) { const yh = H / 2 - CAMV.fl * Math.tan(S.pitch), y0 = Math.max(0, Math.min(H, yh)); if (y0 > 0) { const gr = g.createLinearGradient(0, 0, 0, y0); gr.addColorStop(0, '#0b1422'); gr.addColorStop(1, '#22364e'); g.fillStyle = gr; g.fillRect(0, 0, W, y0); }
     const gg = g.createLinearGradient(0, y0, 0, H); gg.addColorStop(0, '#1d3a24'); gg.addColorStop(1, '#16301c'); g.fillStyle = gg; g.fillRect(0, y0, W, H - y0); }
   // 땅 격자 (20 m)
-  { const y = (A ? A.y : 0) - 0.4, gx = Math.round(S.tgt[0] / 20) * 20, gz = Math.round(S.tgt[2] / 20) * 20, R = Math.min(400, Math.max(120, S.dist * 2.5)); g.strokeStyle = scn ? 'rgba(255,255,255,.045)' : 'rgba(255,255,255,.05)'; g.lineWidth = 1;
+  if (!GLon) { const y = (A ? A.y : 0) - 0.4, gx = Math.round(S.tgt[0] / 20) * 20, gz = Math.round(S.tgt[2] / 20) * 20, R = Math.min(400, Math.max(120, S.dist * 2.5)); g.strokeStyle = scn ? 'rgba(255,255,255,.045)' : 'rgba(255,255,255,.05)'; g.lineWidth = 1;
     for (let d = -R; d <= R; d += 20) { for (const [a, b] of [[[gx + d, y, gz - R], [gx + d, y, gz + R]], [[gx - R, y, gz + d], [gx + R, y, gz + d]]]) { let prev = null; g.beginPath(); for (let k = 0; k <= 12; k++) { const p = P(a[0] + (b[0] - a[0]) * k / 12, y, a[2] + (b[2] - a[2]) * k / 12); if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); } } }
   // 트랙 띠
   if (!D.band || D.bandFlip !== S.flip || D.bandTrk !== S.track) { D.band = bandFor(D); D.bandFlip = S.flip; D.bandTrk = S.track; }
   const bd = D.band;
   if (bd) { const n = bd.n, G = bd.G, PL = bd.L.map(e => P(...e)), PR = bd.R.map(e => P(...e)), last = bd.closed ? n : n - 1, quads = [];
     const poly = (pts, col) => { g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = col; g.fill(); };
-    for (let i = 0; i < last; i++) { const j = (i + 1) % n, a = PL[i], b = PR[i], c = PR[j], d = PL[j]; if (a && b && c && d) quads.push([a, b, c, d, i]); }
+    if (!GLon) for (let i = 0; i < last; i++) { const j = (i + 1) % n, a = PL[i], b = PR[i], c = PR[j], d = PL[j]; if (a && b && c && d) quads.push([a, b, c, d, i]); }
     quads.sort((p, q) => q[0][2] - p[0][2]);
     for (const q of quads) { poly(q, scn ? (q[4] % 2 ? '#30343c' : '#33373f') : (q[4] % 2 ? '#2b2f37' : '#2f333c')); g.strokeStyle = g.fillStyle; g.lineWidth = 0.8; g.stroke(); }
     // 연석 (추정): 굽은 구간의 안쪽, 코너를 빠져나오는 바깥쪽
-    if (scn && G) { const kq = []; for (let i = 0; i < last; i++) { const j = (i + 1) % n; for (const sd of [G.kin[i], G.kout[i]]) { if (!sd) continue; const E = sd > 0 ? bd.R : bd.L, PE = sd > 0 ? PR : PL, w = 1.5, a = PE[i], b = PE[j], c = P(E[j][0] + bd.nx[j] * sd * w, E[j][1] + 0.03, E[j][2] + bd.nz[j] * sd * w), d = P(E[i][0] + bd.nx[i] * sd * w, E[i][1] + 0.03, E[i][2] + bd.nz[i] * sd * w); if (a && b && c && d && a[2] < 700) kq.push([a, b, c, d, i]); } }
+    if (scn && G && !GLon) { const kq = []; for (let i = 0; i < last; i++) { const j = (i + 1) % n; for (const sd of [G.kin[i], G.kout[i]]) { if (!sd) continue; const E = sd > 0 ? bd.R : bd.L, PE = sd > 0 ? PR : PL, w = 1.5, a = PE[i], b = PE[j], c = P(E[j][0] + bd.nx[j] * sd * w, E[j][1] + 0.03, E[j][2] + bd.nz[j] * sd * w), d = P(E[i][0] + bd.nx[i] * sd * w, E[i][1] + 0.03, E[i][2] + bd.nz[i] * sd * w); if (a && b && c && d && a[2] < 700) kq.push([a, b, c, d, i]); } }
       kq.sort((p, q) => q[0][2] - p[0][2]); for (const q of kq) poly(q, q[4] % 2 ? '#d8dadd' : '#c9343c'); }
-    g.strokeStyle = scn ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.7)'; g.lineWidth = 1.6; for (const E of [PL, PR]) { let prev = null; g.beginPath(); for (let i = 0; i <= last; i++) { const p = E[i % n]; if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); }
+    g.strokeStyle = scn ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.7)'; g.lineWidth = 1.6; if (!GLon) for (const E of [PL, PR]) { let prev = null; g.beginPath(); for (let i = 0; i <= last; i++) { const p = E[i % n]; if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); }
     if (scn && G) {
       const lerp3 = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.02, a[2] + (b[2] - a[2]) * f];
       const sign = (i, txt, col, side) => { const E = side > 0 ? bd.R[i] : bd.L[i], base = [E[0] + bd.nx[i] * side * 4, E[1], E[2] + bd.nz[i] * side * 4], a = P(base[0], base[1], base[2]), b = P(base[0], base[1] + 2.6, base[2]); if (!a || !b || b[2] > 450) return;
         g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); const fs = Math.max(10, Math.min(15, 900 / b[2])); g.font = 'bold ' + fs + 'px ' + F; const w = g.measureText(txt).width + 10, h = fs + 7; g.fillStyle = col; g.beginPath(); g.roundRect(b[0] - w / 2, b[1] - h, w, h, 4); g.fill(); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, b[0], b[1] - h / 2); };
       // 출발선 (체크무늬)
-      if (n > 2) { const rows = 2, cols = 12; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const f0 = r / rows * 0.5, f1 = (r + 1) / rows * 0.5, La = lerp3(bd.L[0], bd.L[1], f0), Lb = lerp3(bd.L[0], bd.L[1], f1), Ra = lerp3(bd.R[0], bd.R[1], f0), Rb = lerp3(bd.R[0], bd.R[1], f1);
+      if (n > 2) { const rows = GLon ? 0 : 2, cols = 12; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const f0 = r / rows * 0.5, f1 = (r + 1) / rows * 0.5, La = lerp3(bd.L[0], bd.L[1], f0), Lb = lerp3(bd.L[0], bd.L[1], f1), Ra = lerp3(bd.R[0], bd.R[1], f0), Rb = lerp3(bd.R[0], bd.R[1], f1);
           const q = [lerp3(La, Ra, c / cols), lerp3(La, Ra, (c + 1) / cols), lerp3(Lb, Rb, (c + 1) / cols), lerp3(Lb, Rb, c / cols)].map(e => P(e[0], e[1], e[2])); if (q.every(Boolean) && q[0][2] < 700) poly(q, (r + c) % 2 ? '#e8e8e8' : '#15171b'); } sign(0, '출발선', '#f2f2f2', 1); }
       // 섹터 시작선
-      for (const sc of G.secs) { const a = P(bd.L[sc.i][0], bd.L[sc.i][1] + 0.03, bd.L[sc.i][2]), b = P(bd.R[sc.i][0], bd.R[sc.i][1] + 0.03, bd.R[sc.i][2]); if (a && b && a[2] < 700) { g.strokeStyle = '#ffd60a'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); sign(sc.i, sc.name + ' 시작', '#ffd60a', 1); } }
+      for (const sc of G.secs) { const a = P(bd.L[sc.i][0], bd.L[sc.i][1] + 0.03, bd.L[sc.i][2]), b = P(bd.R[sc.i][0], bd.R[sc.i][1] + 0.03, bd.R[sc.i][2]); if (a && b && a[2] < 700) { g.strokeStyle = '#ffd60a'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.globalAlpha = GLon ? 0 : 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; sign(sc.i, sc.name + ' 시작', '#ffd60a', 1); } }
       // 코너 번호 (코너 바깥쪽에 세움)
       for (const cn of G.corners) sign(cn.i, cn.name, '#ffffff', G.kin[cn.i] ? -G.kin[cn.i] : -1);
     }
     $('trkNote').textContent = bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : '트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로 추정한 것이라 실제 트랙 경계와 다를 수 있습니다.'; }
   // 지나온 길 (+ 이후 경로는 옅게)
   const fut = $('oFut').checked && !D.meta.live;
-  D.cars.forEach((c, k) => { const d = c.d;
+  if (GLon) glDraw(D, st, fr, bd, W, H, scn);
+  else D.cars.forEach((c, k) => { const d = c.d;
     const seg = (q0, q1, col, lw, dash, al) => { g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = al; g.setLineDash(dash || []); let prev = null; g.beginPath(); for (let q = q0; q <= q1; q++) { if (d.x[q] == null) { prev = null; continue; } const p = P(PX(c, q), d.y[q] - 0.28, d.z[q]); if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
     if (fut) seg(fr.i, D.n - 1, c.col, 1.5, [5, 5], 0.45);
     seg(0, fr.i, c.col, k < 2 ? 3.2 : 2, null, k < 2 ? 1 : 0.7);
@@ -350,7 +529,7 @@ function draw() {
   if (!D.meta.live) for (const e of D.ev) { if (e.type !== 'COLL' || e.t > S.tNow + 0.05) continue; const c = D.cars.find(x => x.i === e.a); if (!c) continue; const s = carAt(c, frameAt(D, e.t)); if (!s) continue; const p = P(s.x, s.y + 0.2, s.z); if (!p) continue;
     g.strokeStyle = '#ffd60a'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r0 = 7, r1 = 15; g.moveTo(p[0] + Math.cos(a) * r0, p[1] + Math.sin(a) * r0 * 0.6); g.lineTo(p[0] + Math.cos(a) * r1, p[1] + Math.sin(a) * r1 * 0.6); } g.stroke(); }
   // 차량 (먼 것부터)
-  D.cars.map((c, k) => ({ c, s: st[k], p: st[k] ? P(st[k].x, st[k].y, st[k].z) : null })).filter(o => o.p).sort((a, b) => b.p[2] - a.p[2]).forEach(o => drawCar(g, o.c, o.s, 1));
+  D.cars.map((c, k) => ({ c, s: st[k], p: st[k] ? P(st[k].x, st[k].y, st[k].z) : null })).filter(o => o.p).sort((a, b) => b.p[2] - a.p[2]).forEach(o => GLon ? carLabel(g, o.c, o.s) : drawCar(g, o.c, o.s, 1));
   if (bd && bd.G && $('oMap').checked) { const G = bd.G, mw = Math.min(210, W * 0.3), mh = mw * 0.72, mx = W - mw - 10, my = 10, pad = 12, [x0, x1, z0, z1] = G.box, sc = Math.min((mw - pad * 2) / Math.max(1, x1 - x0), (mh - pad * 2) / Math.max(1, z1 - z0)), ox = mx + mw / 2 - (x0 + x1) / 2 * sc, oz = my + mh / 2 + (z0 + z1) / 2 * sc, M = (x, z) => [ox + x * sc, oz - z * sc];
     g.fillStyle = 'rgba(12,13,16,.82)'; g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.roundRect(mx, my, mw, mh, 8); g.fill(); g.stroke();
     g.strokeStyle = '#8b919b'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); G.cl.forEach((q, k) => { const p = M(q[0], q[1]); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); if (G.closed) g.closePath(); g.stroke();
@@ -493,6 +672,7 @@ $('tT').oninput = e => { const D = S.data; if (!D || D.meta.live) return; S.tNow
 $('toHit').onclick = () => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.tHit - 0.05; schedule(); };
 for (const b of document.querySelectorAll('button.cam')) b.onclick = () => { S.cam = b.dataset.cam; for (const x of document.querySelectorAll('button.cam')) x.classList.toggle('on', x === b); if (S.cam === 'free') S.pitch = Math.min(S.pitch, 1.2); if (S.cam === 'top') S.dist = Math.max(S.dist, 60); schedule(); };
 $('oFollow').onchange = e => { S.follow = e.target.checked; schedule(); }; $('oDir').onchange = schedule; $('oFut').onchange = schedule; $('oScn').onchange = schedule; $('oMap').onchange = schedule; $('oLiv').onchange = schedule; $('oHud').onchange = schedule;
+{ const og = $('oGl'); og.checked = localStorage.getItem('tr.incGl') !== '0'; og.onchange = () => { localStorage.setItem('tr.incGl', og.checked ? '1' : '0'); schedule(); }; }
 $('flip').onclick = () => { S.flip = !S.flip; localStorage.setItem('tr.incFlip', S.flip ? '1' : '0'); S.tgt[0] = -S.tgt[0]; schedule(); };
 { const cv = $('cv'); let d = null;
   cv.addEventListener('contextmenu', e => e.preventDefault());
