@@ -33,6 +33,10 @@
     if (KO.test(out)) out = units(out);
     out = lead + out + trail; if (cache.size > 30000) cache.clear(); cache.set(s, out); return out; }
   window.trT = tr;
+  // 위 줄 탭 이름은 영어에서 짧게 (전체 이름은 마우스를 올리면 나온다)
+  var NAV = { '/': 'Strategy', '/compare': 'Live compare', '/summary': 'Summary', '/viewer#live': 'Timing', '/viewer#hist': 'History', '/viewer#cmp': 'Laps', '/incident': 'Incidents' };
+  function shortNav() { if (lang !== 'en') return; var l = document.querySelectorAll('header .mainnav a.nav');
+    for (var i = 0; i < l.length; i++) { var h = l[i].getAttribute('href'), v = NAV[h]; if (v && l[i].textContent !== v) { if (!l[i].title) l[i].title = l[i].textContent; l[i].textContent = v; } } }
   if (lang === 'en') {
     document.documentElement.lang = 'en';
     document.write('<script src="/i18n-en.js"><\/script>');
@@ -50,16 +54,21 @@
         else for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]); } });
     var start = function () { if (document.title && KO.test(document.title)) document.title = tr(document.title); walk(document.body);
       mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR }); };
+    var start0 = start; start = function () { start0(); shortNav(); };
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
     // alert / confirm / prompt 문구
     ['alert', 'confirm', 'prompt'].forEach(function (n) { var f = window[n]; window[n] = function (t) { arguments[0] = tr(String(t)); return f.apply(window, arguments); }; });
   }
-  // 언어 버튼 (다른 화면 안에 끼워 넣은 화면에는 두지 않는다)
-  var btn = function () { if (window.top !== window || document.getElementById('trLang')) return; var b = document.createElement('button'); b.id = 'trLang'; b.textContent = lang === 'en' ? '한국어' : 'English';
-    b.title = lang === 'en' ? '한국어로 보기' : 'Show this page in English';
-    b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;padding:3px 9px;font:700 12px "Segoe UI",sans-serif;border-radius:6px;border:1px solid #555a64;background:#18191c;color:#f2f3f5;opacity:.75;cursor:pointer';
-    b.onmouseenter = function () { b.style.opacity = 1; }; b.onmouseleave = function () { b.style.opacity = .75; };
+  // 언어 버튼 (4.24): 화면 맨 위 줄(사용법 · 팝업 버튼 옆)에 둔다. 위 줄이 없는 화면만 왼쪽 아래 구석에 띄운다.
+  // 다른 화면 안에 끼워 넣은 화면(3D 등)에는 두지 않는다
+  var btn = function () { if (window.top !== window || document.getElementById('trLang')) return;
+    var b = document.createElement('button'); b.id = 'trLang'; b.type = 'button'; b.textContent = lang === 'en' ? 'KO' : 'EN';
+    b.title = lang === 'en' ? '한국어로 보기' : 'Show this page in English (영어로 보기)';
+    b.style.cssText = 'white-space:nowrap;font-weight:700;flex:none';
     b.onclick = function () { try { localStorage.setItem('tr.lang', lang === 'en' ? 'ko' : 'en'); } catch (e) { } var u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); location.reload(); };
-    document.body.appendChild(b); };
+    var hd = document.querySelector('body > header') || document.querySelector('header'), anchor = hd && (hd.querySelector('a.nav[href="/guide"]') || hd.querySelector('.popcur') || hd.querySelector('a.back'));
+    if (anchor) anchor.parentNode.insertBefore(b, anchor);
+    else if (hd) hd.appendChild(b);
+    else { b.style.cssText += ';position:fixed;left:8px;bottom:8px;z-index:9999;padding:3px 9px;font:700 12px "Segoe UI",sans-serif;border-radius:6px;border:1px solid #555a64;background:#18191c;color:#f2f3f5;cursor:pointer'; document.body.appendChild(b); } };
   if (document.body) btn(); else document.addEventListener('DOMContentLoaded', btn);
 })();

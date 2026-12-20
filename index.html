@@ -164,6 +164,15 @@
       body.fit > header .status a.nav, body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } body.fit > header .status a.nav::before { content: '❓'; font-size: 13px; } body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
       body.fit > header .status button { padding: 4px 6px; } body.fit > header .seg button { padding: 4px 6px; } }
     @media (max-width: 1599px) { body.fit > header a.nav { font-size: 12px; padding: 4px 4px; } body.fit > header #reloadBtn { font-size: 0; } body.fit > header #reloadBtn::before { content: '↻'; font-size: 14px; } }
+
+    /* 영어 표시(4.24): 영어 글자가 길어 같은 폭에서 머리줄이 넘치므로, 줄이는 단계를 350px 넓은 폭에서부터 적용한다 */
+    @media (max-width: 2799px) { html[lang=en] body.fit > header .brand { font-size: 14px; letter-spacing: .05em; } html[lang=en] body.fit > header a.nav { font-size: 13px; padding: 4px 7px; } html[lang=en] body.fit > header .mainnav { gap: 4px; }
+      html[lang=en] body.fit > header .seg small, html[lang=en] body.fit > header #conn, html[lang=en] body.fit > header #hCode { display: none; } html[lang=en] body.fit > header .status button { padding: 4px 8px; } html[lang=en] body.fit > header .seg button { padding: 4px 8px; }
+      html[lang=en] body.fit > header { gap: 6px 8px; } html[lang=en] body.fit > header .hitem:has(#hWx), html[lang=en] body.fit > header .hitem:has(#hTemp) { display: none; }   /* 날씨 · 온도는 아래 날씨 카드에 그대로 있음 */ }
+    @media (max-width: 2249px) { html[lang=en] body.fit > header a.nav { font-size: 12.5px; padding: 4px 5px; } html[lang=en] body.fit > header .mainnav { gap: 3px; } html[lang=en] body.fit > header { gap: 6px; }
+      html[lang=en] body.fit > header .status a.nav, html[lang=en] body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } html[lang=en] body.fit > header .status a.nav::before { content: '❓'; font-size: 13px; } html[lang=en] body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
+      html[lang=en] body.fit > header .status button { padding: 4px 6px; } html[lang=en] body.fit > header .seg button { padding: 4px 6px; } }
+    @media (max-width: 1949px) { html[lang=en] body.fit > header a.nav { font-size: 12px; padding: 4px 4px; } html[lang=en] body.fit > header #reloadBtn { font-size: 0; } html[lang=en] body.fit > header #reloadBtn::before { content: '↻'; font-size: 14px; } }
     body.fit > header #hFlag { text-overflow: ellipsis; }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
     /* 퀄리파잉 막대는 높이를 고정: 문구가 바뀌거나(종료 · 추가 시간 · 마지막 랩 차량) 길어져도 아래 칸들이 위아래로 움직이지 않게 한 줄씩 … 으로 줄인다 */

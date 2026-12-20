@@ -28,6 +28,6 @@ F1 25 / F1 26 텔레메트리 프로그램입니다. 게임이 내보내는 UDP 
 
 처음 설치부터 오버레이, 3D 주행 비교까지 한 권으로 묶은 [전체 사용설명서 (PDF)](docs/TeamRadio-manual.pdf)가 있습니다.
 
-**English**: press `EN` in the program window (web screens: the `English` button at the bottom-left). English manual: [docs/TeamRadio-manual-en.pdf](docs/TeamRadio-manual-en.pdf)
+**English**: press `EN` in the program window (web screens: the `EN` button in the top bar, `KO` to return). English manual: [docs/TeamRadio-manual-en.pdf](docs/TeamRadio-manual-en.pdf)
 
 오버레이(레이더 · 앞/뒤 차량 · 내 차량 상태 등)는 그림으로 설명한 [오버레이 사용설명서 (PDF)](docs/overlay-guide.pdf)를 보세요.
