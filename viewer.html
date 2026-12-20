@@ -372,11 +372,13 @@ const sgn0r = (v,n) => { const s=Math.abs(v).toFixed(n); return (+s===0?'':v>0?'
 const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ------------------------------------------------------------------ data loading
+// 예전 버전이 저장한 깨진 랩(랩 타임이 20초 미만이거나 평균 330 km/h 를 넘는 랩)은 목록에서 뺀다
+const badLap = m => m.lapTimeMs>0 && (m.lapTimeMs<20000 || (m.trackLength>0 && m.trackLength/(m.lapTimeMs/1000)*3.6>330));
 async function loadIndex(){
   try{
     const r = await api('/api/index'); const txt = await r.text();
     const seen = new Set(); const out=[];
-    for(const line of txt.split('\n')){ if(!line.trim()) continue; try{ const m=JSON.parse(line); if(m.file&&m.session&&!seen.has(m.file)){seen.add(m.file); out.push(m);} }catch(e){} }
+    for(const line of txt.split('\n')){ if(!line.trim()) continue; try{ const m=JSON.parse(line); if(m.file&&m.session&&!seen.has(m.file)&&!badLap(m)){seen.add(m.file); out.push(m);} }catch(e){} }
     S.index = out;
   }catch(e){ S.index=[]; }
   renderSessions();

@@ -170,7 +170,7 @@ async function loadTrack(D) {
   if (S.trackKey === key) return; S.trackKey = key; S.track = null;
   if (!D.meta.track) return;
   try { const txt = await (await fetch('/api/index', { cache: 'no-store' })).text(); let best = null;
-    for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.track === D.meta.track && m.valid && !m.flashback && m.lapTimeMs > 0 && (!best || m.lapTimeMs < best.lapTimeMs)) best = m; } catch (e) { } }
+    for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.track === D.meta.track && m.valid && !m.flashback && m.lapTimeMs > 20000 && !(m.trackLength > 0 && m.trackLength / (m.lapTimeMs / 1000) * 3.6 > 330) && (!best || m.lapTimeMs < best.lapTimeMs)) best = m; } catch (e) { } }
     if (!best) return; const lap = await (await fetch('/api/lap?f=' + encodeURIComponent(best.file))).json();
     if (lap && lap.x && lap.x.length > 50 && S.trackKey === key) { S.track = { x: lap.x, z: lap.z, d: lap.d, spd: lap.spd, t: lap.t, meta: lap.meta || {} }; draw(); } } catch (e) { }
 }
@@ -540,8 +540,9 @@ function glDraw(D, st, fr, bd, W, H, scn) {
     if (k < 2) { const sx = S.flip ? -1 : 1; let seg = [[], []]; const flush = () => { for (const sg of seg) if (sg.length > 1) rib(sg, 0.30, [0.02, 0.02, 0.02, 0.6], 0, 0.02); seg = [[], []]; };
       for (let q = 1; q < fr.i; q++) { if (d.x[q] == null || d.x[q - 1] == null || d.x[q + 1] == null) { flush(); continue; } const vx = PX(c, q + 1) - PX(c, q - 1), vz = d.z[q + 1] - d.z[q - 1], vl = Math.hypot(vx, vz), dt = D.t[q + 1] - D.t[q - 1], fx = sx * d.fx[q], fz = d.fz[q];
         if (dt > 0 && vl / dt > 6 && Math.abs(vx * fz - vz * fx) / vl > 0.17) { const x = PX(c, q), z = d.z[q], y = d.y[q] - 0.33; seg[0].push([x - fx * 1.75 - fz * 0.76, y, z - fz * 1.75 + fx * 0.76]); seg[1].push([x - fx * 1.75 + fz * 0.76, y, z - fz * 1.75 - fx * 0.76]); } else flush(); } flush(); }
-    if (fut) rib(path(fr.i, D.n - 1), 0.12, rgb1(c.col, 0.55), 2.4, 0.04);
-    rib(path(0, fr.i), k < 2 ? 0.22 : 0.13, rgb1(c.col, k < 2 ? 1 : 0.7), 0, 0.05);
+    if (D.meta.lapMode) { if (k === 0) rib(path(0, D.n - 1), 0.2, rgb1(c.col, 1), 2.2, 0.05); }
+    else { if (fut) rib(path(fr.i, D.n - 1), 0.12, rgb1(c.col, 0.55), 2.4, 0.04);
+    rib(path(0, fr.i), k < 2 ? 0.22 : 0.13, rgb1(c.col, k < 2 ? 1 : 0.7), 0, 0.05); }
     if (c.tel) { let a = -1; for (let q = 0; q <= fr.i + 1; q++) { const on = q <= fr.i && d.brk[q] > 0.1; if (on && a < 0) a = q; if (!on && a >= 0) { rib(path(a, q - 1), 0.16, [1, 0.35, 0.32, 1], 1.4, 0.07); a = -1; } } }
     if (dirOn && k < 2) { let lt = -1e9; const sx = S.flip ? -1 : 1; for (let q = 0; q <= fr.i; q++) { if (d.x[q] == null || D.t[q] - lt < 0.5) continue; lt = D.t[q]; const x = PX(c, q), y = d.y[q] - 0.33, z = d.z[q]; rib([[x, y, z], [x + sx * d.fx[q] * 3, y, z + d.fz[q] * 3]], 0.09, [1, 1, 1, 0.8], 0, 0.09); } }
     const s = st[k]; if (s) { const y = s.y - 0.33, fx = s.fx, fz = s.fz, rx = -fz, rz = fx, at = (a, b) => [s.x + fx * a + rx * b, y, s.z + fz * a + rz * b];
@@ -616,8 +617,9 @@ function draw() {
   if (GLon) glDraw(D, st, fr, bd, W, H, scn);
   else D.cars.forEach((c, k) => { const d = c.d;
     const seg = (q0, q1, col, lw, dash, al) => { g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = al; g.setLineDash(dash || []); let prev = null; g.beginPath(); for (let q = q0; q <= q1; q++) { if (d.x[q] == null) { prev = null; continue; } const p = P(PX(c, q), d.y[q] - 0.28, d.z[q]); if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
-    if (fut) seg(fr.i, D.n - 1, c.col, 1.5, [5, 5], 0.45);
-    seg(0, fr.i, c.col, k < 2 ? 3.2 : 2, null, k < 2 ? 1 : 0.7);
+    if (D.meta.lapMode) { if (k === 0) seg(0, D.n - 1, c.col, 3, [9, 7], 1); }
+    else { if (fut) seg(fr.i, D.n - 1, c.col, 1.5, [5, 5], 0.45);
+    seg(0, fr.i, c.col, k < 2 ? 3.2 : 2, null, k < 2 ? 1 : 0.7); }
     // 브레이크 구간 (빨강 점선)
     if (c.tel) { let a = -1; for (let q = 0; q <= fr.i + 1; q++) { const on = q <= fr.i && d.brk[q] > 0.1; if (on && a < 0) a = q; if (!on && a >= 0) { seg(a, q - 1, '#ff5a52', 2.2, [4, 4], 1); a = -1; } } }
     // 방향 표시: 0.5초마다 차가 향하던 쪽
@@ -668,16 +670,17 @@ function lapRes(lap, n) {   // 1 m 격자로 맞춘다. 쓰로틀 · 브레이�
   let j = 0; for (let i = 0; i < n; i++) { while (j < m - 2 && d[j + 1] < i) j++; const f = Math.max(0, Math.min(1, (i - d[j]) / Math.max(1e-6, d[j + 1] - d[j]))); for (const k of keys) { const a = lap[k]; out[k][i] = a && a.length === m ? a[j] + (a[j + 1] - a[j]) * f : 0; } }
   let any = false; for (let i = 0; i < n; i += 7) if (out.spd[i] > 1) { any = true; break; }
   if (!any) for (let i = 0; i < n; i++) { const a = Math.max(0, i - 5), b2 = Math.min(n - 1, i + 5), dt = (out.t[b2] - out.t[a]) / 1000; out.spd[i] = dt > 0 ? (b2 - a) / dt * 3.6 : 0; }   // 텔레메트리 비공개: 거리 · 시간으로 속도를 구한다
-  out.tel = !!(lap.meta && lap.meta.hasTel !== false) && any; return out; }
+  out.tel = !!(lap.meta && lap.meta.hasTel !== false) && any; out.ped = false; for (let i = 0; i < n; i += 5) if (out.thr[i] > 0 || out.brk[i] > 0) { out.ped = true; break; }   // 상대 차 랩은 페달 기록이 0 뿐인 경우가 있다
+  return out; }
 function lapCorner(R, s, n) {   // 그 코너에서 이 랩이 한 일: 브레이크 시작 · 턴 인 · 가장 느린 곳 · 풀 스로틀로 돌아온 곳 · 가장 많이 꺾은 핸들
   const lo = Math.max(0, s.apex - 60), hi = Math.min(n - 1, s.apex + 60); let ap = lo; for (let i = lo; i <= hi; i++) if (R.spd[i] < R.spd[ap]) ap = i;
   const m = { ap, vmin: R.spd[ap], brake: null, lift: false, turn: null, thr: null, pk: 0 }; if (!R.tel) return m;
   let z = null, best = null; const fin = () => { if (z && z.pk > 10 && z.e > s.start && (!best || z.pk > best.pk)) best = z; z = null; };
-  for (let i = Math.max(0, s.start - 80); i <= ap; i++) { if (R.brk[i] > 5) { if (!z) z = { s: i, pk: 0, e: i }; z.pk = Math.max(z.pk, R.brk[i]); z.e = i; } else fin(); } fin();
-  if (best) m.brake = best.s; else for (let i = Math.max(0, s.start - 80); i <= ap; i++) if (R.thr[i] < 80) { m.brake = i; m.lift = true; break; }
+  if (R.ped) for (let i = Math.max(0, s.start - 80); i <= ap; i++) { if (R.brk[i] > 5) { if (!z) z = { s: i, pk: 0, e: i }; z.pk = Math.max(z.pk, R.brk[i]); z.e = i; } else fin(); } fin();
+  if (best) m.brake = best.s; else if (R.ped) for (let i = Math.max(0, s.start - 80); i <= ap; i++) if (R.thr[i] < 80) { m.brake = i; m.lift = true; break; }
   const from = m.brake != null ? m.brake : s.start; for (let i = from; i <= Math.min(n - 1, ap + 30); i++) m.pk = Math.max(m.pk, Math.abs(R.str[i]));
   const th = Math.max(8, m.pk * 0.35); for (let i = from; i <= ap; i++) if (Math.abs(R.str[i]) >= th) { m.turn = i; break; }
-  for (let i = ap; i <= Math.min(n - 1, s.end); i++) if (R.thr[i] >= 98) { m.thr = i; break; }
+  if (R.ped) for (let i = ap; i <= Math.min(n - 1, s.end); i++) if (R.thr[i] >= 98) { m.thr = i; break; }
   return m; }
 function lapBuild() {
   const src = LAP.src; if (!src) return; const la = src.lapA, lb = src.lapB, L = Math.round(src.L || la.meta.trackLength || la.d[la.d.length - 1]), n = L + 1;
@@ -691,7 +694,7 @@ function lapBuild() {
   for (const o of [dA, dB]) for (let q = 0; q < N; q++) { const a = Math.max(0, q - 1), b2 = Math.min(N - 1, q + 1), vx = o.x[b2] - o.x[a], vz = o.z[b2] - o.z[a], l = Math.hypot(vx, vz); if (l > 1e-4) { o.fx[q] = vx / l; o.fz[q] = vz / l; } else { o.fx[q] = q ? o.fx[q - 1] : 1; o.fz[q] = q ? o.fz[q - 1] : 0; } }
   const nm = m => (m.driver || '?') + (m.lap ? ' L' + m.lap : '');
   const D = prep({ t, cars: { 0: dA, 1: dB }, meta: { track: la.meta.track, trackLength: L, lapMode: true, refs: [0, 1], player: -1, cars: [{ i: 0, name: nm(la.meta) }, { i: 1, name: nm(lb.meta) }], events: [] } });
-  D.cars.forEach((c, k) => { c.tel = LAP.R[k].tel; });
+  D.cars.forEach((c, k) => { c.tel = LAP.R[k].tel && LAP.R[k].ped; });
   S.data = D; S.tNow = Math.min(S.tNow, D.t1); S.playing = false; $('play').textContent = '▶ 재생';
   S.track = { x: la.x, z: la.z, d: la.d, spd: Array.from(RA.spd).length ? la.d.map(v => RA.spd[Math.max(0, Math.min(n - 1, Math.round(v)))]) : la.spd, t: la.t, meta: la.meta || {} }; S.trackKey = 'lap';
   // 코너와 미니 섹터 (랩 비교 화면과 같은 구간 · 같은 규칙)
@@ -719,17 +722,17 @@ function lapInfo(ci) {   // 오른쪽 칸: 두 랩과 지금 코너에서의 차
       <tr><td>최대 핸들 각</td><td>${A.pk ? f0(A.pk) + '%' : '–'}</td><td>${B.pk ? f0(B.pk) + '%' : '–'}</td><td>${A.pk && B.pk && Math.abs(B.pk - A.pk) >= 3 ? `<span class="${B.pk > A.pk ? 'lossT' : 'gainT'}">${f0(Math.abs(B.pk - A.pk))}%p ${B.pk > A.pk ? '더' : '덜'}</span>` : A.pk && B.pk ? '같음' : ''}</td></tr>
       <tr><td>최저 속도</td><td>${f0(A.vmin)} km/h</td><td>${f0(B.vmin)} km/h</td><td>${Math.abs(B.vmin - A.vmin) >= 2 ? `<span class="${B.vmin < A.vmin ? 'lossT' : 'gainT'}">${f0(Math.abs(B.vmin - A.vmin))} km/h ${B.vmin < A.vmin ? '느림' : '빠름'}</span>` : '같음'}</td></tr>
       <tr><td title="에이펙스를 지나 쓰로틀이 98% 이상으로 돌아온 곳">풀 스로틀</td><td>${aft(A.thr)}</td><td>${aft(B.thr)}</td><td>${df(A.thr, B.thr, 'bad')}</td></tr></tbody></table>`;
-    const tips = [], dB = A.brake != null && B.brake != null ? B.brake - A.brake : null, dT = A.turn != null && B.turn != null ? B.turn - A.turn : null, dV = B.vmin - A.vmin, dF = A.thr != null && B.thr != null ? B.thr - A.thr : null;
+    const tips = [], dB = A.brake != null && B.brake != null && A.lift === B.lift ? B.brake - A.brake : null, dT = A.turn != null && B.turn != null ? B.turn - A.turn : null, dV = B.vmin - A.vmin, dF = A.thr != null && B.thr != null ? B.thr - A.thr : null;
     if (dB != null && dB < -8) tips.push(`브레이크를 A보다 <b>${f0(-dB)} m 일찍</b> 밟습니다. 빨강 ▼ 표시를 보고 ${f0(-dB)} m 더 깊이 들어가 보세요.`);
     if (dB != null && dB > 8 && (dV < -3 || c.loss > 0.03)) tips.push(`브레이크가 A보다 <b>${f0(dB)} m 늦어</b> 진입 속도가 넘칩니다. 조금 일찍 밟고 코너 안에서 속도를 지키는 편이 빠릅니다.`);
     if (dT != null && Math.abs(dT) > 6) tips.push(`턴 인이 A보다 <b>${f0(Math.abs(dT))} m ${dT > 0 ? '늦습니다' : '이릅니다'}</b>. 흰 ◆ 표시가 A 가 핸들을 꺾기 시작한 곳입니다.`);
     if (A.pk && B.pk && B.pk - A.pk >= 8) tips.push(`핸들을 A보다 <b>${f0(B.pk - A.pk)}%p 더</b> 꺾습니다. 진입 속도가 높거나 라인이 안쪽으로 좁아 차가 밀리는 경우가 많습니다.`);
     if (dV < -4) tips.push(`코너 최저 속도가 <b>${f0(-dV)} km/h 낮습니다</b>. 브레이크를 조금 일찍 풀어 속도를 더 가져가 보세요.`);
     if (dF != null && dF > 8) tips.push(`풀 스로틀이 A보다 <b>${f0(dF)} m 늦습니다</b>. 초록 ▲ 표시가 A 가 끝까지 밟은 곳입니다.`);
-    if (!A.brake && !A.turn && !B.brake) tips.push('이 랩에는 페달 · 핸들 기록이 없어(텔레메트리 비공개) 위치와 속도만 비교합니다.');
+    const np = [LAP.R[0].ped ? '' : 'A', LAP.R[1].ped ? '' : 'B'].filter(Boolean).join(' · '); if (np) tips.push(np + ' 랩에는 쓰로틀 · 브레이크 기록이 없어 브레이크 시작 · 풀 스로틀 지점은 비교하지 못합니다. 주행선 · 속도' + (A.turn != null ? ' · 핸들' : '') + '만 비교합니다.');
     if (!tips.length) tips.push(Math.abs(c.loss) < 0.02 ? 'A 와 거의 같게 달렸습니다.' : c.loss < 0 ? '이 코너는 B 가 더 빠릅니다.' : '지점은 비슷합니다. 두 주행선의 폭 차이(안쪽 · 바깥쪽)를 화면에서 비교해 보세요.');
     h += `<div id="verdict"><b>이 코너에서 고칠 점</b><ul style="margin:4px 0 0;padding-left:18px">${tips.map(x => '<li>' + x + '</li>').join('')}</ul></div>`; }
-  h += '<div id="nowTbl"></div><p class="sub" style="margin-top:8px">표시: <span style="color:#ff5a52">▼</span> 브레이크 시작 · ◆ 턴 인 · <span style="color:#ffd60a">●</span> 가장 느린 곳 · <span style="color:#4ade80">▲</span> 풀 스로틀. 테두리 색이 파랑이면 A, 주황이면 B 입니다. 트랙 위 띠 색은 그 미니 섹터에서 B 가 번(초록) · 잃은(빨강) 시간입니다. 랩 파일에 높낮이가 없어 트랙은 평평하게 그려지고, 연석 위치는 굽은 정도로 추정한 것입니다.</p>';
+  h += '<div id="nowTbl"></div><p class="sub" style="margin-top:8px">표시: <span style="color:#ff5a52">▼</span> 브레이크 시작 · ◆ 턴 인 · <span style="color:#ffd60a">●</span> 가장 느린 곳 · <span style="color:#4ade80">▲</span> 풀 스로틀. 테두리 색이 파랑이면 A, 주황이면 B 입니다. 주행선은 점선으로 그립니다(파랑 점선 = A, 초록 · 빨강 점선 = B, 색은 그 미니 섹터에서 B 가 번 · 잃은 시간). 랩 파일에 높낮이가 없어 트랙은 평평하게 그려지고, 연석 위치는 굽은 정도로 추정한 것입니다.</p>';
   $('iBody').className = ''; $('iBody').innerHTML = h;
 }
 function lapDraw(g, W, H, D, st, bd) {
@@ -738,7 +741,7 @@ function lapDraw(g, W, H, D, st, bd) {
   if (bd && bd.G && (!LAP.edge || LAP.edgeBd !== bd)) { const G = bd.G, idx = m => { let lo = 0, hi = G.n - 1; while (hi - lo > 1) { const md = (lo + hi) >> 1; if (G.dd[md] <= m) lo = md; else hi = md; } return lo; };
     LAP.edge = LAP.pieces.map(p => idx(p.a)); LAP.edgeBd = bd; LAP.kerb = LAP.corners.map(c => { let i = idx(c.apex), k = 0; while (k < 40 && !G.kin[i] && i > 0) { i--; k++; } if (!G.kin[i]) return null; while (i > 0 && G.kin[i - 1]) i--; return G.dd[i]; }); LAP.cur = -2; }
   // B 주행선을 미니 섹터 손익 색으로 (가까운 구간만)
-  g.lineCap = 'round'; for (const p of LAP.pieces) { if (p.e < dNow - 220 || p.a > dNow + 480) continue; g.strokeStyle = lapLossCol(p.loss, 0.95); g.lineWidth = 4; let prev = null; g.beginPath(); for (let i = p.a; i <= p.e; i += 3) { const q = lapXZ(1, i), pt = P(q[0], y0, q[1]); if (pt && prev && pt[2] < 520) { g.moveTo(prev[0], prev[1]); g.lineTo(pt[0], pt[1]); } prev = pt && pt[2] < 520 ? pt : null; } g.stroke(); }
+  g.lineCap = 'round'; for (const p of LAP.pieces) { if (p.e < dNow - 220 || p.a > dNow + 480) continue; g.strokeStyle = lapLossCol(p.loss, 0.95); g.lineWidth = 4; g.setLineDash([10, 8]); let prev = null; g.beginPath(); for (let i = p.a; i <= p.e; i += 3) { const q = lapXZ(1, i), pt = P(q[0], y0, q[1]); if (pt && prev && pt[2] < 520) { g.moveTo(prev[0], prev[1]); g.lineTo(pt[0], pt[1]); } prev = pt && pt[2] < 520 ? pt : null; } g.stroke(); } g.setLineDash([]); g.lineCap = 'butt';
   // 미니 섹터 경계선과 그 칸의 손익
   if (bd && LAP.edge) LAP.pieces.forEach((p, k) => { if (p.a < dNow - 150 || p.a > dNow + 420) return; const i = LAP.edge[k], a = P(bd.L[i][0], bd.L[i][1] + 0.04, bd.L[i][2]), b = P(bd.R[i][0], bd.R[i][1] + 0.04, bd.R[i][2]); if (!a || !b || a[2] > 480) return;
     g.strokeStyle = p.no === 1 ? '#ffd60a' : 'rgba(255,255,255,.75)'; g.lineWidth = p.no === 1 ? 2.4 : 1.4; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
@@ -749,7 +752,7 @@ function lapDraw(g, W, H, D, st, bd) {
   const mark = (k, i, kind, lab) => { if (i == null) return; const q = lapXZ(k, i), a = P(q[0], y0, q[1]), b = P(q[0], y0 + 1.7 + k * 0.5, q[1]); if (!a || !b || b[2] > 420) return; const col = kind === 'b' ? '#ff5a52' : kind === 't' ? '#ffffff' : kind === 'a' ? '#ffd60a' : '#4ade80', ring = D.cars[k].col, r = Math.max(5, Math.min(10, 520 / b[2]));
     g.strokeStyle = ring; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.fillStyle = ring; g.beginPath(); g.arc(a[0], a[1], 2.5, 0, 7); g.fill();
     g.fillStyle = col; g.strokeStyle = ring; g.lineWidth = 2.2; g.beginPath(); if (kind === 'b') { g.moveTo(b[0] - r, b[1] - r); g.lineTo(b[0] + r, b[1] - r); g.lineTo(b[0], b[1] + r * 0.9); } else if (kind === 'f') { g.moveTo(b[0] - r, b[1] + r * 0.8); g.lineTo(b[0] + r, b[1] + r * 0.8); g.lineTo(b[0], b[1] - r); } else if (kind === 't') { g.moveTo(b[0], b[1] - r); g.lineTo(b[0] + r, b[1]); g.lineTo(b[0], b[1] + r); g.lineTo(b[0] - r, b[1]); } else g.arc(b[0], b[1], r * 0.85, 0, 7); g.closePath(); g.fill(); g.stroke();
-    if (lab && b[2] < 260) { g.font = 'bold 12px ' + F; const w = g.measureText(lab).width + 10; g.fillStyle = 'rgba(12,13,16,.86)'; g.strokeStyle = ring; g.lineWidth = 1.2; g.beginPath(); g.roundRect(b[0] + r + 4, b[1] - 10, w, 20, 4); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, b[0] + r + 9, b[1]); } };
+    if (lab && b[2] < 260) { g.font = 'bold 12px ' + F; const w = g.measureText(lab).width + 10; g.fillStyle = 'rgba(12,13,16,.86)'; g.strokeStyle = ring; g.lineWidth = 1.2; const lx = k ? b[0] + r + 4 : b[0] - r - 4 - w; g.beginPath(); g.roundRect(lx, b[1] - 10, w, 20, 4); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, lx + 5, b[1]); } };   // A 는 왼쪽, B 는 오른쪽에 적어 겹치지 않게
   LAP.corners.forEach((c, k) => { if (c.end < dNow - 200 || c.start > dNow + 520) return; const near = k === ci; [c.mA, c.mB].forEach((m, car) => { const L2 = car ? 'B' : 'A', bf = v => Math.round(c.apex - v);
       mark(car, m.brake, 'b', near ? `${L2} ${m.lift ? '감속' : '브레이크'} · ${bf(m.brake)} m 전` : ''); mark(car, m.turn, 't', near ? `${L2} 턴 인 · ${bf(m.turn)} m 전` : ''); mark(car, m.ap, 'a', near ? `${L2} ${Math.round(m.vmin)} km/h` : ''); mark(car, m.thr, 'f', near ? `${L2} 풀 스로틀 · ${Math.round(m.thr - c.apex)} m 후` : ''); }); });
   // 위쪽 미니 섹터 막대 (랩 비교 화면의 섹터 막대와 같은 칸)
