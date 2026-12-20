@@ -76,7 +76,8 @@
   #wearBody canvas { width: 100%; height: 170px; display: block; margin-top: 6px; }
   .wd + .wd { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
   .wd h4 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-  table.wt { margin-top: 6px; } table.wt td, table.wt th { padding: 4px 6px; text-align: right; } table.wt td:first-child, table.wt th:first-child { text-align: left; color: var(--dim); }
+  /* 열 너비를 내용과 무관하게 고정한다: 숫자 자릿수나 「N랩 종료」 줄이 생겨도 열이 움직이지 않게 */
+  table.wt { margin-top: 6px; table-layout: fixed; width: 100%; } table.wt th:first-child { width: 31%; } table.wt :is(td, th) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } table.wt td, table.wt th { padding: 4px 6px; text-align: right; } table.wt td:first-child, table.wt th:first-child { text-align: left; color: var(--dim); }
   .st { display: inline-block; min-width: 96px; letter-spacing: .03em; text-align: center; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 700; border: 1px solid var(--line); color: var(--dim); }
   .st.fly { background: var(--green); border-color: var(--green); color: #111; }
   .st.outl { border-color: var(--yellow); color: var(--yellow); }
