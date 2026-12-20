@@ -41,7 +41,7 @@
   #wxSel { font-size: 15px; padding: 3px 8px; margin: 0 10px; width: 175px; }
   .wxg { display: grid; padding: 6px 12px 0; }
   .wxcol { text-align: center; border-left: 1px solid rgba(255,255,255,.06); padding: 2px 4px; } .wxcol:first-child { border-left: 0; }
-  .wxcol small { display: inline-block; color: var(--dim); font-size: 13px; margin-right: 4px; } .wxcol i { font-style: normal; font-size: 26px; line-height: 30px; vertical-align: middle; margin-right: 4px; } .wxcol b { font-size: 14px; white-space: nowrap; }
+  .wxcol small { display: inline-block; color: var(--dim); font-size: 13px; margin-right: 4px; white-space: nowrap; } .wxcol i { font-style: normal; font-size: 26px; line-height: 30px; vertical-align: middle; margin-right: 4px; } .wxcol b { font-size: 14px; white-space: nowrap; }
   .ppstrip { display: flex; gap: 4px; margin: 4px 0 6px; }
   .ppstrip .pplap { flex: 1; min-width: 0; padding: 3px 0; display: flex; flex-direction: column; align-items: center; line-height: 1.15; cursor: pointer; }
   .ppstrip .pplap small { font-size: 10px; color: var(--dim, #8b9099); } .ppstrip .pplap b { font-size: 13px; }
@@ -70,6 +70,7 @@
   .wx .rain { font-weight: 700; min-width: 52px; text-align: right; }
   #team { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 드라이버 한 명 = 반 칸, 두 명 = 반반 */
   @media (max-width: 700px) { #team { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { #wxCard #fc { overflow-x: auto; } #wxCard #fc .wxg { min-width: 410px; } h2 .legend { display: block; white-space: normal; margin: 2px 0 0; } }   /* 휴대폰 폭: 날씨 예보 6칸은 옆으로 밀어 보기 */
   #team .mate { border-bottom: 0; border-right: 1px solid var(--line); } #team .mate:nth-child(2n) { border-right: 0; }
   #team .note { grid-column: 1 / -1; }
   #mapCv { width: 100%; height: 350px; display: block; }
@@ -154,10 +155,16 @@
     body.fit > header { grid-column: 1 / 4; position: static; margin: 0 -10px; padding: 6px 12px; gap: 6px clamp(8px, 0.9vw, 18px); flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
     body.fit > header > * { flex: none; } body.fit > header > .status { flex: none; margin-left: auto; }   /* 오른쪽 버튼은 항상 오른쪽 끝에 고정 (깃발 · 보기 글자 길이에 따라 좌우로 움직이지 않게) */ body.fit > header #conn { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     body.fit > header #hView, body.fit > header #hFlag { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-    /* 2300px 미만: 위 줄을 줄여 오른쪽 버튼(새로고침 · 화면 · 열 설정)이 잘리지 않게 */
-    @media (max-width: 2299px) { body.fit > header .brand { font-size: 14px; letter-spacing: .05em; } body.fit > header a.nav { font-size: 13px; padding: 4px 7px; } body.fit > header .mainnav { gap: 4px; }
+    /* 2450px 미만: 위 줄을 줄여 오른쪽 버튼(새로고침 · 화면 · 열 설정)이 잘리지 않게 */
+    @media (max-width: 2449px) { body.fit > header .brand { font-size: 14px; letter-spacing: .05em; } body.fit > header a.nav { font-size: 13px; padding: 4px 7px; } body.fit > header .mainnav { gap: 4px; }
       body.fit > header .seg small, body.fit > header #conn, body.fit > header #hCode { display: none; } body.fit > header .status button { padding: 4px 8px; } body.fit > header .seg button { padding: 4px 8px; }
       body.fit > header { gap: 6px 8px; } body.fit > header .hitem:has(#hWx), body.fit > header .hitem:has(#hTemp) { display: none; }   /* 날씨 · 온도는 아래 날씨 카드에 그대로 있음 */ }
+    /* 1900px 미만: 탭이 7개가 되면서 오른쪽 끝(사용법 · 팝업)이 잘리던 것을 막는다. 두 버튼은 그림만 남기고(설명은 마우스를 올리면 나옴) 탭 글자를 조금 줄인다 */
+    @media (max-width: 1899px) { body.fit > header a.nav { font-size: 12.5px; padding: 4px 5px; } body.fit > header .mainnav { gap: 3px; } body.fit > header { gap: 6px; }
+      body.fit > header .status a.nav, body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } body.fit > header .status a.nav::before { content: '❓'; font-size: 13px; } body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
+      body.fit > header .status button { padding: 4px 6px; } body.fit > header .seg button { padding: 4px 6px; } }
+    @media (max-width: 1599px) { body.fit > header a.nav { font-size: 12px; padding: 4px 4px; } body.fit > header #reloadBtn { font-size: 0; } body.fit > header #reloadBtn::before { content: '↻'; font-size: 14px; } }
+    body.fit > header #hFlag { text-overflow: ellipsis; }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
     /* 퀄리파잉 막대는 높이를 고정: 문구가 바뀌거나(종료 · 추가 시간 · 마지막 랩 차량) 길어져도 아래 칸들이 위아래로 움직이지 않게 한 줄씩 … 으로 줄인다 */
     body.fit > #qBar { padding: 3px 16px; height: 70px; box-sizing: border-box; overflow: hidden; } body.fit #qbTime { font-size: 40px; display: block; line-height: 42px; } body.fit .qbt small { font-size: 13px; line-height: 16px; }
@@ -221,7 +228,7 @@
     body.fit #team { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } body.fit div.mate { padding: 6px 10px; } body.fit div.mate h3 { margin: 0 0 4px; font-size: 14px; }
     body.fit .kv { padding: 2px 0; font-size: 13px; }
     /* 드라이버 카드: 두 명이 반반 나눠 써도 스크롤 없이 다 보이게 한 줄씩 촘촘하게 */
-    body.fit div.mate .kv { padding: 0; font-size: 12px; gap: 6px; line-height: 16px; height: 17px; align-items: center; overflow: hidden; } body.fit div.mate .kv.dz { display: none; }
+    body.fit div.mate .kv { padding: 0; font-size: 12px; gap: 6px; line-height: 16px; height: 17px; align-items: center; overflow: hidden; } body.fit div.mate .kv.dz { display: none; } body.fit div.mate .kv > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* 드라이버 카드 줄 높이 고정: 피트 · OT 배지가 생기거나 사라져도 카드가 1~2px 커졌다 작아졌다 하며 아래 카드를 밀지 않게 */
     body.fit div.mate .kv :is(.pitb, .otb, .st, .tag) { line-height: 14px; padding-top: 0; padding-bottom: 0; font-size: 11.5px; vertical-align: middle; }
     body.fit div.mate .wear, body.fit div.mate .tt { grid-template-columns: repeat(4, auto); gap: 0 6px; font-size: inherit; line-height: 1.4; }
@@ -591,8 +598,10 @@ function ttHtml(c) {
 }
 function dmgHtml(c) {
   if (!c.dmg) return na(c);
-  const a = c.dmg.map((v, k) => v > 0 ? '<span class="' + (v >= 40 ? 'red' : 'orange') + '">' + DMG[k] + ' ' + v + '%</span>' : '').filter(Boolean);
-  return a.join(' ') || '<span class="dim">' + (hidden(c) ? '비공개' : '없음') + '</span>';
+  // 심한 부품부터 적는다: 자리가 모자라 … 으로 줄어도 가장 큰 대미지는 보이게. 전체는 마우스를 올리면 나온다
+  const l = c.dmg.map((v, k) => [v, k]).filter(e => e[0] > 0).sort((p, q) => q[0] - p[0]), a = l.map(e => '<span class="' + (e[0] >= 40 ? 'red' : 'orange') + '">' + DMG[e[1]] + ' ' + e[0] + '%</span>');
+  if (a.length) return '<span title="' + l.map(e => DMG[e[1]] + ' ' + e[0] + '%').join(' · ') + '">' + a.join(' ') + '</span>';
+  return '<span class="dim">' + (hidden(c) ? '비공개' : '없음') + '</span>';
 }
 // 옐로 플래그 원인: 프로그램이 찾아 준 차량 [차량, 구간, 1 정지 | 2 서행 | 3 리타이어, km/h, 충돌 상대, 리타이어 사유] 을 한 줄 설명으로
 const RTR = { 3: '차량 파손', 6: '블랙 플래그', 8: '기계 고장' };

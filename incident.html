@@ -540,7 +540,7 @@ function glDraw(D, st, fr, bd, W, H, scn) {
     if (k < 2) { const sx = S.flip ? -1 : 1; let seg = [[], []]; const flush = () => { for (const sg of seg) if (sg.length > 1) rib(sg, 0.30, [0.02, 0.02, 0.02, 0.6], 0, 0.02); seg = [[], []]; };
       for (let q = 1; q < fr.i; q++) { if (d.x[q] == null || d.x[q - 1] == null || d.x[q + 1] == null) { flush(); continue; } const vx = PX(c, q + 1) - PX(c, q - 1), vz = d.z[q + 1] - d.z[q - 1], vl = Math.hypot(vx, vz), dt = D.t[q + 1] - D.t[q - 1], fx = sx * d.fx[q], fz = d.fz[q];
         if (dt > 0 && vl / dt > 6 && Math.abs(vx * fz - vz * fx) / vl > 0.17) { const x = PX(c, q), z = d.z[q], y = d.y[q] - 0.33; seg[0].push([x - fx * 1.75 - fz * 0.76, y, z - fz * 1.75 + fx * 0.76]); seg[1].push([x - fx * 1.75 + fz * 0.76, y, z - fz * 1.75 - fx * 0.76]); } else flush(); } flush(); }
-    if (D.meta.lapMode) { if (k === 0) rib(path(0, D.n - 1), 0.2, rgb1(c.col, 1), 2.2, 0.05); }
+    if (D.meta.lapMode) { if (k === 0) rib(path(Math.max(0, fr.i - 240), Math.min(D.n - 1, fr.i + 480)), 0.2, rgb1(c.col, 1), 2.2, 0.05); }   // 랩 전체가 아니라 앞뒤 구간만 (매 프레임 다시 만들므로)
     else { if (fut) rib(path(fr.i, D.n - 1), 0.12, rgb1(c.col, 0.55), 2.4, 0.04);
     rib(path(0, fr.i), k < 2 ? 0.22 : 0.13, rgb1(c.col, k < 2 ? 1 : 0.7), 0, 0.05); }
     if (c.tel) { let a = -1; for (let q = 0; q <= fr.i + 1; q++) { const on = q <= fr.i && d.brk[q] > 0.1; if (on && a < 0) a = q; if (!on && a >= 0) { rib(path(a, q - 1), 0.16, [1, 0.35, 0.32, 1], 1.4, 0.07); a = -1; } } }
@@ -617,7 +617,7 @@ function draw() {
   if (GLon) glDraw(D, st, fr, bd, W, H, scn);
   else D.cars.forEach((c, k) => { const d = c.d;
     const seg = (q0, q1, col, lw, dash, al) => { g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = al; g.setLineDash(dash || []); let prev = null; g.beginPath(); for (let q = q0; q <= q1; q++) { if (d.x[q] == null) { prev = null; continue; } const p = P(PX(c, q), d.y[q] - 0.28, d.z[q]); if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
-    if (D.meta.lapMode) { if (k === 0) seg(0, D.n - 1, c.col, 3, [9, 7], 1); }
+    if (D.meta.lapMode) { if (k === 0) seg(Math.max(0, fr.i - 240), Math.min(D.n - 1, fr.i + 480), c.col, 3, [9, 7], 1); }
     else { if (fut) seg(fr.i, D.n - 1, c.col, 1.5, [5, 5], 0.45);
     seg(0, fr.i, c.col, k < 2 ? 3.2 : 2, null, k < 2 ? 1 : 0.7); }
     // 브레이크 구간 (빨강 점선)

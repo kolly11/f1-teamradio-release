@@ -120,7 +120,7 @@ function pullShow(j) {
   let m = '';
   if (job.busy) m = '받는 중… ' + job.done + ' / ' + job.total + ' (' + job.folder + ')';
   else if (job.err) m = '<span style="color:var(--red)">실패: ' + esc(job.msg) + '</span>';
-  else if (job.folder) m = '저장 완료: ' + esc(job.folder) + ' — 새로 받은 파일 ' + job.added + '개' + (job.msg ? ' · <span style="color:var(--orange)">' + esc(job.msg) + '</span>' : '') + '<br>이 PC의 TeamRadio\\laps 폴더에 저장됐습니다. 엔지니어는 방에서 나온 뒤 이 PC의 기록으로 볼 수 있습니다';
+  else if (job.folder) m = '저장 완료: ' + esc(job.folder) + ' — 새로 받은 랩 ' + job.added + '개' + (job.inc ? ' · 사고 기록 ' + job.inc + '건' : '') + (job.msg ? ' · <span style="color:var(--orange)">' + esc(job.msg) + '</span>' : '') + '<br>이 PC의 TeamRadio\\laps 폴더에 저장됐습니다. 엔지니어는 방에서 나온 뒤 이 PC의 기록으로 볼 수 있습니다';
   else if (!ok) m = '왼쪽 목록에서 저장된 세션을 고르면 이 PC로 내려받을 수 있습니다';
   $('pullMsg').innerHTML = m;
   clearTimeout(PULL.t); if (job.busy) PULL.t = setTimeout(pullPoll, 700);
