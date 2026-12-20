@@ -48,7 +48,12 @@
   #verdict { border-left: 4px solid #f2a600; background: var(--surface2); border-radius: 6px; padding: 8px 10px; margin-top: 10px; line-height: 1.55; }
   #tT { flex: 1; min-width: 120px; }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
-  @media (max-width: 1250px) { #wrap { grid-template-columns: 260px minmax(0,1fr); } #info { grid-column: 1 / -1; } }
+  body.lap > header, body.lap #liveBox, body.lap #recBox, body.lap #modeRow, body.lap #toHit { display: none !important; } body:not(.lap) #lapBox { display: none; }
+  body.lap #wrap { grid-template-columns: 210px minmax(0,1fr) 320px; padding: 6px; gap: 8px; }
+  #lapBox .it { padding: 4px 8px; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 6px; font-size: 13.5px; } #lapBox .it b { font-variant-numeric: tabular-nums; }
+  .gainT { color: #4ade80; } .lossT { color: #ff7a70; }
+  @media (max-width: 1250px) { body:not(.lap) #wrap { grid-template-columns: 260px minmax(0,1fr); } body:not(.lap) #info { grid-column: 1 / -1; } }
+  @media (max-width: 900px) { body.lap #wrap { grid-template-columns: 170px minmax(0,1fr); } body.lap #info { grid-column: 1 / -1; max-height: 260px; } }
 </style>
 </head>
 <body>
@@ -59,12 +64,18 @@
 </header>
 <div id="wrap">
   <div class="card" id="side">
-    <div class="row" style="margin-top:0"><button id="mLive" class="on" title="지금 달리는 차들의 이동 경로를 실시간으로 봅니다">● 실시간</button><button id="mRec" title="저장된 사고를 골라 다시 봅니다">사고 기록</button><button id="reload" title="사고 목록을 다시 읽습니다">↻</button></div>
+    <div class="row" style="margin-top:0" id="modeRow"><button id="mLive" class="on" title="지금 달리는 차들의 이동 경로를 실시간으로 봅니다">● 실시간</button><button id="mRec" title="저장된 사고를 골라 다시 봅니다">사고 기록</button><button id="reload" title="사고 목록을 다시 읽습니다">↻</button></div>
     <div id="liveBox">
       <div class="secn">기준 차량</div>
       <select id="refCar" style="width:100%"></select>
       <button id="newInc" style="display:none;width:100%;margin-top:8px;border-color:#cf4446;color:#ff8a80;font-weight:700"></button>
       <p class="sub" style="margin:8px 0 0">기준 차량과 그 주변 150 m 안의 차들이 최근 12초 동안 지나온 길을 보여 줍니다. 충돌이나 페널티가 나오면 그 앞 15초 · 뒤 6초가 「사고 기록」에 자동으로 남습니다.</p>
+    </div>
+    <div id="lapBox">
+      <div class="secn" style="margin-top:0">B 차량을 어디에 둘지</div>
+      <div class="row" style="margin-top:0"><button id="lsDist" title="B 를 A 와 같은 트랙 지점에 둡니다. 같은 자리에서 주행선 · 핸들 · 페달이 어떻게 다른지 보기 좋습니다">같은 지점</button><button id="lsTime" title="두 차를 같은 시각으로 달리게 합니다. 어디서 벌어지고 좁혀지는지 보기 좋습니다">같은 시각</button></div>
+      <div class="secn">코너 (B−A 손익 · 누르면 이동)</div>
+      <div id="lapList"></div>
     </div>
     <div id="recBox" style="display:none">
       <div class="row"><label class="sub"><input type="checkbox" id="fMine"> 내 사고만</label><select id="fSess" style="flex:1;min-width:0" title="세션"></select></div>
@@ -93,6 +104,7 @@
       <label class="sub" title="차체를 팀 색 조합으로 칠합니다. 끄면 A 파랑 · B 주황"><input type="checkbox" id="oLiv" checked> 팀 도색</label>
       <label class="sub" title="A · B 의 쓰로틀 · 브레이크 게이지와 핸들을 화면 아래에 보여 줍니다"><input type="checkbox" id="oHud" checked> 입력 표시</label>
       <label class="sub" title="조명 · 그림자 · 질감이 있는 3D 그래픽(WebGL). 화면이 느리면 끄세요"><input type="checkbox" id="oGl" checked> 고급 그래픽</label>
+      <label class="sub" title="자동: 실제 그랑프리가 밤에 열리는 트랙(바레인 · 제다 · 싱가포르 · 라스베이거스 · 카타르)은 야간, 아부다비는 해 질 녘으로 보여 줍니다. 게임에서 다른 시간대로 달렸다면 직접 고르세요">배경 <select id="oTime"><option value="auto">자동</option><option value="day">주간</option><option value="dusk">해 질 녘</option><option value="night">야간</option></select></label>
       <button id="flip" title="게임 좌표의 좌우를 뒤집습니다. 트랙 모양이 거울처럼 보이면 누르세요">좌우반전</button>
     </div>
     <p class="sub" style="margin:6px 0 0">끌기: 돌려 보기 · 오른쪽 버튼(또는 Shift)으로 끌기: 이동 · 휠: 확대/축소. 굵은 선 = 지나온 길, <span style="color:#ff5a52">빨강 점선</span> = 브레이크를 밟은 구간, 차 앞의 흰 화살표 = 차가 향한 방향. <span id="trkNote"></span></p>
@@ -322,13 +334,13 @@ function shade(hex, k) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 2
 // ---------------------------------------------------------------- 고급 그래픽 (WebGL2): 하늘 · 잔디 · 아스팔트 질감 · 곡면 차체 · 조명 · 그림자 · 타이어 자국
 // 이름표 · 게이지 · 지도 · 표지판은 그대로 위쪽 2D 캔버스에 그린다. WebGL2 를 쓸 수 없으면 예전 방식으로 그린다.
 const GL_COMMON = `
-uniform vec3 uCam, uR, uU, uF; uniform vec4 uProj; uniform vec3 uSun;
+uniform vec3 uCam, uR, uU, uF; uniform vec4 uProj; uniform vec3 uSun; uniform vec3 uSk1, uSk2, uGc1, uGc2, uKc; uniform vec2 uEnv;   // uEnv = (야간 0..1, 줄무늬 0/1)
 vec4 proj(vec3 p){ vec3 d = p - uCam; float z = dot(d, uF); return vec4(dot(d, uR) * uProj.x, dot(d, uU) * uProj.y, (z * (uProj.w + uProj.z) - 2.0 * uProj.w * uProj.z) / (uProj.w - uProj.z), z); }
-vec3 sky(vec3 r){ float h = clamp(r.y, 0.0, 1.0); vec3 c = mix(vec3(0.60, 0.72, 0.84), vec3(0.14, 0.33, 0.70), pow(h, 0.55)); float s = max(dot(r, uSun), 0.0); c += vec3(1.0, 0.9, 0.7) * pow(s, 90.0) * 0.7 + vec3(1.0, 0.95, 0.85) * pow(s, 6.0) * 0.07; return c; }
+vec3 sky(vec3 r){ float h = clamp(r.y, 0.0, 1.0); vec3 c = mix(uSk1, uSk2, pow(h, 0.55)); float s = max(dot(r, uSun), 0.0); c += (vec3(1.0, 0.9, 0.7) * pow(s, 90.0) * 0.7 + vec3(1.0, 0.95, 0.85) * pow(s, 6.0) * 0.07) * (1.0 - uEnv.x); return c; }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-vec3 fog(vec3 c, float d){ float f = 1.0 - exp(-d * 0.00055); return mix(c, vec3(0.60, 0.72, 0.84), clamp(f, 0.0, 0.85)); }
-vec3 grass(vec3 p, float d){ float n = vnoise(p.xz * 0.9) * 0.5 + vnoise(p.xz * 0.13) * 0.5; float det = exp(-d * 0.012); float mow = step(0.5, fract(p.x / 14.0)); vec3 c = mix(vec3(0.070, 0.20, 0.045), vec3(0.105, 0.26, 0.065), mow * 0.35 * exp(-d * 0.004)); c *= 0.8 + 0.4 * mix(0.5, n, det); return c * (0.55 + 0.75 * max(uSun.y, 0.2)); }
+vec3 fog(vec3 c, float d){ float f = 1.0 - exp(-d * 0.00055); return mix(c, uSk1, clamp(f, 0.0, 0.85)); }
+vec3 grass(vec3 p, float d){ float n = vnoise(p.xz * 0.9) * 0.5 + vnoise(p.xz * 0.13) * 0.5; float det = exp(-d * 0.012); float mow = step(0.5, fract(p.x / 14.0)); vec3 c = mix(uGc1, uGc2, mow * uEnv.y * exp(-d * 0.004)); c *= 0.8 + 0.4 * mix(0.5, n, det); return c * (0.55 + 0.75 * max(uSun.y, 0.2)) * (1.0 - 0.74 * uEnv.x); }
 vec3 outc(vec3 c){ c = c / (c + 0.6) * 1.6; return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 `;
 const GL_SRC = {
@@ -349,7 +361,7 @@ void main(){ float d = distance(vW, uCam); vec3 V = normalize(uCam - vW); vec3 c
       if (al >= 0.0 && al < 1.5) { float ch = mod(floor(lat / 0.75) + floor(al / 0.75), 2.0); c = mix(vec3(0.02), vec3(0.75), ch); } }
     else { float e = min(lat, wd - lat), aa = fwidth(lat) + 0.01; c = mix(c, vec3(0.55), (1.0 - smoothstep(0.14, 0.14 + aa, e)) * 0.9); }
     c *= lit; c += vec3(1.0, 0.95, 0.85) * pow(max(dot(reflect(-V, vec3(0.0, 1.0, 0.0)), uSun), 0.0), 60.0) * 0.10; }
-  else if (vT.w < 1.5) { float s = mod(floor(vT.z / 3.0), 2.0); c = mix(vec3(0.50, 0.025, 0.035), vec3(0.72), s) * lit; }
+  else if (vT.w < 1.5) { float s = mod(floor(vT.z / 3.0), 2.0); c = mix(uKc, vec3(0.72), s) * lit; }
   else c = grass(vW, d);
   if (uPlain < 0.5) c = fog(c, d);
   o = vec4(outc(c), 1.0); }`,
@@ -370,6 +382,15 @@ void main(){ if (uShadow > 0.5) { o = vec4(0.0, 0.0, 0.0, 0.5); return; }
   flaV: `layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; layout(location=2) in vec2 aD; out vec4 vC; out vec2 vD; void main(){ vC = aC; vD = aD; gl_Position = proj(aP); }`,
   flaF: `in vec4 vC; in vec2 vD; out vec4 o; void main(){ if (vD.y > 0.0 && fract(vD.x / vD.y) > 0.5) discard; o = vC; }`,
 };
+// 트랙별 배경: 실제 그랑프리가 밤에 열리는 곳은 야간, 주변 땅 색은 그 서킷의 특징(사막 · 시가지 · 모래 언덕 · 줄무늬 런오프)에 맞춘다
+const ENV_G = { grass: [[0.070, 0.20, 0.045], [0.105, 0.26, 0.065], 0.35], lush: [[0.045, 0.17, 0.040], [0.075, 0.22, 0.055], 0.35], dry: [[0.16, 0.19, 0.07], [0.20, 0.22, 0.09], 0.3], sand: [[0.30, 0.23, 0.14], [0.34, 0.27, 0.17], 0], dune: [[0.22, 0.22, 0.11], [0.30, 0.25, 0.15], 0.6], city: [[0.085, 0.088, 0.095], [0.10, 0.10, 0.11], 0], stripe: [[0.075, 0.078, 0.085], [0.05, 0.13, 0.42], 0.9] };
+const ENV_T = { Sakhir: ['night', 'sand', '사막'], Jeddah: ['night', 'city', '해안 시가지'], Singapore: ['night', 'city', '시가지'], Las_Vegas: ['night', 'city', '시가지'], Losail: ['night', 'sand', '사막'], Abu_Dhabi: ['dusk', 'sand', '사막 해안'],
+  Monaco: ['day', 'city', '시가지'], Baku: ['day', 'city', '시가지'], Miami: ['day', 'city', '경기장 주변 포장'], Sochi: ['day', 'city', '올림픽 공원 포장'], Hanoi: ['day', 'city', '시가지'], Madrid: ['day', 'city', '반(半)시가지'],
+  Zandvoort: ['day', 'dune', '모래 언덕'], Paul_Ricard: ['day', 'stripe', '파란 줄무늬 런오프'], Spa: ['day', 'lush', '숲'], Austria: ['day', 'lush', '산지 초원'], Suzuka: ['day', 'lush', ''], Catalunya: ['day', 'dry', '마른 풀'], Hungaroring: ['day', 'dry', '마른 풀'], Portimao: ['day', 'dry', '마른 풀'], Mexico: ['day', 'dry', ''], Texas: ['day', 'dry', ''] };
+const ENV_SKY = { day: [[0.60, 0.72, 0.84], [0.14, 0.33, 0.70], 0], dusk: [[0.62, 0.36, 0.20], [0.06, 0.09, 0.26], 0.45], night: [[0.035, 0.045, 0.085], [0.004, 0.006, 0.016], 1] };
+function trackEnv(name) { const sel = $('oTime') ? $('oTime').value : 'auto', key = String(name || '').replace(/_(Short|Reverse)$/, ''), t = ENV_T[key] || ['day', 'grass', ''], tm = sel === 'auto' ? t[0] : sel, k = tm + '|' + t[1];
+  if (trackEnv.k !== k) { const sk = ENV_SKY[tm], g = ENV_G[t[1]]; trackEnv.k = k; trackEnv.v = { uSk1: sk[0], uSk2: sk[1], night: sk[2], uGc1: g[0], uGc2: g[1], mow: g[2], uKc: [0.50, 0.025, 0.035], tm, note: t[2], known: !!ENV_T[key] || /^(Melbourne|Shanghai|Montreal|Silverstone|Hockenheim|Monza|Brazil|Imola)$/.test(key) }; }
+  return trackEnv.v; }
 const SUN = (() => { const v = [0.55, 0.62, 0.45], l = Math.hypot(v[0], v[1], v[2]); return v.map(x => x / l); })();
 // 차 모양 만들기 --------------------------------------------------
 function meshBuilder() {
@@ -500,7 +521,7 @@ function glDraw(D, st, fr, bd, W, H, scn) {
   if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
   gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   const C = CAMV, A0 = st[0], gy = (A0 ? A0.y : 0) - 0.4, plain = scn ? 0 : 1;
-  const use = pr => { gl.useProgram(pr.p); const u = pr.u; gl.uniform3fv(u.uCam, C.pos); gl.uniform3fv(u.uR, C.r); gl.uniform3fv(u.uU, C.u); gl.uniform3fv(u.uF, C.f); gl.uniform4f(u.uProj, 2 * C.fl / W, 2 * C.fl / H, 0.4, 8000); if (u.uSun) gl.uniform3fv(u.uSun, SUN); return u; };
+  const use = pr => { gl.useProgram(pr.p); const u = pr.u; gl.uniform3fv(u.uCam, C.pos); gl.uniform3fv(u.uR, C.r); gl.uniform3fv(u.uU, C.u); gl.uniform3fv(u.uF, C.f); gl.uniform4f(u.uProj, 2 * C.fl / W, 2 * C.fl / H, 0.4, 8000); if (u.uSun) gl.uniform3fv(u.uSun, SUN); const E = trackEnv(D.meta.track); for (const k of ['uSk1', 'uSk2', 'uGc1', 'uGc2', 'uKc']) if (u[k]) gl.uniform3fv(u[k], E[k]); if (u.uEnv) gl.uniform2f(u.uEnv, E.night, E.mow); return u; };
   // 하늘과 땅
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(false);
   { const u = use(X.bg); gl.uniform1f(u.uGy, gy); gl.uniform1f(u.uPlain, plain); gl.bindVertexArray(X.vBg.a); gl.drawArrays(gl.TRIANGLES, 0, 3); }
@@ -548,11 +569,11 @@ function carLabel(g, c, s) { const top = P(s.x, s.y - 0.33 + 2.4, s.z); if (!top
 
 function draw() {
   const D = S.data, cv = $('cv'), [g, W, H] = setup(cv);
-  if (!D || !D.n || !D.cars.length) { $('gl').style.visibility = 'hidden'; g.fillStyle = '#9c9c9c'; g.font = '15px ' + F; g.textAlign = 'center'; g.fillText(S.mode === 'live' ? '게임 데이터를 기다리는 중… (트랙에 나가면 나타납니다)' : '왼쪽에서 사고를 고르세요', W / 2, H / 2); return; }
+  if (!D || !D.n || !D.cars.length) { $('gl').style.visibility = 'hidden'; g.fillStyle = '#9c9c9c'; g.font = '15px ' + F; g.textAlign = 'center'; g.fillText(S.mode === 'lap' ? '랩 비교 화면에서 두 랩을 고르면 여기에 3D 로 나타납니다' : S.mode === 'live' ? '게임 데이터를 기다리는 중… (트랙에 나가면 나타납니다)' : '왼쪽에서 사고를 고르세요', W / 2, H / 2); return; }
   const fr = frameAt(D, S.tNow), st = D.cars.map(c => carAt(c, fr));
   // 시점
   const A = st[0], B = st[1] || st[0];
-  if (A && (S.follow || S.cam === 'A' || S.cam === 'B' || S.mode === 'live')) { const m = B && S.cam !== 'A' && S.cam !== 'B' ? [(A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2] : null; const far = B && Math.hypot(A.x - B.x, A.z - B.z) > 120;
+  if (A && (S.follow || S.cam === 'A' || S.cam === 'B' || S.mode === 'live')) { const m = B && S.cam !== 'A' && S.cam !== 'B' ? [(A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2] : null; const far = B && Math.hypot(A.x - B.x, A.z - B.z) > Math.min(120, Math.max(12, S.dist * 1.1));
     const tg = S.cam === 'B' && B ? [B.x, B.y, B.z] : (S.cam === 'A' || !m || far) ? [A.x, A.y, A.z] : m; if (S.follow || S.cam === 'A' || S.cam === 'B') S.tgt = tg; }
   if (S.cam === 'A' || S.cam === 'B') { const s = S.cam === 'B' && B ? B : A; if (s) { S.yaw = Math.atan2(-s.fx, -s.fz); S.pitch = 0.32; S.dist = Math.max(14, Math.min(40, S.dist)); } }
   if (S.cam === 'top') { S.pitch = 1.45; }
@@ -589,7 +610,7 @@ function draw() {
       // 코너 번호 (코너 바깥쪽에 세움)
       for (const cn of G.corners) sign(cn.i, cn.name, '#ffffff', G.kin[cn.i] ? -G.kin[cn.i] : -1);
     }
-    $('trkNote').textContent = bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : '트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로 추정한 것이라 실제 트랙 경계와 다를 수 있습니다.'; }
+    $('trkNote').textContent = bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : '트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로 추정한 것이라 실제 트랙 경계와 다를 수 있습니다.'; { const E = trackEnv(D.meta.track); $('trkNote').textContent += ' 배경은 ' + ({ day: '주간', dusk: '해 질 녘', night: '야간' })[E.tm] + (E.note ? ' · ' + E.note : '') + ' 으로 그렸습니다(실제 그랑프리 기준, 게임에서 고른 시간대와 다를 수 있음).'; }; }
   // 지나온 길 (+ 이후 경로는 옅게)
   const fut = $('oFut').checked && !D.meta.live;
   if (GLon) glDraw(D, st, fr, bd, W, H, scn);
@@ -606,6 +627,7 @@ function draw() {
     g.strokeStyle = '#ffd60a'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r0 = 7, r1 = 15; g.moveTo(p[0] + Math.cos(a) * r0, p[1] + Math.sin(a) * r0 * 0.6); g.lineTo(p[0] + Math.cos(a) * r1, p[1] + Math.sin(a) * r1 * 0.6); } g.stroke(); }
   // 차량 (먼 것부터)
   D.cars.map((c, k) => ({ c, s: st[k], p: st[k] ? P(st[k].x, st[k].y, st[k].z) : null })).filter(o => o.p).sort((a, b) => b.p[2] - a.p[2]).forEach(o => GLon ? carLabel(g, o.c, o.s) : drawCar(g, o.c, o.s, 1));
+  if (D.meta.lapMode) lapDraw(g, W, H, D, st, bd);
   if (bd && bd.G && $('oMap').checked) { const G = bd.G, mw = Math.min(210, W * 0.3), mh = mw * 0.72, mx = W - mw - 10, my = 10, pad = 12, [x0, x1, z0, z1] = G.box, sc = Math.min((mw - pad * 2) / Math.max(1, x1 - x0), (mh - pad * 2) / Math.max(1, z1 - z0)), ox = mx + mw / 2 - (x0 + x1) / 2 * sc, oz = my + mh / 2 + (z0 + z1) / 2 * sc, M = (x, z) => [ox + x * sc, oz - z * sc];
     g.fillStyle = 'rgba(12,13,16,.82)'; g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.roundRect(mx, my, mw, mh, 8); g.fill(); g.stroke();
     g.strokeStyle = '#8b919b'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); G.cl.forEach((q, k) => { const p = M(q[0], q[1]); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); if (G.closed) g.closePath(); g.stroke();
@@ -629,12 +651,118 @@ function draw() {
       const bx = x + 78, bw = pw - 78 - 46; [['쓰로틀', s2.thr, '#35c759', y + 38], ['브레이크', s2.brk, '#ff453a', y + 60]].forEach(([nm2, v, col, by]) => { const f = Math.max(0, Math.min(1, v || 0)); g.textAlign = 'left'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(nm2, bx, by - 9); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(bx, by - 3, bw, 9, 3); g.fill(); if (f > 0.005) { g.fillStyle = col; g.beginPath(); g.roundRect(bx, by - 3, Math.max(4, bw * f), 9, 3); g.fill(); } g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 12px ' + F; g.fillText(Math.round(f * 100) + '%', x + pw - 10, by + 1); }); }); }
   g.fillStyle = '#9c9c9c'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('격자 한 칸 = 20 m', 8, H - 8);
   // 시간 표시
-  if (!D.meta.live) { const rel = S.tNow - D.tHit; $('tInfo').textContent = (rel < 0 ? '충돌 ' + (-rel).toFixed(2) + '초 전' : '충돌 ' + rel.toFixed(2) + '초 후'); $('tT').value = Math.round((S.tNow - D.t0) / Math.max(0.01, D.t1 - D.t0) * 1000); }
+  if (D.meta.lapMode) { $('tT').value = Math.round((S.tNow - D.t0) / Math.max(0.01, D.t1 - D.t0) * 1000); }
+  else if (!D.meta.live) { const rel = S.tNow - D.tHit; $('tInfo').textContent = (rel < 0 ? '충돌 ' + (-rel).toFixed(2) + '초 전' : '충돌 ' + rel.toFixed(2) + '초 후'); $('tT').value = Math.round((S.tNow - D.t0) / Math.max(0.01, D.t1 - D.t0) * 1000); }
   liveInfo(D, st);
   recFrame();
 }
 let raf = 0; function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 
+// ---------------------------------------------------------------- 랩 비교 3D: 랩 비교 화면에서 넘겨받은 두 랩(A = 기준, B = 내 랩)을 트랙 위에 올린다
+const LAP = { src: null, sync: localStorage.getItem('tr.lapSync') === 'time' ? 'time' : 'dist', R: null, L: 0, corners: [], pieces: [], cur: -2, edge: null };
+function lapHost() { try { if (window.parent !== window && parent.lap3dData) return parent; } catch (e) { } try { if (window.opener && opener.lap3dData) return opener; } catch (e) { } return null; }
+function lapLoad() { const h = lapHost(), c = h ? h.lap3dData() : null; if (!c || !c.lapA || !c.lapB || !c.lapA.x || !c.lapB.x) { LAP.src = null; S.data = null; $('lapList').innerHTML = ''; $('iTitle').textContent = '3D 주행 비교'; $('iBody').className = 'sub'; $('iBody').textContent = '랩 비교 화면에서 두 랩을 고르세요.'; schedule(); return; } LAP.src = c; S.tNow = 0; lapBuild(); }
+window.lapLoad = lapLoad;
+function lapRes(lap, n) {   // 1 m 격자로 맞춘다. 쓰로틀 · 브레이크 · 핸들은 % 그대로
+  const d = lap.d, m = d.length, keys = ['t', 'x', 'z', 'spd', 'thr', 'brk', 'str'], out = {}; for (const k of keys) out[k] = new Float32Array(n);
+  let j = 0; for (let i = 0; i < n; i++) { while (j < m - 2 && d[j + 1] < i) j++; const f = Math.max(0, Math.min(1, (i - d[j]) / Math.max(1e-6, d[j + 1] - d[j]))); for (const k of keys) { const a = lap[k]; out[k][i] = a && a.length === m ? a[j] + (a[j + 1] - a[j]) * f : 0; } }
+  let any = false; for (let i = 0; i < n; i += 7) if (out.spd[i] > 1) { any = true; break; }
+  if (!any) for (let i = 0; i < n; i++) { const a = Math.max(0, i - 5), b2 = Math.min(n - 1, i + 5), dt = (out.t[b2] - out.t[a]) / 1000; out.spd[i] = dt > 0 ? (b2 - a) / dt * 3.6 : 0; }   // 텔레메트리 비공개: 거리 · 시간으로 속도를 구한다
+  out.tel = !!(lap.meta && lap.meta.hasTel !== false) && any; return out; }
+function lapCorner(R, s, n) {   // 그 코너에서 이 랩이 한 일: 브레이크 시작 · 턴 인 · 가장 느린 곳 · 풀 스로틀로 돌아온 곳 · 가장 많이 꺾은 핸들
+  const lo = Math.max(0, s.apex - 60), hi = Math.min(n - 1, s.apex + 60); let ap = lo; for (let i = lo; i <= hi; i++) if (R.spd[i] < R.spd[ap]) ap = i;
+  const m = { ap, vmin: R.spd[ap], brake: null, lift: false, turn: null, thr: null, pk: 0 }; if (!R.tel) return m;
+  let z = null, best = null; const fin = () => { if (z && z.pk > 10 && z.e > s.start && (!best || z.pk > best.pk)) best = z; z = null; };
+  for (let i = Math.max(0, s.start - 80); i <= ap; i++) { if (R.brk[i] > 5) { if (!z) z = { s: i, pk: 0, e: i }; z.pk = Math.max(z.pk, R.brk[i]); z.e = i; } else fin(); } fin();
+  if (best) m.brake = best.s; else for (let i = Math.max(0, s.start - 80); i <= ap; i++) if (R.thr[i] < 80) { m.brake = i; m.lift = true; break; }
+  const from = m.brake != null ? m.brake : s.start; for (let i = from; i <= Math.min(n - 1, ap + 30); i++) m.pk = Math.max(m.pk, Math.abs(R.str[i]));
+  const th = Math.max(8, m.pk * 0.35); for (let i = from; i <= ap; i++) if (Math.abs(R.str[i]) >= th) { m.turn = i; break; }
+  for (let i = ap; i <= Math.min(n - 1, s.end); i++) if (R.thr[i] >= 98) { m.thr = i; break; }
+  return m; }
+function lapBuild() {
+  const src = LAP.src; if (!src) return; const la = src.lapA, lb = src.lapB, L = Math.round(src.L || la.meta.trackLength || la.d[la.d.length - 1]), n = L + 1;
+  const RA = lapRes(la, n), RB = lapRes(lb, n); LAP.R = [RA, RB]; LAP.L = L; LAP.edge = null; LAP.cur = -2;
+  const tA = la.meta.lapTimeMs / 1000, tB = lb.meta.lapTimeMs / 1000, tEnd = LAP.sync === 'dist' ? tA : Math.max(tA, tB), dt = 0.05, N = Math.max(2, Math.ceil(tEnd / dt) + 1), t = new Array(N);
+  const mk = () => ({ x: new Array(N), y: new Array(N).fill(0), z: new Array(N), fx: new Array(N), fz: new Array(N), spd: new Array(N), thr: new Array(N), brk: new Array(N), str: new Array(N), dist: new Float32Array(N) });
+  const dA = mk(), dB = mk();
+  const put = (o, q, R, pos) => { const i = Math.max(0, Math.min(n - 2, Math.floor(pos))), f = Math.max(0, Math.min(1, pos - i)), v = k => R[k][i] + (R[k][i + 1] - R[k][i]) * f; o.x[q] = v('x'); o.z[q] = v('z'); o.spd[q] = v('spd'); o.thr[q] = v('thr') / 100; o.brk[q] = v('brk') / 100; o.str[q] = v('str') / 100; o.dist[q] = pos; };
+  let ia = 0, ib = 0; const posAt = (R, ms, i) => { while (i < n - 2 && R.t[i + 1] < ms) i++; return [i, i + Math.max(0, Math.min(1, (ms - R.t[i]) / Math.max(1e-6, R.t[i + 1] - R.t[i])))]; };
+  for (let q = 0; q < N; q++) { t[q] = q * dt; const ms = t[q] * 1000; let pa, pb; [ia, pa] = posAt(RA, ms, ia); put(dA, q, RA, pa); if (LAP.sync === 'dist') pb = pa; else [ib, pb] = posAt(RB, ms, ib); put(dB, q, RB, pb); }
+  for (const o of [dA, dB]) for (let q = 0; q < N; q++) { const a = Math.max(0, q - 1), b2 = Math.min(N - 1, q + 1), vx = o.x[b2] - o.x[a], vz = o.z[b2] - o.z[a], l = Math.hypot(vx, vz); if (l > 1e-4) { o.fx[q] = vx / l; o.fz[q] = vz / l; } else { o.fx[q] = q ? o.fx[q - 1] : 1; o.fz[q] = q ? o.fz[q - 1] : 0; } }
+  const nm = m => (m.driver || '?') + (m.lap ? ' L' + m.lap : '');
+  const D = prep({ t, cars: { 0: dA, 1: dB }, meta: { track: la.meta.track, trackLength: L, lapMode: true, refs: [0, 1], player: -1, cars: [{ i: 0, name: nm(la.meta) }, { i: 1, name: nm(lb.meta) }], events: [] } });
+  D.cars.forEach((c, k) => { c.tel = LAP.R[k].tel; });
+  S.data = D; S.tNow = Math.min(S.tNow, D.t1); S.playing = false; $('play').textContent = '▶ 재생';
+  S.track = { x: la.x, z: la.z, d: la.d, spd: Array.from(RA.spd).length ? la.d.map(v => RA.spd[Math.max(0, Math.min(n - 1, Math.round(v)))]) : la.spd, t: la.t, meta: la.meta || {} }; S.trackKey = 'lap';
+  // 코너와 미니 섹터 (랩 비교 화면과 같은 구간 · 같은 규칙)
+  LAP.corners = (src.segs || []).filter(s => s.apex != null).map(s => ({ name: s.short || s.name, start: s.start, end: s.end, apex: s.apex, loss: s.loss, diag: s.diag || '', mA: lapCorner(RA, s, n), mB: lapCorner(RB, s, n) }));
+  const secs = src.secs && src.secs.length >= 3 ? src.secs : [{ start: 0, end: n - 1 }], avg = (n - 1) / secs.length, dl = src.delta; LAP.pieces = [];
+  secs.forEach((sc, si) => { const cnt = secs.length < 3 ? 24 : (sc.end - sc.start >= avg ? 8 : 7); for (let k = 0; k < cnt; k++) { const a = Math.round(sc.start + (sc.end - sc.start) * k / cnt), e = Math.round(sc.start + (sc.end - sc.start) * (k + 1) / cnt); LAP.pieces.push({ a, e, sec: si, no: k + 1, loss: dl ? dl[Math.min(n - 1, e)] - dl[Math.min(n - 1, a)] : 0 }); } });
+  $('lsDist').classList.toggle('on', LAP.sync === 'dist'); $('lsTime').classList.toggle('on', LAP.sync === 'time');
+  $('lapList').innerHTML = LAP.corners.length ? LAP.corners.map((c, k) => `<div class="it" data-k="${k}"><span>${esc(c.name)}</span><b class="${c.loss > 0.02 ? 'lossT' : c.loss < -0.02 ? 'gainT' : ''}">${(c.loss >= 0 ? '+' : '−') + Math.abs(c.loss).toFixed(3)}</b></div>`).join('') : '<p class="sub">코너를 찾지 못했습니다.</p>';
+  $('iTitle').textContent = '3D 주행 비교'; lapInfo(-1); schedule();
+}
+const lapT = s => { const m = Math.floor(s / 60); return (m ? m + ':' : '') + (m ? (s % 60).toFixed(3).padStart(6, '0') : s.toFixed(3)); };
+const lapXZ = (k, i) => { const R = LAP.R[k], q = Math.max(0, Math.min(LAP.L, Math.round(i))); return [S.flip ? -R.x[q] : R.x[q], R.z[q]]; };
+const lapLossCol = (v, a) => { const f = Math.min(1, Math.abs(v) / 0.05); return Math.abs(v) < 0.004 ? `rgba(150,156,166,${a})` : v > 0 ? `rgba(${Math.round(150 + 105 * f)},${Math.round(110 - 40 * f)},${Math.round(104 - 40 * f)},${a})` : `rgba(${Math.round(110 - 40 * f)},${Math.round(170 + 60 * f)},${Math.round(120 - 10 * f)},${a})`; };
+function lapInfo(ci) {   // 오른쪽 칸: 두 랩과 지금 코너에서의 차이 · 고칠 점
+  const src = LAP.src; if (!src) return; const a = src.lapA.meta, b = src.lapB.meta, gap = (b.lapTimeMs - a.lapTimeMs) / 1000, f0 = v => Math.round(v);
+  let h = `<table><tbody><tr><td><span class="ca">A · 기준</span></td><td>${esc(a.driver || '')}${a.lap ? ' L' + a.lap : ''}</td><td><b>${lapT(a.lapTimeMs / 1000)}</b></td></tr><tr><td><span class="cb">B · 내 랩</span></td><td>${esc(b.driver || '')}${b.lap ? ' L' + b.lap : ''}</td><td><b>${lapT(b.lapTimeMs / 1000)}</b></td></tr><tr><td>B − A</td><td></td><td><b class="${gap > 0 ? 'lossT' : 'gainT'}">${(gap >= 0 ? '+' : '−') + Math.abs(gap).toFixed(3)}</b></td></tr></tbody></table>`;
+  const c = LAP.corners[ci];
+  if (!c) h += '<p class="sub" style="margin-top:10px">코너에 가까워지면 여기에 그 코너의 브레이크 · 턴 인 · 풀 스로틀 지점 비교와 고칠 점이 나옵니다. 왼쪽 목록에서 코너를 눌러 바로 갈 수 있습니다.</p>';
+  else { const A = c.mA, B = c.mB, bef = v => v == null ? '–' : f0(c.apex - v) + ' m 전', aft = v => v == null ? '–' : f0(v - c.apex) + ' m 후', df = (x, y, late, early) => x == null || y == null ? '' : Math.abs(y - x) < 3 ? '같음' : `<span class="${(y - x > 0) === (late === 'bad') ? 'lossT' : 'gainT'}">${f0(Math.abs(y - x))} m ${y - x > 0 ? '늦게' : '일찍'}</span>`;
+    const ks = LAP.kerb ? LAP.kerb[ci] : null, kb = v => v == null || ks == null ? '–' : Math.abs(v - ks) < 2 ? '연석 시작점' : f0(Math.abs(v - ks)) + ' m ' + (v < ks ? '전' : '지나서');
+    h += `<div class="secn">${esc(c.name)} <span style="font-weight:400">· 이 코너 손익 <b class="${c.loss > 0.02 ? 'lossT' : c.loss < -0.02 ? 'gainT' : ''}">${(c.loss >= 0 ? '+' : '−') + Math.abs(c.loss).toFixed(3)}초</b></span></div><table><thead><tr><th></th><th><span class="ca">A</span></th><th><span class="cb">B</span></th><th>B 가</th></tr></thead><tbody>
+      <tr><td title="가장 세게 밟은 브레이크가 시작된 곳 (에이펙스 기준)">${A.lift || B.lift ? '감속 시작' : '브레이크 시작'}</td><td>${bef(A.brake)}</td><td>${bef(B.brake)}</td><td>${df(A.brake, B.brake, 'neutral')}</td></tr>
+      <tr><td title="안쪽 연석(추정)이 시작되는 곳을 기준으로 한 브레이크 시작 위치">　연석 기준</td><td>${kb(A.brake)}</td><td>${kb(B.brake)}</td><td></td></tr>
+      <tr><td title="핸들을 이 코너 최대 각도의 35% 이상 꺾기 시작한 곳">턴 인</td><td>${bef(A.turn)}</td><td>${bef(B.turn)}</td><td>${df(A.turn, B.turn, 'neutral')}</td></tr>
+      <tr><td>최대 핸들 각</td><td>${A.pk ? f0(A.pk) + '%' : '–'}</td><td>${B.pk ? f0(B.pk) + '%' : '–'}</td><td>${A.pk && B.pk && Math.abs(B.pk - A.pk) >= 3 ? `<span class="${B.pk > A.pk ? 'lossT' : 'gainT'}">${f0(Math.abs(B.pk - A.pk))}%p ${B.pk > A.pk ? '더' : '덜'}</span>` : A.pk && B.pk ? '같음' : ''}</td></tr>
+      <tr><td>최저 속도</td><td>${f0(A.vmin)} km/h</td><td>${f0(B.vmin)} km/h</td><td>${Math.abs(B.vmin - A.vmin) >= 2 ? `<span class="${B.vmin < A.vmin ? 'lossT' : 'gainT'}">${f0(Math.abs(B.vmin - A.vmin))} km/h ${B.vmin < A.vmin ? '느림' : '빠름'}</span>` : '같음'}</td></tr>
+      <tr><td title="에이펙스를 지나 쓰로틀이 98% 이상으로 돌아온 곳">풀 스로틀</td><td>${aft(A.thr)}</td><td>${aft(B.thr)}</td><td>${df(A.thr, B.thr, 'bad')}</td></tr></tbody></table>`;
+    const tips = [], dB = A.brake != null && B.brake != null ? B.brake - A.brake : null, dT = A.turn != null && B.turn != null ? B.turn - A.turn : null, dV = B.vmin - A.vmin, dF = A.thr != null && B.thr != null ? B.thr - A.thr : null;
+    if (dB != null && dB < -8) tips.push(`브레이크를 A보다 <b>${f0(-dB)} m 일찍</b> 밟습니다. 빨강 ▼ 표시를 보고 ${f0(-dB)} m 더 깊이 들어가 보세요.`);
+    if (dB != null && dB > 8 && (dV < -3 || c.loss > 0.03)) tips.push(`브레이크가 A보다 <b>${f0(dB)} m 늦어</b> 진입 속도가 넘칩니다. 조금 일찍 밟고 코너 안에서 속도를 지키는 편이 빠릅니다.`);
+    if (dT != null && Math.abs(dT) > 6) tips.push(`턴 인이 A보다 <b>${f0(Math.abs(dT))} m ${dT > 0 ? '늦습니다' : '이릅니다'}</b>. 흰 ◆ 표시가 A 가 핸들을 꺾기 시작한 곳입니다.`);
+    if (A.pk && B.pk && B.pk - A.pk >= 8) tips.push(`핸들을 A보다 <b>${f0(B.pk - A.pk)}%p 더</b> 꺾습니다. 진입 속도가 높거나 라인이 안쪽으로 좁아 차가 밀리는 경우가 많습니다.`);
+    if (dV < -4) tips.push(`코너 최저 속도가 <b>${f0(-dV)} km/h 낮습니다</b>. 브레이크를 조금 일찍 풀어 속도를 더 가져가 보세요.`);
+    if (dF != null && dF > 8) tips.push(`풀 스로틀이 A보다 <b>${f0(dF)} m 늦습니다</b>. 초록 ▲ 표시가 A 가 끝까지 밟은 곳입니다.`);
+    if (!A.brake && !A.turn && !B.brake) tips.push('이 랩에는 페달 · 핸들 기록이 없어(텔레메트리 비공개) 위치와 속도만 비교합니다.');
+    if (!tips.length) tips.push(Math.abs(c.loss) < 0.02 ? 'A 와 거의 같게 달렸습니다.' : c.loss < 0 ? '이 코너는 B 가 더 빠릅니다.' : '지점은 비슷합니다. 두 주행선의 폭 차이(안쪽 · 바깥쪽)를 화면에서 비교해 보세요.');
+    h += `<div id="verdict"><b>이 코너에서 고칠 점</b><ul style="margin:4px 0 0;padding-left:18px">${tips.map(x => '<li>' + x + '</li>').join('')}</ul></div>`; }
+  h += '<div id="nowTbl"></div><p class="sub" style="margin-top:8px">표시: <span style="color:#ff5a52">▼</span> 브레이크 시작 · ◆ 턴 인 · <span style="color:#ffd60a">●</span> 가장 느린 곳 · <span style="color:#4ade80">▲</span> 풀 스로틀. 테두리 색이 파랑이면 A, 주황이면 B 입니다. 트랙 위 띠 색은 그 미니 섹터에서 B 가 번(초록) · 잃은(빨강) 시간입니다. 랩 파일에 높낮이가 없어 트랙은 평평하게 그려지고, 연석 위치는 굽은 정도로 추정한 것입니다.</p>';
+  $('iBody').className = ''; $('iBody').innerHTML = h;
+}
+function lapDraw(g, W, H, D, st, bd) {
+  const RA = LAP.R && LAP.R[0]; if (!RA) return; const fr = frameAt(D, S.tNow), dA = D.cars[0].d.dist, dNow = dA[fr.i] + (dA[Math.min(D.n - 1, fr.i + 1)] - dA[fr.i]) * fr.f, n = LAP.L + 1, y0 = -0.3;
+  // 트랙의 거리 → 띠 위치 (미니 섹터 경계선, 연석 시작)
+  if (bd && bd.G && (!LAP.edge || LAP.edgeBd !== bd)) { const G = bd.G, idx = m => { let lo = 0, hi = G.n - 1; while (hi - lo > 1) { const md = (lo + hi) >> 1; if (G.dd[md] <= m) lo = md; else hi = md; } return lo; };
+    LAP.edge = LAP.pieces.map(p => idx(p.a)); LAP.edgeBd = bd; LAP.kerb = LAP.corners.map(c => { let i = idx(c.apex), k = 0; while (k < 40 && !G.kin[i] && i > 0) { i--; k++; } if (!G.kin[i]) return null; while (i > 0 && G.kin[i - 1]) i--; return G.dd[i]; }); LAP.cur = -2; }
+  // B 주행선을 미니 섹터 손익 색으로 (가까운 구간만)
+  g.lineCap = 'round'; for (const p of LAP.pieces) { if (p.e < dNow - 220 || p.a > dNow + 480) continue; g.strokeStyle = lapLossCol(p.loss, 0.95); g.lineWidth = 4; let prev = null; g.beginPath(); for (let i = p.a; i <= p.e; i += 3) { const q = lapXZ(1, i), pt = P(q[0], y0, q[1]); if (pt && prev && pt[2] < 520) { g.moveTo(prev[0], prev[1]); g.lineTo(pt[0], pt[1]); } prev = pt && pt[2] < 520 ? pt : null; } g.stroke(); }
+  // 미니 섹터 경계선과 그 칸의 손익
+  if (bd && LAP.edge) LAP.pieces.forEach((p, k) => { if (p.a < dNow - 150 || p.a > dNow + 420) return; const i = LAP.edge[k], a = P(bd.L[i][0], bd.L[i][1] + 0.04, bd.L[i][2]), b = P(bd.R[i][0], bd.R[i][1] + 0.04, bd.R[i][2]); if (!a || !b || a[2] > 480) return;
+    g.strokeStyle = p.no === 1 ? '#ffd60a' : 'rgba(255,255,255,.75)'; g.lineWidth = p.no === 1 ? 2.4 : 1.4; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
+    const m = lapXZ(0, (p.a + p.e) / 2), pm = P(m[0], 1.2, m[1]); if (pm && pm[2] < 300) { const txt = (p.loss >= 0 ? '+' : '−') + Math.abs(p.loss).toFixed(3), fs = Math.max(10, Math.min(13, 700 / pm[2])); g.font = 'bold ' + fs + 'px ' + F; const w = g.measureText(txt).width + 8; g.fillStyle = 'rgba(12,13,16,.8)'; g.beginPath(); g.roundRect(pm[0] - w / 2, pm[1] - fs / 2 - 3, w, fs + 6, 4); g.fill(); g.fillStyle = lapLossCol(p.loss, 1); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, pm[0], pm[1]); } });
+  // 지금 코너
+  let ci = -1; LAP.corners.forEach((c, k) => { if (dNow >= Math.min(c.start, (c.mA.brake != null ? c.mA.brake : c.start)) - 120 && dNow <= c.end) ci = k; });
+  // 코너 지점 표시: 브레이크 ▼ · 턴 인 ◆ · 가장 느린 곳 ● · 풀 스로틀 ▲ (기둥 위에 세운다)
+  const mark = (k, i, kind, lab) => { if (i == null) return; const q = lapXZ(k, i), a = P(q[0], y0, q[1]), b = P(q[0], y0 + 1.7 + k * 0.5, q[1]); if (!a || !b || b[2] > 420) return; const col = kind === 'b' ? '#ff5a52' : kind === 't' ? '#ffffff' : kind === 'a' ? '#ffd60a' : '#4ade80', ring = D.cars[k].col, r = Math.max(5, Math.min(10, 520 / b[2]));
+    g.strokeStyle = ring; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.fillStyle = ring; g.beginPath(); g.arc(a[0], a[1], 2.5, 0, 7); g.fill();
+    g.fillStyle = col; g.strokeStyle = ring; g.lineWidth = 2.2; g.beginPath(); if (kind === 'b') { g.moveTo(b[0] - r, b[1] - r); g.lineTo(b[0] + r, b[1] - r); g.lineTo(b[0], b[1] + r * 0.9); } else if (kind === 'f') { g.moveTo(b[0] - r, b[1] + r * 0.8); g.lineTo(b[0] + r, b[1] + r * 0.8); g.lineTo(b[0], b[1] - r); } else if (kind === 't') { g.moveTo(b[0], b[1] - r); g.lineTo(b[0] + r, b[1]); g.lineTo(b[0], b[1] + r); g.lineTo(b[0] - r, b[1]); } else g.arc(b[0], b[1], r * 0.85, 0, 7); g.closePath(); g.fill(); g.stroke();
+    if (lab && b[2] < 260) { g.font = 'bold 12px ' + F; const w = g.measureText(lab).width + 10; g.fillStyle = 'rgba(12,13,16,.86)'; g.strokeStyle = ring; g.lineWidth = 1.2; g.beginPath(); g.roundRect(b[0] + r + 4, b[1] - 10, w, 20, 4); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, b[0] + r + 9, b[1]); } };
+  LAP.corners.forEach((c, k) => { if (c.end < dNow - 200 || c.start > dNow + 520) return; const near = k === ci; [c.mA, c.mB].forEach((m, car) => { const L2 = car ? 'B' : 'A', bf = v => Math.round(c.apex - v);
+      mark(car, m.brake, 'b', near ? `${L2} ${m.lift ? '감속' : '브레이크'} · ${bf(m.brake)} m 전` : ''); mark(car, m.turn, 't', near ? `${L2} 턴 인 · ${bf(m.turn)} m 전` : ''); mark(car, m.ap, 'a', near ? `${L2} ${Math.round(m.vmin)} km/h` : ''); mark(car, m.thr, 'f', near ? `${L2} 풀 스로틀 · ${Math.round(m.thr - c.apex)} m 후` : ''); }); });
+  // 위쪽 미니 섹터 막대 (랩 비교 화면의 섹터 막대와 같은 칸)
+  { const mapW = $('oMap').checked && bd && bd.G ? Math.min(210, W * 0.3) + 20 : 10, x0 = 10, bw = Math.max(200, W - mapW - x0), np = LAP.pieces.length, gap = 8, ns = LAP.pieces.length ? LAP.pieces[np - 1].sec + 1 : 1, unit = (bw - gap * (ns - 1) - 16) / np; let x = x0 + 8, ps = -1;
+    g.fillStyle = 'rgba(12,13,16,.82)'; g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x0, 10, bw, 46, 8); g.fill(); g.stroke();
+    const src = LAP.src, secs = src.secs && src.secs.length >= 3 ? src.secs : null;
+    LAP.pieces.forEach(p => { if (p.sec !== ps) { if (ps >= 0) x += gap; ps = p.sec; g.font = 'bold 11px ' + F; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#9ca0aa'; g.fillText(secs ? 'S' + (p.sec + 1) : 'LAP', x, 22); if (secs) { const ls = secs[p.sec].loss, tx = (ls >= 0 ? '+' : '−') + Math.abs(ls).toFixed(3); g.fillStyle = lapLossCol(ls, 1); g.fillText(tx, x + 22, 22); } }
+      const on = dNow >= p.a && dNow < p.e, done = dNow >= p.e; if (on) { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - 1, 31, unit - 1, 20, 4); g.fill(); }
+      g.fillStyle = done || on ? lapLossCol(p.loss, 1) : lapLossCol(p.loss, 0.32); g.beginPath(); g.roundRect(x + 1, 33, unit - 5, 16, 3); g.fill(); x += unit; });
+    const dl = src.delta ? src.delta[Math.max(0, Math.min(n - 1, Math.round(dNow)))] : 0, cn = ci >= 0 ? LAP.corners[ci].name + ' · ' : '';
+    $('tInfo').textContent = cn + Math.round(dNow) + ' m · A ' + lapT(RA.t[Math.max(0, Math.min(n - 1, Math.round(dNow)))] / 1000) + ' · B ' + (dl >= 0 ? '+' : '−') + Math.abs(dl).toFixed(3); }
+  if (ci !== LAP.cur) { LAP.cur = ci; lapInfo(ci); for (const el of $('lapList').children) el.classList.toggle('on', +el.dataset.k === ci); }
+}
 // ---------------------------------------------------------------- 판단 근거
 function evidence(D) {
   const pe = D.ev.find(e => e.b >= 0) || D.ev[0]; if (!pe) return null;
@@ -691,8 +819,13 @@ function fiaJudge(D, E) {
   const blame = (who, why, rule, conf) => { o.fault = who; o.title = `주 책임: ${who === 'att' ? an : dn}`; o.why = why; o.rule = rule; if (conf) o.conf = conf; };
   const racing = (why, rule) => { o.title = '레이싱 인시던트 (한쪽 과실로 보기 어려움)'; o.why = why; o.rule = rule; };
   const hold = (why, rule) => { o.title = '판단 보류 (화면 확인 필요)'; o.why = why; o.rule = rule; o.conf = '낮음'; };
+  // 접촉 전에 이미 중심을 잃었나: 차가 향한 방향이 실제 진행 방향과 37도 넘게 어긋나거나, 2초 사이 속도가 30% 아래로 떨어져 거의 멈춘 경우
+  const lost = c => { const a = at(c, tc - 0.35), p = at(c, tc - 0.55), q = at(c, tc - 0.15), e = at(c, tc - 2); if (!a || !p || !q) return false; const vx = q.x - p.x, vz = q.z - p.z, sp = Math.hypot(vx, vz) / 0.4;
+    if (sp > 6 && (vx * a.fx + vz * a.fz) / (sp * 0.4) < 0.8) return true; return !!(e && e.v > 80 && a.v < e.v * 0.3 && sp < 12); };
   let ent = null, gap = 0;
   if (E.r0.dist > 9) hold(`기록상 두 차가 가장 가까웠을 때도 ${f1(E.r0.dist)} m 떨어져 있었습니다. 서로 닿은 사고가 아닐 수 있어(페널티만 기록된 경우 등) 과실을 판단하지 않았습니다.`, '');
+  else if (lost(def)) hold(`${dn}이 접촉 전에 이미 스핀했거나 거의 멈춰 있었습니다(차가 향한 방향이 진행 방향과 크게 어긋나거나 속도가 급히 떨어짐). 추월 기준을 적용할 상황이 아닙니다. 먼저 중심을 잃은 원인과, 뒤따르던 ${an}에게 피할 시간이 있었는지를 화면에서 확인하세요.`, '');
+  else if (lost(att)) hold(`${an}이 접촉 전에 이미 차를 제어하지 못하고 있었습니다(차가 향한 방향이 진행 방향과 크게 어긋남). 추월 기준을 적용할 상황이 아닙니다. 중심을 잃은 원인이 앞선 접촉인지 단독 실수인지 화면에서 확인하세요.`, '');
   else if (rearEnd) {
     if (phase === 'straight' && bDef && bDef.mx > 0.5) hold(`뒤차(${an})가 앞차를 뒤에서 받았지만, 앞차(${dn})가 코너가 아닌 곳에서 브레이크를 ${Math.round(bDef.mx * 100)}% 밟았습니다. 앞차의 비정상 제동인지 화면에서 확인하세요.`, RULE.rear);
     else if (mD > 2.5 && bDef && bDef.mx > 0.3) blame('def', `앞차(${dn})가 제동 중에 상대 쪽으로 초속 ${f1(mD)} m 움직였습니다. 제동 중 진로 변경은 허용되지 않습니다.`, RULE.str);
@@ -856,9 +989,12 @@ $('recBtn').onclick = () => {
 // 새 사고 알림: 5초마다 목록을 확인해, 실시간 화면에서는 버튼으로 알리고 사고 기록 화면에서는 목록을 새로 읽는다
 { let base = -1; const nb = $('newInc'); nb.onclick = () => { nb.style.display = 'none'; setMode('rec'); };
   setInterval(async () => { try { const r = await fetch('/api/incident/list', { cache: 'no-store' }); if (!r.ok) return; const n = (await r.text()).split('\n').filter(x => x.trim()).length; if (base < 0) { base = n; return; }
-      if (n > base) { if (S.mode === 'live') { nb.textContent = '새 사고 ' + (n - base) + '건 기록됨 — 보기'; nb.style.display = ''; } else { base = n; nb.style.display = 'none'; loadList(); } } else if (n < base) base = n; } catch (e) { } }, 5000); }
+      if (S.mode === 'lap') return; if (n > base) { if (S.mode === 'live') { nb.textContent = '새 사고 ' + (n - base) + '건 기록됨 — 보기'; nb.style.display = ''; } else { base = n; nb.style.display = 'none'; loadList(); } } else if (n < base) base = n; } catch (e) { } }, 5000); }
+$('lsDist').onclick = () => { LAP.sync = 'dist'; localStorage.setItem('tr.lapSync', 'dist'); lapBuild(); }; $('lsTime').onclick = () => { LAP.sync = 'time'; localStorage.setItem('tr.lapSync', 'time'); lapBuild(); };
+$('lapList').onclick = e => { const it = e.target.closest('.it'); if (!it || !LAP.R) return; const c = LAP.corners[+it.dataset.k], m = Math.max(0, (c.mA.brake != null ? c.mA.brake : c.start) - 90); S.tNow = Math.min(S.data.t1, LAP.R[0].t[m] / 1000); S.follow = true; $('oFollow').checked = true; schedule(); };
+$('oTime').onchange = schedule;
 window.addEventListener('resize', schedule);
-setMode(location.hash === '#rec' ? 'rec' : 'live');
+if (new URLSearchParams(location.search).get('lap') === '1') { document.body.classList.add('lap'); S.mode = 'lap'; S.dist = 46; S.pitch = 0.55; $('oDir').checked = false; lapLoad(); } else setMode(location.hash === '#rec' ? 'rec' : 'live');
 </script>
 </body>
 </html>

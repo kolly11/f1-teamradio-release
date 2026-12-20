@@ -285,6 +285,12 @@
           <div><canvas id="rl"></canvas>
             <div class="row" style="margin-top:6px"><button id="rlPlay">▶ 재생</button><button id="rlPrev">◀ 이전 구간</button><button id="rlNext">다음 구간 ▶</button><button id="rlAll">전체 트랙</button><label class="sub"><input type="checkbox" id="rlFollow"> 차량 따라가기 (확대)</label></div>
             <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 점선 = A</b> · <b style="color:var(--b)">주황 점선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀스로틀 복귀 지점(각 랩의 색). <b>점선</b> = 미니 섹터 경계(위 섹터 막대의 칸과 같음, 숫자는 출발선부터의 거리) · 점선 사이의 색과 숫자 = 그 미니 섹터에서 B가 번/잃은 시간. 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
+      <div class="card" id="l3dCard"><h2>3D 주행 비교 <span class="sub">— 두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 같은 자리에서 비교합니다. 트랙 위 띠 색 = 미니 섹터별 손익</span></h2>
+        <div class="row"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button><span class="sub">시점 「B 뒤」를 고르면 내 차를 뒤에서 따라가며 A 의 지점 표시를 볼 수 있습니다.</span></div>
+        <iframe id="l3d" title="3D 주행 비교" style="display:none;width:100%;height:800px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></div>
+      <div class="card" id="pgCard"><h2>발전 가이드 <span class="sub">— 같은 기준 랩(A)에 예전 내 랩과 지금 내 랩(B)을 대 보고, 어디가 늘었고 어디를 더 고치면 좋은지 정리합니다</span></h2>
+        <div class="row"><span class="sub">비교할 예전 랩</span><select id="pgSel" style="max-width:420px"></select></div>
+        <div id="pgBody" class="sub" style="margin-top:8px"></div></div>
       <div class="card"><h2>한눈에 보기 — 어디서 차이 났나 <span class="sub">빨강: B가 느린 코너 · 초록: B가 빠른 코너 · 숫자 = 그 코너에서 잃은(+) / 번(−) 시간(초) · 막대나 맵의 코너를 누르면 강조됩니다</span></h2><div id="ov"></div></div>
       <div class="mid">
         <div class="card"><h2>트랙 맵 <span class="sub">— 빨강: B가 시간을 잃는 곳 · 초록: B가 더 빠른 곳</span>
@@ -2314,5 +2320,46 @@ function colResizer(o) {
     }catch(e){} }
   s.addEventListener('change',()=>{ const q=new URLSearchParams(location.search); q.set('mate',s.value); sessionStorage.setItem('tr.mate',s.value); location.search=q.toString(); });
   load(); setInterval(load,5000); })();</script>
+<script>
+// ---- 발전 가이드: 같은 드라이버 · 같은 트랙의 예전 랩(기본: 저장된 첫 랩)과 지금 랩을 같은 기준 랩에 대 본다
+const PG={pick:'',tok:0};
+async function renderProgress(){
+  const cmp=S.cmp, body=$('pgBody'), sel=$('pgSel'); if(!cmp||!body) return; const a=cmp.lapA.meta, b=cmp.lapB.meta, tok=++PG.tok;
+  const key=m=>(m.date||'')+'|'+String(m.lap||0).padStart(3,'0');
+  const old=allMeta().filter(m=>m.driver===b.driver&&m.track===b.track&&m.file!==b.file&&m.file!==a.file&&m.lapTimeMs>0&&m.valid&&!m.flashback&&key(m)<key(b)).sort((x,y)=>key(x).localeCompare(key(y)));
+  if(!old.length){ sel.innerHTML=''; sel.disabled=true; body.innerHTML=`${esc(b.driver)} 의 이 트랙 랩 중 지금 랩(B)보다 먼저 저장된 유효 랩이 없습니다. 연습한 뒤의 랩을 B 로 고르면, 처음 랩과 견줘 얼마나 늘었는지가 여기에 나옵니다.`; return; }
+  sel.disabled=false; sel.innerHTML=old.map((m,i)=>`<option value="${esc(m.file)}">${i===0?'첫 랩 · ':''}${esc((m.date||'').slice(5,16))} · L${m.lap} · ${fmtT(m.lapTimeMs)}</option>`).join('');
+  if(old.some(m=>m.file===PG.pick)) sel.value=PG.pick; else sel.value=old[0].file;
+  const bm=old.find(m=>m.file===sel.value); body.textContent='계산 중…';
+  let lap0; try{ lap0=await getLap(bm.file); }catch(e){ if(tok===PG.tok) body.textContent='예전 랩 파일을 읽을 수 없습니다.'; return; }
+  if(tok!==PG.tok) return; const c0=compare(cmp.lapA,lap0), c1=cmp, n=Math.min(c0.segs.length,c1.segs.length);
+  const g0=(lap0.meta.lapTimeMs-a.lapTimeMs)/1000, g1=(b.lapTimeMs-a.lapTimeMs)/1000, dl=(b.lapTimeMs-lap0.meta.lapTimeMs)/1000;
+  const rows=[]; for(let i=0;i<n;i++){ const s0=c0.segs[i], s1=c1.segs[i]; rows.push({i,name:s1.name,l0:s0.loss,l1:s1.loss,imp:s0.loss-s1.loss,s0,s1}); }
+  const cls=v=>v>0.02?'lossT':v<-0.02?'gainT':'', better=rows.filter(r=>r.imp>0.02).sort((x,y)=>y.imp-x.imp).slice(0,3), worse=rows.filter(r=>r.imp<-0.02).sort((x,y)=>x.imp-y.imp).slice(0,3), todo=rows.filter(r=>r.l1>0.03).sort((x,y)=>y.l1-x.l1).slice(0,3);
+  // 그 코너에서 무엇이 바뀌었나 (A 기준 차이의 변화)
+  const how=r=>{ const o=[], f=(k,unit,word,pos,neg)=>{ const x=r.s0[k], y=r.s1[k]; if(x==null||y==null||Math.abs(x-y)<(unit==='m'?5:2)) return; const t=v=>Math.abs(v)<(unit==='m'?3:1)?'A 와 같음':'A보다 '+Math.round(Math.abs(v))+unit+' '+(v>0?pos:neg); o.push(`${word}: ${t(x)} → <b>${t(y)}</b>`); };
+    f('dBrake','m','브레이크','늦게','일찍'); f('dV',' km/h','최저 속도','빠름','느림'); f('dThr','m','풀 스로틀','늦게','일찍'); return o.join(' · '); };
+  const li=(r,extra)=>`<li><b>${esc(r.name)}</b> <span class="${cls(r.l0)}">${sgn(r.l0)}</span> → <span class="${cls(r.l1)}">${sgn(r.l1)}</span> <span class="sub">(${r.imp>=0?'':'+'}${(-r.imp).toFixed(3)}초)</span>${how(r)?'<br><span class="sub">'+how(r)+'</span>':''}${extra?'<br>'+extra:''}</li>`;
+  let h=`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px">
+    <div class="card"><div class="sub">내 랩 타임</div><div class="big">${fmtT(lap0.meta.lapTimeMs)} → ${fmtT(b.lapTimeMs)}</div><div class="${dl<0?'gainT':dl>0?'lossT':'sub'}" style="font-weight:700">${sgn(dl)} 초 ${dl<0?'빨라짐':dl>0?'느려짐':''}</div></div>
+    <div class="card"><div class="sub">기준 랩(A)과의 차이</div><div class="big"><span class="${cls(g0)}">${sgn(g0)}</span> → <span class="${cls(g1)}">${sgn(g1)}</span></div><div class="sub">${g0>0&&g1<g0?'차이의 '+Math.round((g0-Math.max(0,g1))/g0*100)+'%를 줄였습니다':''}</div></div>
+    <div class="card"><div class="sub">구간 수</div><div class="big"><span class="gainT">${rows.filter(r=>r.imp>0.02).length}</span> 늘고 · <span class="lossT">${rows.filter(r=>r.imp<-0.02).length}</span> 줄고</div><div class="sub">나머지 ${rows.filter(r=>Math.abs(r.imp)<=0.02).length}곳은 비슷 (±0.02초)</div></div></div>`;
+  h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start"><div><b class="gainT">가장 많이 는 곳</b><ul style="margin:4px 0 10px;padding-left:18px;color:var(--text)">${better.length?better.map(r=>li(r)).join(''):'<li class="sub">0.02초 넘게 는 구간이 아직 없습니다.</li>'}</ul>
+    <b class="lossT">오히려 느려진 곳</b><ul style="margin:4px 0 0;padding-left:18px;color:var(--text)">${worse.length?worse.map(r=>li(r)).join(''):'<li class="sub">느려진 구간이 없습니다.</li>'}</ul></div>
+    <div><b style="color:#ffd60a">다음에 고칠 곳 (지금도 A 에게 가장 많이 잃는 순)</b><ul style="margin:4px 0 0;padding-left:18px;color:var(--text)">${todo.length?todo.map(r=>li(r,'<span style="color:#ffd60a">→ '+esc(r.s1.diag||'')+'</span>')).join(''):'<li class="sub">0.03초 넘게 잃는 구간이 없습니다. 기준 랩과 거의 같습니다.</li>'}</ul></div></div>`;
+  h+=`<details style="margin-top:10px"><summary class="sub" style="cursor:pointer">구간별 표 보기</summary><div style="overflow:auto"><table><thead><tr><th>구간</th><th>예전 (B−A)</th><th>지금 (B−A)</th><th>변화</th><th>지금 상태</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="${cls(r.l0)}">${sgn(r.l0)}</td><td class="${cls(r.l1)}">${sgn(r.l1)}</td><td class="${r.imp>0.02?'gainT':r.imp<-0.02?'lossT':''}">${r.imp>=0?'−':'+'}${Math.abs(r.imp).toFixed(3)}</td><td style="text-align:left">${esc(r.s1.diag||'')}</td></tr>`).join('')}</tbody></table></div></details>`;
+  h+=`<p class="sub" style="margin:8px 0 0">예전 랩과 지금 랩을 각각 같은 기준 랩(A · ${esc(a.driver)} ${fmtT(a.lapTimeMs)})과 견준 것입니다. 타이어 · 연료 · 날씨가 다르면 운전과 무관한 차이가 섞입니다. 고칠 곳은 위 「3D 주행 비교」에서 그 코너를 눌러 지점을 확인하세요.</p>`;
+  body.className=''; body.innerHTML=h;
+}
+window.renderProgress=renderProgress;
+$('pgSel').addEventListener('change',()=>{ PG.pick=$('pgSel').value; renderProgress(); });
+
+// ---- 3D 주행 비교: 지금 비교 중인 두 랩을 3D 화면(/incident?lap=1)에 넘긴다
+window.lap3dData = () => S.cmp;
+(function(){ const fr=document.getElementById('l3d'); let last=null, pop=null;
+  document.getElementById('l3dOpen').addEventListener('click',()=>{ if(fr.style.display==='none'){ fr.style.display='block'; if(!fr.src) fr.src='/incident?lap=1'; document.getElementById('l3dOpen').textContent='3D 접기'; } else { fr.style.display='none'; document.getElementById('l3dOpen').textContent='3D 로 보기'; } });
+  document.getElementById('l3dPop').addEventListener('click',()=>{ pop=window.open('/incident?lap=1','tr3dlap','popup=yes,width=1600,height=920'); if(pop) pop.focus(); });
+  setInterval(()=>{ if(S.cmp===last) return; last=S.cmp; for(const w of [fr.contentWindow, pop&&!pop.closed?pop:null]) { try{ if(w&&w.lapLoad) w.lapLoad(); }catch(e){} } if(window.renderProgress) renderProgress(); },700); })();
+</script>
 </body>
 </html>

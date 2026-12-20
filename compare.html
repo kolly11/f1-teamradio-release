@@ -134,6 +134,9 @@
 <main id="main">
   <div id="wait">게임 데이터를 기다리는 중입니다.<br>두 드라이버가 한 랩을 끝내면 여기에 비교가 자동으로 나타나고, 랩이 끝날 때마다 새로 바뀝니다.</div>
 </main>
+<section class="card" id="l3dCard" style="margin:12px"><h2>3D 주행 비교 <span>두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 비교합니다 (A = 상대, B = 우리)</span></h2>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button></div>
+  <iframe id="l3d" title="3D 주행 비교" style="display:none;width:100%;height:800px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></section>
 <script>
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -796,5 +799,13 @@ colResizer({ grid: 'main', col: 2, edge: 'l', v: '--cmpR', key: 'rsz.cmp.right',
     }catch(e){} }
   s.addEventListener('change',()=>{ const q=new URLSearchParams(location.search); q.set('mate',s.value); sessionStorage.setItem('tr.mate',s.value); location.search=q.toString(); });
   load(); setInterval(load,5000); })();</script>
+<script>
+// ---- 3D 주행 비교: 지금 비교 중인 두 랩을 3D 화면(/incident?lap=1)에 넘긴다
+window.lap3dData = () => S.cmp;
+(function(){ const fr=document.getElementById('l3d'); let last=null, pop=null;
+  document.getElementById('l3dOpen').addEventListener('click',()=>{ if(fr.style.display==='none'){ fr.style.display='block'; if(!fr.src) fr.src='/incident?lap=1'; document.getElementById('l3dOpen').textContent='3D 접기'; } else { fr.style.display='none'; document.getElementById('l3dOpen').textContent='3D 로 보기'; } });
+  document.getElementById('l3dPop').addEventListener('click',()=>{ pop=window.open('/incident?lap=1','tr3dlap','popup=yes,width=1600,height=920'); if(pop) pop.focus(); });
+  setInterval(()=>{ if(S.cmp===last) return; last=S.cmp; for(const w of [fr.contentWindow, pop&&!pop.closed?pop:null]) { try{ if(w&&w.lapLoad) w.lapLoad(); }catch(e){} } if(window.renderProgress) renderProgress(); },700); })();
+</script>
 </body>
 </html>
