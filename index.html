@@ -2078,5 +2078,19 @@ function colResizer(o) {
     const w=window.open(u,'trpop_'+u.replace(/\W/g,''),'popup=yes,width='+W+',height='+Hh); if(w) w.focus(); });
   if(/^trpop_/.test(window.name)) document.documentElement.classList.add('popwin');
   if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
+<script>
+// 새 사고 알림: 사고가 새로 기록되면 위 「사고 분석」 버튼에 빨간 숫자를 붙이고 잠깐 알림을 띄운다 (배치는 바꾸지 않는다)
+(function(){ const link=[...document.querySelectorAll('header a.nav')].find(a=>a.getAttribute('href')==='/incident'); if(!link) return; let base=-1, dot=null, tip=null, hide=0;
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  async function poll(){ try{ const r=await fetch('/api/incident/list',{cache:'no-store'}); if(!r.ok) return; const L=(await r.text()).split('\n').filter(x=>x.trim()), n=L.length; if(base<0){ base=n; return; } if(n<base){ base=n; return; } if(n===base+(dot?+dot.textContent:0)) return;
+      const k=n-base; if(k<=0) return; let m=null; try{ m=JSON.parse(L[n-1]); }catch(e){}
+      if(!dot){ link.style.position='relative'; link.href='/incident#rec'; dot=document.createElement('span'); dot.style.cssText='position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#e02424;color:#fff;font:700 11px/16px "Segoe UI",sans-serif;text-align:center;padding:0 3px;box-sizing:border-box;pointer-events:none'; link.appendChild(dot); }
+      dot.textContent=k;
+      if(!tip){ tip=document.createElement('a'); tip.href='/incident#rec'; tip.style.cssText='position:fixed;top:52px;right:14px;z-index:9999;max-width:420px;background:#1f1416;border:1px solid #cf4446;border-left:4px solid #e02424;border-radius:8px;padding:9px 14px;color:#fff;font-size:14px;line-height:1.45;text-decoration:none;box-shadow:0 6px 24px rgba(0,0,0,.5)'; document.body.appendChild(tip); }
+      const nm=i=>{ const c=m&&(m.cars||[]).find(x=>x.i===i); return c?c.name:'?'; }, rf=m&&m.refs||[];
+      tip.innerHTML='<b>새 사고 기록</b> · '+(m?esc(nm(rf[0]))+(rf.length>1?' ↔ '+esc(nm(rf[1])):'')+(m.lap?' · '+m.lap+'랩':'')+(m.mine?' · 내 차':''):k+'건')+'<br><span style="color:#c9ccd3;font-size:12.5px">눌러서 사고 분석 열기</span>'; tip.style.display=''; clearTimeout(hide); hide=setTimeout(()=>{ tip.style.display='none'; },8000);
+    }catch(e){} }
+  setInterval(poll,5000); poll(); })();
+</script>
 </body>
 </html>
