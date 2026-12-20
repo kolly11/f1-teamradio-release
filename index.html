@@ -563,12 +563,12 @@ function tyreWin(c) {   // 그립 손실 0.4% 이내인 심부 온도 범위 [�
   for (let v = pk; v <= 175; v++) { if (gripLoss(r, v) > 0.004) break; hi = v; }
   return [lo, hi];
 }
-function tyreTempCol(c, v) {
-  const TG = [74, 222, 128], TS = [96, 200, 250], TB = [58, 160, 255], TY = [250, 204, 21], TO = [251, 146, 60], TR = [248, 81, 73];
+function tyreTempCol(c, v) {   // 심부 온도 색: 게임의 차량 온도 화면과 같은 색 값 (오버레이와 같음)
+  const TG = [0, 198, 0], TB = [32, 185, 226], TY = [240, 198, 0], TO = [255, 147, 30], TR = [202, 25, 22];
   const r = gripRef(c), loss = gripLoss(r, v);
   if (loss <= 0.004) return mixCol(TG, TG, 0);
-  const h = (loss - 0.004) / 0.016;
-  if (v <= 25 + r.mid * 10) return h < 0.5 ? mixCol(TG, TS, h * 2) : mixCol(TS, TB, h * 2 - 1);
+  const h = Math.min(1, (loss - 0.004) / 0.016);
+  if (v <= 25 + r.mid * 10) return mixCol(TG, TB, h);
   return h < 0.33 ? mixCol(TG, TY, h / 0.33) : h < 0.66 ? mixCol(TY, TO, (h - 0.33) / 0.33) : mixCol(TO, TR, (h - 0.66) / 0.34);
 }
 // ---- 예열 알림 (엔지니어 알림의 「내 차」 줄): 세이프티카 · VSC · 포메이션 랩 중, 재출발 직후(75초), 피트 아웃 랩에
