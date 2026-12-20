@@ -597,10 +597,16 @@ function ttHtml(c) {
   if (!c.tt) return na(c);
   return '<div class="tt">' + c.tt.map(v => '<span style="color:' + tyreTempCol(c, v) + '">' + v + '°</span>').join('') + '</div>';
 }
+// 대미지 색: 게임(F1 25) 차량 대미지 화면의 색 키와 같다 (오버레이와 같은 값). 차체 0/33/66/100%, 엔진 · 기어박스 0/50/75/90/100%
+function dmgCol(v, wear) {
+  const K = wear ? [[0, 110, 247, 42], [50, 0, 198, 0], [75, 240, 198, 0], [90, 255, 147, 30], [100, 255, 74, 71]] : [[0, 110, 247, 42], [33, 240, 198, 0], [66, 255, 147, 30], [100, 255, 74, 71]];
+  v = Math.max(0, Math.min(100, v)); let i = 1; while (i < K.length - 1 && v > K[i][0]) i++;
+  const a = K[i - 1], b = K[i], t = (v - a[0]) / (b[0] - a[0]); return 'rgb(' + [1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * t)).join(',') + ')';
+}
 function dmgHtml(c) {
   if (!c.dmg) return na(c);
   // 심한 부품부터 적는다: 자리가 모자라 … 으로 줄어도 가장 큰 대미지는 보이게. 전체는 마우스를 올리면 나온다
-  const l = c.dmg.map((v, k) => [v, k]).filter(e => e[0] > 0).sort((p, q) => q[0] - p[0]), a = l.map(e => '<span class="' + (e[0] >= 40 ? 'red' : 'orange') + '">' + DMG[e[1]] + ' ' + e[0] + '%</span>');
+  const l = c.dmg.map((v, k) => [v, k]).filter(e => e[0] > 0).sort((p, q) => q[0] - p[0]), a = l.map(e => '<span style="font-weight:700;color:' + dmgCol(e[0], /엔진|기어|Engine|Gear/i.test(DMG[e[1]])) + '">' + DMG[e[1]] + ' ' + e[0] + '%</span>');
   if (a.length) return '<span title="' + l.map(e => DMG[e[1]] + ' ' + e[0] + '%').join(' · ') + '">' + a.join(' ') + '</span>';
   return '<span class="dim">' + (hidden(c) ? '비공개' : '없음') + '</span>';
 }
