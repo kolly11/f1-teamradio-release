@@ -326,7 +326,7 @@ window.TR_EN = {
 "1. 이름 붙이기": "1. Add a name",
 "1.5초 안에 닿을 만큼 빠르게 다가오는 차는 멀리 있어도 미리 띠가 나타나고, 가까워질수록 주황 · 빨강으로 바뀝니다. 옆 차선으로 지나가는 차에는 나오지 않습니다.": "A car closing fast enough to reach you within 1.5 s gets a band early even from far away, turning orange · red as it nears. It does not appear for cars passing in the next lane.",
 "10. 용어 풀이": "10. Glossary",
-"100% 빨강 (사이는 서서히 변함). 대미지가 없는 부품은 어두운 초록에 초록 외곽선입니다.": "100% red (blending gradually in between). Undamaged parts are dark green with a green outline.",
+"100% 빨강 (사이는 서서히 변함). 대미지가 없는 부품은 검정 바탕에 회색 윤곽으로, 손상이 생긴 부품만 색이 들어옵니다.": "100% red (blending gradually in between). Undamaged parts are black with a grey outline, so only damaged parts show colour.",
 "100개": "100",
 "10개": "10",
 "10초": "10 s",
