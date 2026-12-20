@@ -35,7 +35,8 @@
   .it { padding: 7px 9px; border: 1px solid transparent; border-radius: 6px; background: var(--surface2); margin-bottom: 5px; cursor: pointer; }
   .it:hover { border-color: var(--axis); } .it.on { border-color: #fff; }
   .it b { font-weight: 700; } .it .t { display: flex; justify-content: space-between; gap: 6px; }
-  .bdg { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #cf4446; color: #fff; }
+  .it .t > span { flex: none; margin-left: 6px; }
+  .bdg { white-space: nowrap; display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #cf4446; color: #fff; }
   .bdg.p { background: #b07a00; } .bdg.m { background: #2c6fd1; }
   .secn { font-size: 12px; color: var(--text2); font-weight: 700; margin: 10px 2px 4px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
@@ -262,6 +263,25 @@ const CARLINES = [
 const LIV0 = { 0: ['#1c2026', '#27f4d2', '#c9ced6'], 1: ['#e8002d', '#f5d000', '#1b1b1b'], 2: ['#1e2a5a', '#e8002d', '#f5c400'], 3: ['#0a3ea8', '#64c4ff', '#0b1a3a'], 4: ['#0f6b53', '#cedc00', '#0b3f32'],
   5: ['#1f6fe0', '#ff87bc', '#14161a'], 6: ['#f2f4f8', '#6692ff', '#1c2f6b'], 7: ['#f0f0f0', '#e6002b', '#1a1a1a'], 8: ['#ff8000', '#16181c', '#16181c'], 9: ['#52e252', '#16181c', '#0c0c0c'] };
 const LIV = Object.assign({}, LIV0, { 476: LIV0[0], 477: LIV0[1], 478: LIV0[2], 479: LIV0[3], 480: LIV0[4], 481: LIV0[5], 482: LIV0[6], 483: LIV0[7], 484: LIV0[8], 485: ['#c5c8cc', '#e0544a', '#1a1a1a'], 486: ['#1a1a1a', '#f0f0f0', '#c9a227'] });
+// 팀 이름과 3D 차의 부분 색: m 차체 앞쪽, nose 노즈 끝, pod 사이드포드, eng 엔진 커버, acc 등줄기 · 핀 · 미러, fw 윙 주 날개, ff 앞 윙 플랩, fe 앞 윙 끝판, re 뒤 윙 끝판, rf 뒤 윙 플랩, halo
+// 2026년 각 팀 차의 색 배치를 참고했다 (스폰서 · 로고는 넣지 않는다)
+const CB = '#141518';
+const TEAM0 = {
+  0: ['Mercedes', { m: '#101214', nose: '#c9ced4', pod: '#101214', eng: '#101214', acc: '#00d7b6', fw: '#c9ced4', ff: '#101214', fe: '#101214', re: '#101214', rf: '#101214', halo: '#101214' }],
+  1: ['Ferrari', { m: '#d40021', nose: '#d40021', pod: '#d40021', eng: '#f1f1f1', acc: '#f1f1f1', fw: CB, ff: CB, fe: CB, re: CB, rf: CB, halo: '#f1f1f1' }],
+  2: ['Red Bull', { m: '#12235e', nose: '#f6b800', pod: '#12235e', eng: '#12235e', acc: '#e0122f', fw: CB, ff: '#1b3fae', fe: '#1b3fae', re: '#1b3fae', rf: CB, halo: CB }],
+  3: ['Williams', { m: '#1247c8', nose: '#1247c8', pod: '#3fb4ff', eng: '#0d2f9a', acc: '#3fb4ff', fw: CB, ff: CB, fe: CB, re: '#f2f4f7', rf: CB, halo: CB }],
+  4: ['Aston Martin', { m: '#0d6b55', nose: '#0d6b55', pod: '#0d6b55', eng: '#0d6b55', acc: '#cedc00', fw: CB, ff: '#0d6b55', fe: '#0d6b55', re: '#0d6b55', rf: '#2ab6da', halo: '#0d6b55' }],
+  5: ['Alpine', { m: '#1a4fd0', nose: '#ff7ac0', pod: '#1a4fd0', eng: '#1a4fd0', acc: '#ff7ac0', fw: CB, ff: CB, fe: '#ff7ac0', re: '#ff7ac0', rf: CB, halo: '#ff7ac0' }],
+  6: ['Racing Bulls', { m: '#f3f4f6', nose: '#f6b800', pod: '#f3f4f6', eng: '#f3f4f6', acc: '#1e3fae', fw: CB, ff: '#f3f4f6', fe: '#1e3fae', re: '#101820', rf: '#f3f4f6', halo: CB }],
+  7: ['Haas', { m: '#f3f4f6', nose: '#f3f4f6', pod: '#f3f4f6', eng: '#f3f4f6', acc: '#e0122f', fw: CB, ff: '#f3f4f6', fe: '#e0122f', re: CB, rf: '#e0122f', halo: '#f3f4f6' }],
+  8: ['McLaren', { m: '#ff8000', nose: '#ff8000', pod: '#ff8000', eng: '#1b1b1d', acc: '#1b1b1d', fw: CB, ff: '#ff8000', fe: '#ff8000', re: '#ff8000', rf: CB, halo: CB }],
+  9: ['Sauber', { m: '#0d0f0d', nose: '#00d21a', pod: '#00d21a', eng: '#0d0f0d', acc: '#00d21a', fw: CB, ff: '#00d21a', fe: CB, re: '#00d21a', rf: CB, halo: CB }] };
+const TEAM = Object.assign({}, TEAM0, { 476: TEAM0[0], 477: TEAM0[1], 478: TEAM0[2], 479: TEAM0[3], 480: TEAM0[4], 481: TEAM0[5], 482: TEAM0[6], 483: TEAM0[7], 484: TEAM0[8],
+  485: ['Audi', { m: '#bfc2c5', nose: '#bfc2c5', pod: '#bfc2c5', eng: '#16171a', acc: '#ff3b1a', fw: CB, ff: CB, fe: CB, re: CB, rf: '#ff3b1a', halo: '#bfc2c5' }],
+  486: ['Cadillac', { m: '#d9dcdf', nose: '#e6e8ea', pod: '#c2c5c9', eng: '#2a2c30', acc: CB, fw: CB, ff: CB, fe: CB, re: '#e6e8ea', rf: CB, halo: CB }] });
+const LIV3 = {}; for (const k in TEAM) LIV3[k] = TEAM[k][1];
+const tnm = c => c && TEAM[c.team] ? TEAM[c.team][0] : '';
 const STEER_SIGN = 1;
 const KCOL = { k: '#1d2026', d: '#0b0c0f', h: '#f1c40f', r: '#e11d2e', s: '#8d939c' };
 function drawCar(g, c, s, alpha) {
@@ -291,7 +311,7 @@ function drawCar(g, c, s, alpha) {
   g.lineCap = 'butt';
   // 차가 향한 방향 화살표
   if ($('oDir').checked) { const nose = 2.95, a = V(nose, 0, 0.3), b = V(nose + 5, 0, 0.3), l = V(nose + 3.6, -0.8, 0.3), r = V(nose + 3.6, 0.8, 0.3); if (a && b && l && r) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(l[0], l[1]); g.lineTo(b[0], b[1]); g.lineTo(r[0], r[1]); g.stroke(); } }
-  const top = P(s.x, y0 + 2.4, s.z); if (top) { const t = (c.lab ? c.lab + ' · ' : '') + c.name + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
+  const top = P(s.x, y0 + 2.4, s.z); if (top) { const t = (c.lab ? c.lab + ' · ' : '') + c.name + (tnm(c) ? ' (' + tnm(c) + ')' : '') + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
   g.globalAlpha = 1;
 }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r * k)},${Math.round(gg * k)},${Math.round(b * k)})`; }
@@ -333,10 +353,10 @@ void main(){ float d = distance(vW, uCam); vec3 V = normalize(uCam - vW); vec3 c
   mshV: `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aS; uniform vec3 uO, uA, uB; uniform float uShadow, uGy; out vec3 vW, vNn; out float vS;
 void main(){ vec3 w = uO + uA * aP.x + uB * aP.y + vec3(0.0, aP.z, 0.0); if (uShadow > 0.5) { w -= uSun * ((w.y - uGy) / uSun.y); w.y = uGy + 0.02; }
   vW = w; vNn = uA * aN.x + uB * aN.y + vec3(0.0, aN.z, 0.0); vS = aS; gl_Position = proj(w); }`,
-  mshF: `in vec3 vW, vNn; in float vS; uniform vec3 uPal[12]; uniform float uShadow; out vec4 o;
+  mshF: `in vec3 vW, vNn; in float vS; uniform vec3 uPal[20]; uniform float uShadow; out vec4 o;
 void main(){ if (uShadow > 0.5) { o = vec4(0.0, 0.0, 0.0, 0.5); return; }
   int s = int(vS + 0.5); vec3 col = uPal[s]; vec3 N = normalize(vNn), V = normalize(uCam - vW); if (dot(N, V) < 0.0) N = -N;
-  float gloss = (s <= 2 || s == 5) ? 1.0 : (s == 3 ? 0.45 : (s == 8 ? 0.7 : 0.08)); float sh = mix(12.0, 90.0, gloss);
+  float gloss = (s <= 2 || s == 5 || s >= 12) ? 1.0 : (s == 3 ? 0.45 : (s == 8 ? 0.7 : 0.08)); float sh = mix(12.0, 90.0, gloss);
   float dif = max(dot(N, uSun), 0.0); vec3 amb = mix(vec3(0.09, 0.12, 0.08), vec3(0.42, 0.52, 0.66), N.y * 0.5 + 0.5);
   vec3 c = col * (amb * 0.95 + dif * vec3(1.0, 0.96, 0.9) * 1.15);
   vec3 Hh = normalize(uSun + V); float spec = pow(max(dot(N, Hh), 0.0), sh) * gloss * 0.9 * step(0.0, dot(N, uSun));
@@ -385,39 +405,44 @@ function buildCarBody() {
   // 몸통: 꼬리 → 엔진 커버 → 에어박스 → 콕핏 → 노즈
   m.loft([[-2.34, 0, 0.05, 0.20, 0.32, 2.4], [-2.15, 0, 0.08, 0.16, 0.40, 2.4], [-1.85, 0, 0.12, 0.13, 0.54, 2.6, 0.25], [-1.45, 0, 0.16, 0.11, 0.73, 2.8, 0.4], [-1.05, 0, 0.19, 0.10, 0.88, 2.8, 0.5], [-0.76, 0, 0.21, 0.10, 0.955, 2.8, 0.55], [-0.56, 0, 0.25, 0.09, 0.93, 2.8, 0.5], [-0.40, 0, 0.31, 0.09, 0.74, 3.0, 0.3], [-0.28, 0, 0.345, 0.09, 0.645, 3.2, 0.12],
     [0.10, 0, 0.345, 0.09, 0.635, 3.2, 0.12], [0.45, 0, 0.335, 0.09, 0.62, 3.2, 0.12], [0.80, 0, 0.30, 0.11, 0.58, 3.0, 0.15], [1.20, 0, 0.26, 0.15, 0.53, 2.8, 0.15], [1.65, 0, 0.215, 0.17, 0.455, 2.6, 0.1], [2.05, 0, 0.17, 0.16, 0.375, 2.5], [2.40, 0, 0.145, 0.155, 0.285, 2.8], [2.62, 0, 0.135, 0.15, 0.235, 3.0], [2.76, 0, 0.115, 0.155, 0.205, 3.0], [2.80, 0, 0.07, 0.165, 0.195, 2.4]], 26,
-    (x, s, c) => x > 2.25 ? 1 : (s > 0.86 && x < -0.85 && x > -2.1 ? 1 : (s < -0.55 ? 3 : 0)), 0, 1);
+    (x, s, c) => s < -0.55 ? 3 : x > 2.2 ? 12 : (s > 0.86 && x < -0.85 && x > -2.1) ? 1 : x < -0.5 ? 14 : 0, 14, 12);
   m.loft([[-0.60, 0, 0.115, 0.70, 0.925, 2.4, 0.3], [-0.345, 0, 0.125, 0.69, 0.915, 2.4, 0.3]], 14, () => 3, null, 4);   // 흡기구
   m.box([-0.74, -0.58, 0, 0.022, 0.022, 0.95, 0.94, 1.00, 0.995, 3]); m.box([-0.70, -0.62, 0, 0.09, 0.09, 0.975, 0.975, 0.99, 0.99, 3]);   // 위쪽 카메라
   m.box([-1.95, -0.95, 0, 0.011, 0.011, 0.50, 0.86, 0.62, 0.975, 1]);   // 샤크 핀
   m.box([-0.27, 0.40, 0, 0.185, 0.165, 0.60, 0.58, 0.654, 0.632, 4]);   // 콕핏 구멍
   m.box([-0.30, -0.16, 0, 0.16, 0.15, 0.62, 0.62, 0.80, 0.74, 4]);   // 머리 받침
   // 사이드포드 (앞 = 높게 뚫린 흡기구, 아래는 파이고 뒤로 갈수록 낮고 좁아진다)
-  for (const sd of [1, -1]) m.loft([[-2.02, 0.20 * sd, 0.05, 0.11, 0.19, 2.6], [-1.72, 0.29 * sd, 0.10, 0.10, 0.25, 2.8], [-1.28, 0.42 * sd, 0.18, 0.095, 0.38, 3.0], [-0.80, 0.53 * sd, 0.25, 0.10, 0.50, 3.0], [-0.30, 0.585 * sd, 0.275, 0.15, 0.575, 3.0], [0.18, 0.59 * sd, 0.265, 0.25, 0.595, 3.0], [0.50, 0.58 * sd, 0.235, 0.34, 0.585, 3.0]], 18, (x, s) => s < -0.45 ? 3 : (x < -1.0 ? 1 : 0), 3, 4);
+  for (const sd of [1, -1]) { m.loft([[-2.02, 0.20 * sd, 0.05, 0.11, 0.19, 2.6], [-1.72, 0.28 * sd, 0.09, 0.10, 0.25, 2.8], [-1.28, 0.40 * sd, 0.16, 0.10, 0.36, 3.0], [-0.80, 0.50 * sd, 0.23, 0.11, 0.47, 3.2], [-0.30, 0.555 * sd, 0.265, 0.17, 0.555, 3.4], [0.18, 0.565 * sd, 0.275, 0.29, 0.60, 3.6], [0.46, 0.565 * sd, 0.27, 0.40, 0.605, 3.8], [0.56, 0.565 * sd, 0.255, 0.45, 0.60, 3.6]], 18, (x, s) => s < -0.5 ? 3 : 13, 3, 4);
+    m.box([0.50, 0.60, 0.565 * sd, 0.275, 0.262, 0.60, 0.598, 0.618, 0.61, 13]); m.box([0.46, 0.585, 0.565 * sd, 0.275, 0.262, 0.385, 0.435, 0.40, 0.45, 3]); }   // 흡기구 위 · 아래 입술 (얇고 넓은 틈)
   for (const sd of [1, -1]) { m.loft([[0.44, 0.535 * sd, 0.012, 0.672, 0.70, 2.0], [0.50, 0.535 * sd, 0.075, 0.655, 0.715, 2.4], [0.58, 0.535 * sd, 0.07, 0.66, 0.71, 2.4]], 10, () => 1, 1, 4); m.tube([[0.52, 0.46 * sd, 0.665], [0.50, 0.33 * sd, 0.61]], 0.012, 3); }   // 미러
   // 헬멧
   m.loft([[-0.145, 0, 0.02, 0.72, 0.76, 2], [-0.11, 0, 0.095, 0.655, 0.825, 2], [0, 0, 0.128, 0.62, 0.865, 2], [0.10, 0, 0.105, 0.645, 0.835, 2], [0.145, 0, 0.03, 0.71, 0.77, 2]], 16, () => 5, 5, 5);
   m.box([0.03, 0.15, 0, 0.09, 0.072, 0.715, 0.715, 0.785, 0.775, 4]);
   // 헤일로
-  m.tube([[0.66, 0, 0.60], [0.50, 0, 0.74], [0.40, 0, 0.845]], 0.032, 3);
-  for (const sd of [1, -1]) m.tube([[0.40, 0, 0.845], [0.30, 0.10 * sd, 0.862], [0.14, 0.19 * sd, 0.862], [-0.08, 0.245 * sd, 0.84], [-0.30, 0.27 * sd, 0.78], [-0.42, 0.285 * sd, 0.70]], 0.034, 3);
+  m.tube([[0.66, 0, 0.60], [0.50, 0, 0.74], [0.40, 0, 0.845]], 0.032, 19);
+  for (const sd of [1, -1]) m.tube([[0.40, 0, 0.845], [0.30, 0.10 * sd, 0.862], [0.14, 0.19 * sd, 0.862], [-0.08, 0.245 * sd, 0.84], [-0.30, 0.27 * sd, 0.78], [-0.42, 0.285 * sd, 0.70]], 0.034, 19);
   // 앞 윙: 주 날개 + 플랩 2장, 끝판 (2026: 폭이 줄고 3장 구성)
   const fs = 0.885, sw = y => 0.22 * Math.pow(Math.abs(y) / fs, 1.6);   // 바깥으로 갈수록 뒤로 물러남
   m.wing(-fs, fs, 14, y => [2.80 - sw(y), 0.075 + 0.035 * Math.exp(-Math.pow(y / 0.28, 2)), 0.36, 0.030, 0.06], 2, 2);
-  for (const sd of [1, -1]) { m.wing(0.12 * sd, fs * sd, 8, y => [2.52 - sw(y), 0.135 + 0.01 * (1 - Math.abs(y) / fs), 0.24 - 0.05 * Math.abs(y) / fs, 0.022, 0.30], 1, 1);
-    m.wing(0.14 * sd, fs * sd, 8, y => [2.36 - sw(y), 0.205 + 0.01 * (1 - Math.abs(y) / fs), 0.20 - 0.06 * Math.abs(y) / fs, 0.020, 0.50], 2, 2);
-    m.box([2.02, 2.62, (fs + 0.012) * sd, 0.012, 0.012, 0.05, 0.05, 0.33, 0.13, 3]); m.box([2.02, 2.62, (fs - 0.06) * sd, 0.075, 0.075, 0.045, 0.045, 0.06, 0.06, 3]);   // 끝판 · 발판
+  for (const sd of [1, -1]) { m.wing(0.12 * sd, fs * sd, 8, y => [2.52 - sw(y), 0.135 + 0.01 * (1 - Math.abs(y) / fs), 0.24 - 0.05 * Math.abs(y) / fs, 0.022, 0.30], 15, 15);
+    m.wing(0.14 * sd, fs * sd, 8, y => [2.36 - sw(y), 0.205 + 0.015 * (1 - Math.abs(y) / fs), 0.21 - 0.07 * Math.abs(y) / fs, 0.020, 0.52], 15, 15);
+    // 끝판: 앞은 낮고 뒤로 갈수록 높아지며, 뒤쪽이 바깥으로 벌어진다. 바깥에 작은 보조 날개
+    const ep = [[2.64, 0.05], [2.64, 0.12], [2.46, 0.20], [2.24, 0.29], [2.03, 0.34], [1.99, 0.31], [1.99, 0.05]], ey = x => (fs + 0.012 + 0.075 * Math.pow(Math.max(0, Math.min(1, (2.42 - x) / 0.43)), 1.6)) * sd;
+    m.loftRings([ep.map(([x, z]) => [x, ey(x) + 0.011 * sd, z]), ep.map(([x, z]) => [x, ey(x) - 0.011 * sd, z])], () => 16, 16, 16);
+    m.wing((fs + 0.05) * sd, (fs + 0.15) * sd, 2, () => [2.30, 0.19, 0.17, 0.012, 0.38], 16, 16);
+    m.box([2.02, 2.62, (fs - 0.06) * sd, 0.075, 0.075, 0.045, 0.045, 0.06, 0.06, 3]);   // 발판
     m.tube([[2.50, 0.10 * sd, 0.19], [2.56, 0.12 * sd, 0.10]], 0.02, 3); }   // 노즈와 윙을 잇는 기둥
   // 뒤 윙: 주 날개 + 플랩 2장 (빔 윙 없음), 끝판, 기둥
   const rs = 0.58, sp = y => Math.pow(1 - Math.min(1, Math.abs(y) / rs), 1.5);   // sp: 가운데 1 → 끝 0 (주 날개는 가운데가 깊은 숟가락 모양)
   m.wing(-rs, rs, 12, y => [-2.20 + 0.02 * sp(y), 0.675 - 0.03 * sp(y), 0.30 + 0.04 * sp(y), 0.036, 0.13 + 0.03 * sp(y)], 2, 2);
-  m.wing(-rs, rs, 12, y => [-2.475, 0.745 - 0.008 * sp(y), 0.20, 0.022, 0.52], 1, 1);
-  m.wing(-rs, rs, 12, y => [-2.615, 0.845 - 0.004 * sp(y), 0.115, 0.016, 0.88], 2, 2);
+  m.wing(-rs, rs, 12, y => [-2.475, 0.745 - 0.008 * sp(y), 0.20, 0.022, 0.52], 18, 18);
+  m.wing(-rs, rs, 12, y => [-2.615, 0.845 - 0.004 * sp(y), 0.115, 0.016, 0.88], 18, 18);
   m.box([-2.725, -2.70, 0, rs, rs, 0.925, 0.925, 0.94, 0.94, 3]);   // 맨 위 날개 뒷전의 얇은 턱
   m.loft([[-2.52, 0, 0.022, 0.74, 0.80, 2.2], [-2.36, 0, 0.03, 0.715, 0.79, 2.2], [-2.22, 0, 0.018, 0.705, 0.74, 2.2]], 8, () => 3, 3, 3);   // 플랩 작동 장치
   for (const sd of [1, -1]) {
     // 끝판: 앞은 뒤로 비스듬히, 아래 앞모서리는 깎이고, 아래로 갈수록 안쪽으로 좁아진다. 윗부분은 차체 색, 아래는 카본
     const prof = [[-2.13, 0.74], [-2.17, 0.825], [-2.25, 0.885], [-2.36, 0.922], [-2.50, 0.938], [-2.62, 0.94], [-2.70, 0.925], [-2.74, 0.88], [-2.75, 0.80], [-2.745, 0.62], [-2.70, 0.40], [-2.62, 0.30], [-2.44, 0.30], [-2.30, 0.50], [-2.16, 0.66]], yy = z => (rs + 0.004 - 0.07 * Math.max(0, Math.min(1, (0.62 - z) / 0.32))) * sd;
-    m.loftRings([prof.map(([x, z]) => [x, yy(z) + 0.011 * sd, z]), prof.map(([x, z]) => [x, yy(z) - 0.011 * sd, z])], () => 0, 0, 0);
+    m.loftRings([prof.map(([x, z]) => [x, yy(z) + 0.011 * sd, z]), prof.map(([x, z]) => [x, yy(z) - 0.011 * sd, z])], () => 17, 17, 17);
     const low = [[-2.745, 0.56], [-2.70, 0.40], [-2.62, 0.30], [-2.44, 0.30], [-2.30, 0.50], [-2.26, 0.56]];
     m.loftRings([low.map(([x, z]) => [x, yy(z) + 0.014 * sd, z]), low.map(([x, z]) => [x, yy(z) - 0.014 * sd, z])], () => 3, 3, 3);
     m.box([-2.50, -2.28, 0.05 * sd, 0.008, 0.008, 0.33, 0.30, 0.715, 0.64, 3]);   // 지지 기둥 (2개)
@@ -504,7 +529,7 @@ function glDraw(D, st, fr, bd, W, H, scn) {
   // 차량: 그림자 → 차체 · 바퀴
   const liv = $('oLiv').checked, u = use(X.msh);
   const carDraw = (c, s, shadow) => { const y0 = s.y - 0.33, A = [s.fx, 0, s.fz], B = [-s.fz, 0, s.fx]; gl.uniform1f(u.uShadow, shadow ? 1 : 0); gl.uniform1f(u.uGy, y0);
-    if (!shadow) { const lv = liv ? LIV[c.team] : null, pal = [lv ? lv[0] : c.col, lv ? lv[1] : shade2(c.col, 0.55), lv ? lv[2] : c.col, '#17191d', '#060708', '#f1c40f', '#e11d2e', '#0b0c0e', '#3a3f48', '#e9c53a', c.col, '#ffffff'].map(lin); gl.uniform3fv(u.uPal, new Float32Array(pal.flat())); }
+    if (!shadow) { const L = liv ? LIV3[c.team] : null, a2 = shade2(c.col, 0.55), pal = (L ? [L.m, L.acc, L.fw, '#17191d', '#060708', '#f1c40f', '#e11d2e', '#0b0c0e', '#3a3f48', '#e9c53a', c.col, '#ffffff', L.nose, L.pod, L.eng, L.ff, L.fe, L.re, L.rf, L.halo] : [c.col, a2, c.col, '#17191d', '#060708', '#f1c40f', '#e11d2e', '#0b0c0e', '#3a3f48', '#e9c53a', c.col, '#ffffff', a2, c.col, c.col, a2, '#17191d', c.col, a2, '#17191d']).map(lin); gl.uniform3fv(u.uPal, new Float32Array(pal.flat())); }
     gl.uniform3f(u.uO, s.x, y0, s.z); gl.uniform3fv(u.uA, A); gl.uniform3fv(u.uB, B); gl.bindVertexArray(X.vCar.a); gl.drawArrays(gl.TRIANGLES, 0, X.vCar.n);
     for (const w of WHEELS) { const front = w[0] > 0, dl = front ? (s.str || 0) * 0.33 * STEER_SIGN : 0, cd = Math.cos(dl), sd = Math.sin(dl), va = front ? X.vWf : X.vWr;
       gl.uniform3f(u.uO, s.x + A[0] * w[0] + B[0] * w[1], y0 + w[2], s.z + A[2] * w[0] + B[2] * w[1]); gl.uniform3f(u.uA, A[0] * cd + B[0] * sd, 0, A[2] * cd + B[2] * sd); gl.uniform3f(u.uB, -A[0] * sd + B[0] * cd, 0, -A[2] * sd + B[2] * cd); gl.bindVertexArray(va.a); gl.drawArrays(gl.TRIANGLES, 0, va.n); } };
@@ -516,7 +541,7 @@ function glDraw(D, st, fr, bd, W, H, scn) {
   gl.bindVertexArray(null);
 }
 const shade2 = (hex, k) => { const n = parseInt(hex.slice(1), 16), h = v => Math.round(v * k).toString(16).padStart(2, '0'); return '#' + h((n >> 16) & 255) + h((n >> 8) & 255) + h(n & 255); };
-function carLabel(g, c, s) { const top = P(s.x, s.y - 0.33 + 2.4, s.z); if (!top) return; const t = (c.lab ? c.lab + ' · ' : '') + c.name + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
+function carLabel(g, c, s) { const top = P(s.x, s.y - 0.33 + 2.4, s.z); if (!top) return; const t = (c.lab ? c.lab + ' · ' : '') + c.name + (tnm(c) ? ' (' + tnm(c) + ')' : '') + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
 
 function draw() {
   const D = S.data, cv = $('cv'), [g, W, H] = setup(cv);
@@ -590,7 +615,7 @@ function draw() {
   if ($('oHud').checked) { const pw = Math.min(250, (W - 30) / 2), ph = 86;
     [0, 1].forEach(k => { const c = D.cars[k], s2 = st[k]; if (!c || !s2) return; const x = k === 0 ? 10 : W - pw - 10, y = H - ph - 24;
       g.fillStyle = 'rgba(12,13,16,.86)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, pw, ph, 8); g.fill(); g.stroke();
-      g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c.col; g.font = 'bold 12px ' + F; let nm = c.lab + ' · ' + c.name; while (nm.length > 4 && g.measureText(nm).width > pw - 96) nm = nm.slice(0, -2) + '…'; g.fillText(nm, x + 10, y + 14);
+      g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c.col; g.font = 'bold 12px ' + F; let nm = c.lab + ' · ' + c.name + (tnm(c) ? ' · ' + tnm(c) : ''); while (nm.length > 4 && g.measureText(nm).width > pw - 96) nm = nm.slice(0, -2) + '…'; g.fillText(nm, x + 10, y + 14);
       g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 14px ' + F; g.fillText(Math.round(s2.v) + ' km/h', x + pw - 10, y + 14);
       if (!c.tel) { g.textAlign = 'left'; g.fillStyle = '#9c9c9c'; g.font = '12px ' + F; g.fillText('입력 값 없음 (텔레메트리 비공개)', x + 10, y + 52); return; }
       // 핸들
@@ -630,7 +655,7 @@ function evidence(D) {
 function evHtml(D) {
   const E = evidence(D), m = D.meta;
   let h = `<div class="sub">${esc(m.date || '')} · ${esc(m.track || '')} ${esc((m.sessionType || '').replace(/_/g, ' '))}${m.lap ? ' · ' + m.lap + '랩' : ''}</div>`;
-  h += '<div class="secn">기록된 이벤트</div>' + D.ev.map(e => { const a = D.cars.find(c => c.i === e.a), b = D.cars.find(c => c.i === e.b), nm = c => c ? esc(c.name) : '?';
+  h += '<div class="secn">기록된 이벤트</div>' + D.ev.map(e => { const a = D.cars.find(c => c.i === e.a), b = D.cars.find(c => c.i === e.b), nm = c => c ? esc(c.name) + (tnm(c) ? ' <span class="sub">' + esc(tnm(c)) + '</span>' : '') : '?';
     return `<div style="margin:2px 0"><span class="bdg ${e.type === 'PENA' ? 'p' : ''}">${e.type === 'COLL' ? '충돌' : '페널티'}</span> ${nm(a)}${e.b >= 0 ? ' ↔ ' + nm(b) : ''}${e.type === 'PENA' ? ` — <b>${PEN[e.pen] || '벌칙 ' + e.pen}${e.pen === 4 && e.secs ? ' +' + e.secs + '초' : ''}</b> (${INF[e.inf] || '위반 ' + e.inf})` : ''} <span class="sub">${(e.t - D.tHit >= 0 ? '+' : '−') + Math.abs(e.t - D.tHit).toFixed(1)}초</span></div>`; }).join('');
   if (!E || E.single || !E.cb) return h + '<p class="sub" style="margin-top:10px">상대 차량이 기록되지 않은 사고입니다. 화면에서 경로와 방향을 직접 확인하세요.</p>';
   const f1 = v => v.toFixed(1), who = E.r1.long > 0 ? [E.cb, E.ca] : [E.ca, E.cb];   // [앞차, 뒤차] (접촉 1초 전)
@@ -639,7 +664,7 @@ function evHtml(D) {
   const bt = b => b == null ? '비공개' : b.mx < 0.1 ? '안 밟음' : Math.round(b.mx * 100) + '% (' + f1(-b.first) + '초 전부터)';
   const stx = s => s == null ? '비공개' : Math.abs(s) < 0.04 ? '직진' : (s > 0 ? '오른쪽 ' : '왼쪽 ') + Math.round(Math.abs(s) * 100) + '%';
   const tw = v => v == null ? '–' : Math.abs(v) < 0.25 ? '거의 없음' : (v > 0 ? '상대 쪽으로 ' : '상대 반대쪽으로 ') + f1(Math.abs(v)) + ' m/s';
-  h += `<div class="secn">판단 근거 <span style="font-weight:400">(실제로 닿은 순간 기준)</span></div><table><thead><tr><th></th><th><span class="ca">A · ${esc(E.ca.name)}</span></th><th><span class="cb">B · ${esc(E.cb.name)}</span></th></tr></thead><tbody>
+  h += `<div class="secn">판단 근거 <span style="font-weight:400">(실제로 닿은 순간 기준)</span></div><table><thead><tr><th></th><th><span class="ca">A · ${esc(E.ca.name)}</span><div class="sub" style="font-weight:400">${esc(tnm(E.ca))}</div></th><th><span class="cb">B · ${esc(E.cb.name)}</span><div class="sub" style="font-weight:400">${esc(tnm(E.cb))}</div></th></tr></thead><tbody>
     <tr><td>접촉 1초 전 속도</td><td>${Math.round(E.r1.a.v)} km/h</td><td>${Math.round(E.r1.b.v)} km/h</td></tr>
     <tr><td>접촉 순간 속도</td><td>${Math.round(E.r0.a.v)} km/h</td><td>${Math.round(E.r0.b.v)} km/h</td></tr>
     <tr><td>브레이크 (4초 안)</td><td>${bt(E.bA)}</td><td>${bt(E.bB)}</td></tr>
@@ -661,7 +686,7 @@ function evHtml(D) {
   return h;
 }
 function liveInfo(D, st) {   // 오른쪽 칸: 실시간일 때는 지금 수치, 사고 재생일 때는 지금 순간의 입력
-  const rows = D.cars.map((c, k) => { const s = st[k]; if (!s) return ''; return `<tr><td><span class="sw" style="background:${c.col}"></span>${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${c.me ? ' ★' : ''}</td><td>${Math.round(s.v)}</td><td>${c.tel ? Math.round(s.thr * 100) : '–'}</td><td>${c.tel ? Math.round(s.brk * 100) : '–'}</td><td>${c.tel ? (Math.abs(s.str) < 0.04 ? '0' : (s.str > 0 ? '→' : '←') + Math.round(Math.abs(s.str) * 100)) : '–'}</td></tr>`; }).join('');
+  const rows = D.cars.map((c, k) => { const s = st[k]; if (!s) return ''; return `<tr><td><span class="sw" style="background:${c.col}"></span>${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${c.me ? ' ★' : ''}${tnm(c) ? ' <span class="sub">' + esc(tnm(c)) + '</span>' : ''}</td><td>${Math.round(s.v)}</td><td>${c.tel ? Math.round(s.thr * 100) : '–'}</td><td>${c.tel ? Math.round(s.brk * 100) : '–'}</td><td>${c.tel ? (Math.abs(s.str) < 0.04 ? '0' : (s.str > 0 ? '→' : '←') + Math.round(Math.abs(s.str) * 100)) : '–'}</td></tr>`; }).join('');
   const tbl = `<div class="secn">${D.meta.live ? '지금' : '이 순간'}</div><table><thead><tr><th>차량</th><th>km/h</th><th>쓰로틀</th><th>브레이크</th><th>핸들</th></tr></thead><tbody>${rows}</tbody></table>`;
   if (D.meta.live) { $('iTitle').textContent = '실시간 · ' + (D.meta.track || '') + ' ' + (D.meta.sessionType || '').replace(/_/g, ' '); $('iBody').className = ''; $('iBody').innerHTML = tbl + '<p class="sub">가까운 차가 150 m 안에 들어오면 함께 나타납니다.</p>'; }
   else { const el = $('nowTbl'); if (el) el.innerHTML = tbl; }
@@ -678,7 +703,7 @@ async function pollLive() {
     const D = prep(j); const old = S.data; if (old && old.meta && old.meta.live) { D.band = null; }
     S.data = D; loadTrack(D);
     const all = j.meta.all || [], sel = $('refCar'), sig = all.map(c => c.i + c.name + c.pos).join('|');
-    if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.innerHTML = '<option value="-1">내 차량</option>' + all.slice().sort((a, b) => a.pos - b.pos).map(c => `<option value="${c.i}">P${c.pos} ${esc(c.name)}${c.i === j.meta.player ? ' ★' : ''}</option>`).join(''); sel.value = String(S.ref); if (sel.value !== String(S.ref)) { sel.value = '-1'; S.ref = -1; } }
+    if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.innerHTML = '<option value="-1">내 차량</option>' + all.slice().sort((a, b) => a.pos - b.pos).map(c => `<option value="${c.i}">P${c.pos} ${esc(c.name)}${tnm(c) ? ' · ' + esc(tnm(c)) : ''}${c.i === j.meta.player ? ' ★' : ''}</option>`).join(''); sel.value = String(S.ref); if (sel.value !== String(S.ref)) { sel.value = '-1'; S.ref = -1; } }
     $('hStat').textContent = (D.n ? '' : '게임 데이터 없음 ') + SRC;
   } catch (e) { $('hStat').textContent = whyFail(e && e.status ? e : null); }
   finally { LV.busy = false; clearTimeout(LV.tm); LV.tm = setTimeout(pollLive, LV.rtt > 120 ? Math.max(450, Math.min(1000, LV.rtt * 2)) : 180); }
@@ -694,7 +719,7 @@ async function loadList() {
 }
 function renderList() {
   const mine = $('fMine').checked, ses = $('fSess').value, l = S.list.filter(m => (!mine || m.mine) && (!ses || m.session === ses));
-  $('list').innerHTML = l.length ? l.map(m => { const nm = i => { const c = (m.cars || []).find(x => x.i === i); return c ? esc(c.name) : '?'; }, r = m.refs || [];
+  $('list').innerHTML = l.length ? l.map(m => { const nm = i => { const c = (m.cars || []).find(x => x.i === i); return c ? esc(c.name) + (tnm(c) ? ' <span class="sub" style="font-weight:400">' + esc(tnm(c)) + '</span>' : '') : '?'; }, r = m.refs || [];
     return `<div class="it${S.sel === m.file ? ' on' : ''}" data-f="${esc(m.file)}"><div class="t"><b>${nm(r[0])}${r.length > 1 ? ' ↔ ' + nm(r[1]) : ''}${r.length > 2 ? ' 외 ' + (r.length - 2) : ''}</b><span>${m.kind.indexOf('COLL') >= 0 ? '<span class="bdg">충돌</span>' : ''}${m.kind.indexOf('PENA') >= 0 ? ' <span class="bdg p">페널티</span>' : ''}${m.mine ? ' <span class="bdg m">내 차</span>' : ''}</span></div><div class="sub">${esc((m.date || '').slice(5, 16))} · ${esc(m.track || '')} ${esc((m.sessionType || '').replace(/_/g, ' '))}${m.lap ? ' · ' + m.lap + '랩' : ''}</div></div>`; }).join('')
     : '<p class="sub">' + (S.listErr ? esc(S.listErr) : '저장된 사고가 없습니다. 충돌이나 페널티가 나오면 자동으로 여기에 쌓입니다.') + '</p>';
 }
