@@ -1297,7 +1297,7 @@ function drawMap(s, cars, x) {
       g.strokeStyle = '#3b9dff'; g.lineWidth = 4; g.beginPath(); g.moveTo(p[0] - nx * 12, p[1] - ny * 12); g.lineTo(p[0] + nx * 12, p[1] + ny * 12); g.stroke();
       if (nx * (p[0] - W / 2) + ny * (p[1] - H / 2) > 0) { nx = -nx; ny = -ny; }   // 글자는 트랙 안쪽에
       g.font = 'bold 11px ' + F; const w = g.measureText(txt).width + 10, lx = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, p[0] + nx * (14 + w / 2))), ly = Math.max(10, Math.min(H - 10, p[1] + ny * 22));
-      g.fillStyle = fill ? '#3b9dff' : '#101113'; g.fillRect(lx - w / 2, ly - 9, w, 18); g.strokeStyle = '#3b9dff'; g.lineWidth = 1.5; g.strokeRect(lx - w / 2 + .5, ly - 8.5, w - 1, 17); g.fillStyle = fill ? '#06121f' : '#3b9dff'; g.fillText(txt, lx, ly + 0.5); };
+      g.fillStyle = fill ? '#3b9dff' : '#150b0c'; g.fillRect(lx - w / 2, ly - 9, w, 18); g.strokeStyle = '#3b9dff'; g.lineWidth = 1.5; g.strokeRect(lx - w / 2 + .5, ly - 8.5, w - 1, 17); g.fillStyle = fill ? '#06121f' : '#3b9dff'; g.fillText(txt, lx, ly + 0.5); };
     const f0 = otp[0] / 10000, f1 = otp[1] >= 0 ? otp[1] / 10000 : -1, span = f1 >= 0 ? ((f1 - f0) % 1 + 1) % 1 : 0;
     if (span > 0.03 && span < 0.6) { g.strokeStyle = '#3b9dff'; g.lineWidth = 4; g.beginPath(); const n = Math.max(2, Math.round(span * 400)); for (let i = 0; i <= n; i++) { const a = T(mapPoint(m, ((f0 + span * i / n) % 1) * 0.99999)); i ? g.lineTo(a[0], a[1]) : g.moveTo(a[0], a[1]); } g.stroke(); mark(f1, 'OT 끝', false); }
     mark(f0, 'OVERTAKE', true);
@@ -1326,7 +1326,7 @@ function drawMap(s, cars, x) {
     // 퀄리: 어택(FLYING LAP) 중이 아닌 차(아웃랩 · 인랩 · 피트 레인)도 흐리게 그린다 — 세션이 끝난 뒤 마친 차처럼
     const lastFly = isQ && lastSet.has(c.i), fin = qOver && !lastFly, done = fin || (isQ && !lastFly && (c.ds !== 1 || c.pit === 1)); if (lastFly) nLast++; else if (fin) nDone++;
     g.globalAlpha = done ? 0.5 : 1;
-    g.beginPath(); g.arc(q[0], q[1], rad, 0, 7); g.fillStyle = done ? '#2a2d33' : col; g.fill(); g.lineWidth = done ? 2.5 : d ? 3 : 1.5; g.strokeStyle = done ? col : d ? '#fff' : '#101113'; g.stroke();
+    g.beginPath(); g.arc(q[0], q[1], rad, 0, 7); g.fillStyle = done ? '#2a2d33' : col; g.fill(); g.lineWidth = done ? 2.5 : d ? 3 : 1.5; g.strokeStyle = done ? col : d ? '#fff' : '#150b0c'; g.stroke();
     if (lastFly) { g.beginPath(); g.arc(q[0], q[1], rad + 5, 0, 7); g.strokeStyle = '#ffd60a'; g.lineWidth = 3; g.stroke(); }
     // 이름표: 트랙 바깥쪽으로, 다른 이름표와 겹치면 반대쪽
     const a = T(mapPoint(m, f - 0.003)), b = T(mapPoint(m, f + 0.003)); let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;

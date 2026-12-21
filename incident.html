@@ -11,7 +11,7 @@
 <script src="/i18n.js"></script>
 <link rel="stylesheet" href="theme.css">
 <style>
-  :root { --bg:#141518; --surface:#1d1f23; --surface2:#26292f; --grid:#2e3138; --axis:#444952; --text:#efefef; --text2:#9c9c9c; --a:#338ced; --b:#e76624; --loss:#eb6263; --gain:#0aac23; }
+  :root { --a:#338ced; --b:#e76624; --loss:#eb6263; --gain:#0aac23; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", "Malgun Gothic", sans-serif; display: flex; flex-direction: column; }
@@ -287,7 +287,7 @@ const LIV0 = { 0: ['#1c2026', '#27f4d2', '#c9ced6'], 1: ['#e8002d', '#f5d000', '
 const LIV = Object.assign({}, LIV0, { 476: LIV0[0], 477: LIV0[1], 478: LIV0[2], 479: LIV0[3], 480: LIV0[4], 481: LIV0[5], 482: LIV0[6], 483: LIV0[7], 484: LIV0[8], 485: ['#c5c8cc', '#e0544a', '#1a1a1a'], 486: ['#1a1a1a', '#f0f0f0', '#c9a227'] });
 // 팀 이름과 3D 차의 부분 색: m 차체 앞쪽, nose 노즈 끝, pod 사이드포드, eng 엔진 커버, acc 등줄기 · 핀 · 미러, fw 윙 주 날개, ff 앞 윙 플랩, fe 앞 윙 끝판, re 뒤 윙 끝판, rf 뒤 윙 플랩, halo
 // 2026년 각 팀 차의 색 배치를 참고했다 (스폰서 · 로고는 넣지 않는다)
-const CB = '#141518';
+const CB = '#150b0c';   // 4.27: theme.css 의 --bg 와 같은 색
 const TEAM0 = {
   0: ['Mercedes', { m: '#101214', nose: '#c9ced4', pod: '#101214', eng: '#101214', acc: '#00d7b6', fw: '#c9ced4', ff: '#101214', fe: '#101214', re: '#101214', rf: '#101214', halo: '#101214' }],
   1: ['Ferrari', { m: '#d40021', nose: '#d40021', pod: '#d40021', eng: '#f1f1f1', acc: '#f1f1f1', fw: CB, ff: CB, fe: CB, re: CB, rf: CB, halo: '#f1f1f1' }],
