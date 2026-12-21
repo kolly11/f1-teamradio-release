@@ -46,7 +46,13 @@
   thead th { color: var(--text); font-weight: 700; }
   #info td:first-child, #info th { white-space: nowrap; } #info table { font-size: 13.5px; }
   .ca { color: var(--a); font-weight: 700; } .cb { color: var(--b); font-weight: 700; }
-  #verdict { border-left: 4px solid #f2a600; background: var(--surface2); border-radius: 6px; padding: 8px 10px; margin-top: 10px; line-height: 1.55; }
+  #verdict, .vbox { border-left: 4px solid #f2a600; background: var(--surface2); border-radius: 6px; padding: 8px 10px; margin-top: 10px; line-height: 1.55; }
+  #verdictRb { border-left-color: #7aa7ff; }
+  .vbox[hidden] { display: none; }
+  .jtabs { display: flex; gap: 4px; margin-top: 12px; }
+  .jtabs button { flex: 1; font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid #3a3f49; background: transparent; color: inherit; cursor: pointer; }
+  .jtabs button.on { background: var(--surface2); border-color: #f2a600; font-weight: 700; }
+  .jtabs button[data-j="rb"].on { border-color: #7aa7ff; }
   #tT { flex: 1; min-width: 120px; }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
   body.lap > header, body.lap #liveBox, body.lap #recBox, body.lap #modeRow, body.lap #toHit { display: none !important; } body:not(.lap) #lapBox { display: none; }
@@ -827,10 +833,10 @@ function fiaJudge(D, E) {
   const tRef = phase === 'corner' ? Math.max(tc - 1.0, Math.min(tApex, tc - 0.15)) : tc - 0.15, rr = relG(def, att, tRef), rc = relG(def, att, tc - 0.25) || rr; if (!rr) return null;
   const la = rr.long, inside = dir !== 0 && Math.sign(rr.latS) === dir, rearEnd = rc.long < -(CARL - 0.8) && Math.abs(rc.latS) < 1.6;
   const an = `${aL} · ${esc(att.name)}`, dn = `${dL} · ${esc(def.name)}`, noLat = tAtt == null || tDef == null, mA = tAtt || 0, mD = tDef || 0;
-  const o = { fault: null, title: '', why: '', rule: '', conf: '보통', rows: [] };
+  const o = { fault: null, title: '', why: '', rule: '', conf: '보통', rows: [], att, def };
   const blame = (who, why, rule, conf) => { o.fault = who; o.title = `주 책임: ${who === 'att' ? an : dn}`; o.why = why; o.rule = rule; if (conf) o.conf = conf; };
   const racing = (why, rule) => { o.title = '레이싱 인시던트 (한쪽 과실로 보기 어려움)'; o.why = why; o.rule = rule; };
-  const hold = (why, rule) => { o.title = '판단 보류 (화면 확인 필요)'; o.why = why; o.rule = rule; o.conf = '낮음'; };
+  const hold = (why, rule) => { o.title = '판단 보류 (화면 확인 필요)'; o.why = why; o.rule = rule; o.conf = '낮음'; o.hold = true; };
   // 접촉 전에 이미 중심을 잃었나: 차가 향한 방향이 실제 진행 방향과 37도 넘게 어긋나거나, 2초 사이 속도가 30% 아래로 떨어져 거의 멈춘 경우
   const lost = c => { const a = at(c, tc - 0.35), p = at(c, tc - 0.55), q = at(c, tc - 0.15), e = at(c, tc - 2); if (!a || !p || !q) return false; const vx = q.x - p.x, vz = q.z - p.z, sp = Math.hypot(vx, vz) / 0.4;
     if (sp > 6 && (vx * a.fx + vz * a.fz) / (sp * 0.4) < 0.8) return true; return !!(e && e.v > 80 && a.v < e.v * 0.3 && sp < 12); };
@@ -872,6 +878,77 @@ function fiaJudge(D, E) {
   o.rows.push(['옆 이동 (추월 / 수비)', mv(tAtt) + ' / ' + mv(tDef)]);
   return o;
 }
+// ---------------------------------------------------------------- 리그 규정집 기준 판단 (참고)
+// 기준: 리그 시즌 2 통합 규정집 v4.1.1 제14장 (스튜어드 및 페널티). 규정집에는 추월 · 방어의 위치 기준이 없고, 숫자로 따질 수 있는 것은 제49조의2(컨트롤 로스)와 제46조의2(핑 · 렉) 뿐이다
+const RB_NAME = 'FRC 시즌 2 통합 규정집 v4.1.1';
+function misalign(D, c, t) {   // 차가 향한 방향과 실제로 움직인 방향이 37도 넘게 어긋났나 (스핀 · 슬립)
+  const a = carAt(c, frameAt(D, t)), p = carAt(c, frameAt(D, t - 0.2)), q = carAt(c, frameAt(D, t + 0.2)); if (!a || !p || !q) return false;
+  const vx = q.x - p.x, vz = q.z - p.z, sp = Math.hypot(vx, vz) / 0.4; return sp > 6 && (vx * a.fx + vz * a.fz) / (sp * 0.4) < 0.8;
+}
+function lostAt(D, c, tc) {   // 접촉 전에 중심을 잃었으면 잃기 시작한 시각, 아니면 null
+  const a = carAt(c, frameAt(D, tc - 0.35)), e = carAt(c, frameAt(D, tc - 2)), p = carAt(c, frameAt(D, tc - 0.55)), q = carAt(c, frameAt(D, tc - 0.15));
+  let hit = misalign(D, c, tc - 0.35);
+  if (!hit && a && e && p && q) { const sp = Math.hypot(q.x - p.x, q.z - p.z) / 0.4; hit = e.v > 80 && a.v < e.v * 0.3 && sp < 12; }
+  if (!hit) return null;
+  let t = tc - 0.35; while (t > tc - 4 && t - 0.1 > D.t0 && misalign(D, c, t - 0.1)) t -= 0.1;
+  return t;
+}
+function warps(D, c) {   // 위치가 순간 이동한 횟수 (핑 · 렉으로 차가 튀는 모습)
+  const d = c.d, t = D.t; let n = 0, mx = 0;
+  for (let q = 1; q < D.n; q++) { const dt = t[q] - t[q - 1]; if (!(dt > 0) || dt > 0.5 || d.x[q] == null || d.x[q - 1] == null) continue;
+    const s = Math.hypot(d.x[q] - d.x[q - 1], d.z[q] - d.z[q - 1]), ex = Math.max(c.v[q], c.v[q - 1]) / 3.6 * dt;
+    if (s > ex + 5 && s > ex * 2.5) { n++; mx = Math.max(mx, s - ex); } }
+  return { n, mx };
+}
+function rbJudge(D, E, J) {
+  const tc = E.tc, f1 = v => v.toFixed(1), at = (c, t) => carAt(c, frameAt(D, t));
+  const nm = c => `<b>${c === E.ca ? 'A' : 'B'} · ${esc(c.name)}</b>`, nmS = c => nm(c) + (window.TR_LANG === 'en' ? ' ' : '');   // 영어에서는 이름 뒤 조사 자리에 동사가 오므로 띄운다
+  const o = { kind: '', title: '', why: '', art: '', rows: [], notes: [] };
+  const lA = lostAt(D, E.ca, tc), lB = lostAt(D, E.cb, tc);
+  // 다른 차의 개입: 중심을 잃기 직전 1.5초 안에 어떤 차와 닿을 만큼 붙어 있었나 (차 길이 · 폭 + 여유)
+  const touched = (c, tL) => { for (const o2 of D.cars) { if (o2 === c) continue; for (let t = tL - 1.5; t <= tL + 0.05; t += 0.05) { const a = at(c, t), b = at(o2, t); if (!a || !b) continue; const dx = b.x - a.x, dz = b.z - a.z, lo = Math.abs(dx * a.fx + dz * a.fz), la = Math.abs(-dx * a.fz + dz * a.fx); if (lo < CARL + 0.2 && la < CARW + 0.25) return o2; } } return null; };
+  const behind = (c, o2, t) => { const a = at(c, t), b = at(o2, t); if (!a || !b) return null; return ((b.x - a.x) * a.fx + (b.z - a.z) * a.fz) < 0; };
+  // 순위 변화: 사고 순간(pos0)과 약 6초 뒤(pos). 4.25 이전 기록에는 pos0 이 없다
+  const mc = i => (D.meta.cars || []).find(x => x.i === i) || {};
+  const posTxt = c => { const m = mc(c.i); if (!(m.pos0 > 0) || !(m.pos > 0)) return '기록 없음'; return m.pos > m.pos0 ? `P${m.pos0} → P${m.pos} (${m.pos - m.pos0}계단 잃음)` : m.pos < m.pos0 ? `P${m.pos0} → P${m.pos} (${m.pos0 - m.pos}계단 얻음)` : `P${m.pos0} 그대로`; };
+  const lostPos = c => { const m = mc(c.i); return m.pos0 > 0 && m.pos > 0 ? m.pos > m.pos0 : null; };
+  if (E.r0.dist > 9) { o.kind = 'hold'; o.title = '판단 보류 (서로 닿은 사고가 아닐 수 있음)'; o.why = `기록상 두 차가 가장 가까웠을 때도 ${f1(E.r0.dist)} m 떨어져 있었습니다. 스튜어드가 리플레이로 확인할 사안입니다.`; o.art = '제49조 ①'; }
+  else if (lA != null && lB != null) { o.kind = 'hold'; o.title = '판단 보류 (두 차 모두 중심을 잃음)'; o.why = '접촉 전에 두 차가 모두 스핀 · 슬립 상태였습니다. 누가 먼저 중심을 잃었는지 리플레이로 확인하세요.'; o.art = '제49조 ①'; }
+  else if (lA != null || lB != null) {
+    const L = lA != null ? E.ca : E.cb, O = L === E.ca ? E.cb : E.ca, tL = lA != null ? lA : lB, by = touched(L, tL), back = (mc(O.i).pos0 > 0 && mc(L.i).pos0 > 0) ? mc(O.i).pos0 > mc(L.i).pos0 : behind(L, O, tL - 0.3), lp = lostPos(O);
+    o.rows.push(['중심을 잃은 차', `${L === E.ca ? 'A' : 'B'} · ${esc(L.name)} (접촉 ${f1(tc - tL)}초 전부터)`]);
+    if (by) { o.kind = 'hold'; o.title = '컨트롤 로스 조항 해당 여부 확인 필요';
+      o.why = `${nmS(L)}은 중심을 잃기 직전에 ${nm(by)}와 닿을 만큼 붙어 있었습니다. 다른 차의 개입으로 중심을 잃었다면 제49조의2(본인 실수)가 아니라 그 앞선 접촉의 책임을 따져야 합니다. 리플레이로 확인하세요.`; o.art = '제49조의2 ① · 제49조 ①'; }
+    else { o.kind = 'pen'; o.title = `페널티 대상: ${L === E.ca ? 'A' : 'B'} · ${esc(L.name)} (컨트롤 로스 · 낮은 수위)`;
+      o.why = `${nmS(L)}이 다른 차의 개입 없이 중심을 잃고(스핀 · 슬립) ${nm(O)}와 닿았습니다. 규정집은 본인의 트랙션 관리 실수로 다른 차에 피해를 주면 고의가 아니어도 낮은 수위의 페널티를 줍니다.`
+        + (back ? ` 상대는 뒤따르던 차였습니다(「뒷차와 컨택 → 페널티」).` : '')
+        + (lp ? ` 상대가 사고 뒤 순위를 잃었습니다(「뒷차의 순위 손실 → 페널티」).` : '');
+      o.art = '제49조의2 ① ②'; }
+    o.rows.push(['다른 차의 개입', by ? `있음 · ${esc(by.name)}와 붙어 있었음` : '없음 (중심을 잃기 전 1.5초 동안 닿을 만큼 붙은 차 없음)']);
+    o.rows.push(['상대 위치', back == null ? '–' : back ? '뒤따르던 차' : '앞서던 차']);
+    o.notes.push('뒷차가 피하다가 대미지만 입은 경우(닿지 않음)는 페널티 없이 인시던트로 기록합니다(제49조의2 ②). 닿지 않은 사고는 게임이 충돌로 알리지 않아 여기 나오지 않습니다.');
+    o.notes.push('제49조의2 는 시범 적용 조항입니다(제49조의2 ③).');
+  } else {
+    // 정상적인 다툼 중 접촉: 규정집에는 추월 · 방어의 위치 기준이 없다. 스튜어드가 리플레이를 보고 의도 여부를 나눠 판정한다
+    o.art = '제49조 ① ②';
+    if (!J || J.hold) { o.kind = 'hold'; o.title = '스튜어드 판정 사안' + (J ? ' (FIA 기준도 판단 보류)' : ''); o.why = '규정집에는 추월 · 방어의 위치 기준이 따로 없어, 스튜어드가 리플레이를 보고 판정합니다.' + (J ? ' FIA 기준 의견도 숫자만으로는 판단을 보류했습니다: ' + J.why : ''); }
+    else if (J.fault) { const w = J.fault === 'att' ? (J.att || null) : (J.def || null); o.kind = 'rev'; o.title = '스튜어드 검토 대상' + (w ? `: ${w === E.ca ? 'A' : 'B'} · ${esc(w.name)}` : '');
+      o.why = `규정집에는 추월 · 방어의 위치 기준이 따로 없어, 스튜어드가 리플레이를 보고 판정합니다. FIA 기준 참고 의견은 「${J.title}」입니다. 한쪽 과실이 뚜렷하면 경고 · 페널티가 나올 수 있습니다.`; }
+    else { o.kind = 'inc'; o.title = '레이싱 인시던트로 볼 여지'; o.why = `규정집에는 추월 · 방어의 위치 기준이 따로 없어, 스튜어드가 리플레이를 보고 판정합니다. FIA 기준 참고 의견은 「${J.title}」입니다.`; }
+    o.rows.push(['중심을 잃은 차', '없음 (두 차 모두 통제된 주행)']);
+  }
+  o.rows.push(['의도 여부', '숫자로 알 수 없음 — 스튜어드가 리플레이로 구분 (제49조 ②)']);
+  o.rows.push(['순위 · A', posTxt(E.ca)], ['순위 · B', posTxt(E.cb)]);
+  const wp = D.cars.map(c => ({ c, w: warps(D, c) })).filter(x => x.w.n > 0);
+  o.rows.push(['위치 튐 (핑 · 렉 의심)', wp.length ? wp.map(x => `${esc(x.c.name)} ${x.w.n}회 (최대 ${f1(x.w.mx)} m)`).join(' · ') : '없음']);
+  if (wp.length) o.notes.push('위치가 순간 이동한 차가 있습니다. 핑 · 렉으로 다른 차의 경기가 불가능한 수준이면 레이스 컨트롤이 그 차를 피트 리타이어(블랙 플래그)시킬 수 있습니다(제46조의2 ③).');
+  o.notes.push('당사자끼리 합의 · 화해하면 경고 대상으로 삼지 않습니다(제48조).');
+  o.notes.push('경고 3회가 쌓이면 다음 경기 출전 정지이고 경고는 초기화됩니다. 경고 1~2회는 시즌이 끝나면 초기화됩니다(제47조).');
+  o.notes.push('판정에 이의가 있으면 운영진에게 문의합니다(제49조 ③ · 제56조).');
+  return o;
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.jtabs button'); if (!b) return; const j = b.dataset.j; localStorage.setItem('tr.incJudge', j);
+  document.querySelectorAll('.jtabs button').forEach(x => x.classList.toggle('on', x.dataset.j === j)); const f = $('verdict'), r = $('verdictRb'); if (f) f.hidden = j !== 'fia'; if (r) r.hidden = j !== 'rb'; });
 function evHtml(D) {
   const E = evidence(D), m = D.meta;
   let h = `<div class="sub">${esc(m.date || '')} · ${esc(m.track || '')} ${esc((m.sessionType || '').replace(/_/g, ' '))}${m.lap ? ' · ' + m.lap + '랩' : ''}</div>`;
@@ -895,8 +972,16 @@ function evHtml(D) {
     <tr><td>0.3초 전 위치</td><td>${E.r03 ? posTxt(E.r03) + ' · 겹침 ' + Math.round(ov(E.r03)) + '% · 좌우 ' + f1(E.r03.lat) + ' m' : '–'}</td></tr>
     <tr><td>가까워진 속도</td><td>${f1(E.closing)} m/s (${Math.round(E.closing * 3.6)} km/h)</td></tr></tbody></table>`;
   // FIA 기준 과실 판단
-  const J = fiaJudge(D, E);
-  if (J) h += `<div id="verdict"><b>FIA 기준 과실 판단 (참고)</b> <span class="sub">· 신뢰도 ${J.conf}</span><div style="font-size:15px;font-weight:700;margin:4px 0;color:${J.fault ? '#ff8a80' : '#ffd60a'}">${J.title}</div>${J.why}
+  const J = fiaJudge(D, E), R = rbJudge(D, E, J), tab = localStorage.getItem('tr.incJudge') === 'rb' ? 'rb' : 'fia';
+  h += `<div class="jtabs"><button data-j="fia"${tab === 'fia' ? ' class="on"' : ''}>FIA 기준</button><button data-j="rb"${tab === 'rb' ? ' class="on"' : ''}>리그 규정집 기준</button></div>`;
+  const RC = { pen: '#ff8a80', rev: '#ffb86b', inc: '#ffd60a', hold: '#ffd60a' };
+  h += `<div id="verdictRb" class="vbox"${tab === 'rb' ? '' : ' hidden'}><b>리그 규정집 기준 판단 (참고)</b><div style="font-size:15px;font-weight:700;margin:4px 0;color:${RC[R.kind] || '#ffd60a'}">${R.title}</div>${R.why}
+    <table style="margin-top:8px"><tbody>${R.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
+    ${R.art ? `<div class="sub" style="margin-top:6px"><b>적용 조항</b> · ${R.art}</div>` : ''}
+    <ul class="sub" style="margin:6px 0 0;padding-left:18px">${R.notes.map(x => '<li>' + x + '</li>').join('')}</ul>
+    <div class="sub" style="margin-top:6px">${RB_NAME} 제14장(스튜어드 및 페널티)을 기록된 위치 · 순위에 적용한 참고 의견입니다. 규정집에는 추월 · 방어의 위치 기준이 없어, 숫자로 따질 수 있는 컨트롤 로스(제49조의2)와 위치 튐(제46조의2)만 직접 판단하고 나머지는 FIA 기준 의견을 참고로 붙였습니다. 최종 판정은 스튜어드가 리플레이를 보고 내립니다(제49조 ①).</div></div>`;
+  if (!J) h += `<div id="verdict" class="vbox"${tab === 'fia' ? '' : ' hidden'}><b>FIA 기준 과실 판단 (참고)</b><div style="margin-top:4px">기록된 위치가 부족해 FIA 기준으로 판단하지 못했습니다. 화면에서 직접 확인하세요.</div></div>`;
+  if (J) h += `<div id="verdict" class="vbox"${tab === 'fia' ? '' : ' hidden'}><b>FIA 기준 과실 판단 (참고)</b> <span class="sub">· 신뢰도 ${J.conf}</span><div style="font-size:15px;font-weight:700;margin:4px 0;color:${J.fault ? '#ff8a80' : '#ffd60a'}">${J.title}</div>${J.why}
     <table style="margin-top:8px"><tbody>${J.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
     ${J.rule ? `<div class="sub" style="margin-top:6px"><b>적용 기준</b> · ${J.rule}</div>` : ''}
     <div class="sub" style="margin-top:6px">FIA 「F1 드라이빙 표준 가이드라인」(v4.1, 2025)의 위치 기준을 기록된 위치 · 입력 숫자에 적용한 참고 의견입니다. 가이드라인은 규정이 아닌 지침이고, 트랙 이탈 여부 · 통제된 주행인지 · 앞선 상황 · 노면과 타이어 상태는 반영되지 않습니다. 최종 판단은 화면을 보고 사람이 내려야 합니다.${E.tA == null ? ' 이 트랙의 저장된 랩이 없어 「옆 이동」은 계산하지 못했습니다.' : ''}</div></div>`;
