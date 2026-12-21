@@ -29,6 +29,8 @@
   #side, #info { overflow: auto; }
   #mid { display: flex; flex-direction: column; min-height: 0; padding: 8px; }
   #stage { flex: 1; min-height: 200px; position: relative; border-radius: 6px; overflow: hidden; background: #0d0f12; }
+  /* 입력 표시 칸 위 드라이버 고르기 (화면에 나온 차 누구든) */
+  .hudSel { position: absolute; bottom: 114px; font-size: 12px; padding: 2px 22px 2px 6px; max-width: 250px; z-index: 3; } #hud0 { left: 10px; } #hud1 { right: 10px; } .hudSel[hidden] { display: none; }
   #gl, #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #cv { cursor: grab; touch-action: none; }
   .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
@@ -53,7 +55,12 @@
   .jtabs button { flex: 1; font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid #3a3f49; background: transparent; color: inherit; cursor: pointer; }
   .jtabs button.on { background: var(--surface2); border-color: #f2a600; font-weight: 700; }
   .jtabs button[data-j="rb"].on { border-color: #7aa7ff; }
-  #tT { flex: 1; min-width: 120px; }
+  #tWrap { flex: 1; min-width: 120px; position: relative; display: flex; align-items: center; } #tT { width: 100%; margin: 0; }
+  /* 재생 바 위 사고 표시 (블랙박스처럼): 빨강 = 두 차가 실제로 맞닿은 구간, 노랑 = 게임이 준 페널티 */
+  #tMarks { position: absolute; left: 8px; right: 8px; top: 50%; height: 8px; transform: translateY(-50%); pointer-events: none; }
+  #tMarks i { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 2px; background: #ff2d2d; box-shadow: 0 0 6px rgba(255, 45, 45, .8); }
+  #tMarks i.h { background: rgba(255, 45, 45, .28); box-shadow: none; border-radius: 3px; }   /* 맞닿기 앞뒤 0.7초: 접촉으로 이어지는 구간 */
+  #tMarks i.p { min-width: 3px; width: 3px; background: #ffd60a; box-shadow: 0 0 5px rgba(255, 214, 10, .7); top: -3px; bottom: -3px; }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
   body.lap > header, body.lap #liveBox, body.lap #recBox, body.lap #modeRow, body.lap #toHit { display: none !important; } body:not(.lap) #lapBox { display: none; }
   body.lap #wrap { grid-template-columns: 210px minmax(0,1fr) 320px; padding: 6px; gap: 8px; }
@@ -91,11 +98,11 @@
     </div>
   </div>
   <div class="card" id="mid">
-    <div id="stage"><canvas id="gl"></canvas><canvas id="cv"></canvas></div>
+    <div id="stage"><canvas id="gl"></canvas><canvas id="cv"></canvas><select id="hud0" class="hudSel" title="이 칸에 입력(쓰로틀 · 브레이크 · 핸들)을 볼 드라이버"></select><select id="hud1" class="hudSel" title="이 칸에 입력(쓰로틀 · 브레이크 · 핸들)을 볼 드라이버"></select></div>
     <div class="row" id="playRow">
       <button id="play">▶ 재생</button>
       <select id="spd"><option value="0.1">0.1배속</option><option value="0.25">0.25배속</option><option value="0.5" selected>0.5배속</option><option value="1">1배속</option></select>
-      <input type="range" id="tT" min="0" max="1000" value="0">
+      <div id="tWrap"><input type="range" id="tT" min="0" max="1000" value="0"><div id="tMarks"></div></div>
       <span id="tInfo" class="sub" style="min-width:150px;text-align:right;font-variant-numeric:tabular-nums"></span>
       <button id="toHit" title="충돌 순간으로 이동">충돌 순간</button>
       <button id="recBtn" title="이 사고를 처음부터 끝까지 지금 시점 · 배속으로 재생하면서 영상 파일로 저장합니다">● 영상 저장</button>
@@ -106,7 +113,7 @@
       <label class="sub"><input type="checkbox" id="oFollow" checked> 차량 따라가기</label>
       <label class="sub"><input type="checkbox" id="oDir" checked> 방향 표시</label>
       <label class="sub"><input type="checkbox" id="oFut" checked> 이후 경로</label>
-      <label class="sub" title="잔디 · 연석 · 출발선 · 섹터 선 · 코너 번호. 연석 위치는 추정입니다"><input type="checkbox" id="oScn" checked> 트랙 배경</label>
+      <label class="sub" title="잔디 · 연석 · 출발선 · 섹터 선 · 코너 번호 · 브레이킹 보드(100 · 200 · 300 m). 연석과 보드 위치는 추정입니다"><input type="checkbox" id="oScn" checked> 트랙 배경</label>
       <label class="sub" title="트랙 전체에서 지금 위치를 오른쪽 위에 보여 줍니다"><input type="checkbox" id="oMap" checked> 트랙 지도</label>
       <label class="sub" title="차체를 팀 색 조합으로 칠합니다. 끄면 A 파랑 · B 주황"><input type="checkbox" id="oLiv" checked> 팀 도색</label>
       <label class="sub" title="A · B 의 쓰로틀 · 브레이크 게이지와 핸들을 화면 아래에 보여 줍니다"><input type="checkbox" id="oHud" checked> 입력 표시</label>
@@ -198,13 +205,18 @@ function geoFor() {
   for (let i = 0; i < n; i++) kin[i] = Math.abs(k[i]) > 1 / 150 ? (k[i] > 0 ? 1 : -1) : 0;
   for (let i = 0; i < n; i++) if (kin[i] && !kin[W(i + 1)]) for (let j = 1; j <= 12; j++) { const q = W(i + j); if (kin[q]) break; kout[q] = -kin[i]; }
   const idxOf = dist => { let bi = 0, bd = 1e18; for (let i = 0; i < n; i++) { const e = Math.abs(dd[i] - dist); if (e < bd) { bd = e; bi = i; } } return bi; };
-  const corners = [];
+  const corners = [], boards = [];
   if (T.d && T.spd) { const L = Math.floor(T.d[T.d.length - 1]); if (L > 200) { const v = new Float32Array(L + 1); let j = 0; for (let q = 0; q <= L; q++) { while (j + 1 < T.d.length - 1 && T.d[j + 1] < q) j++; const f = Math.max(0, Math.min(1, (q - T.d[j]) / Math.max(1e-6, T.d[j + 1] - T.d[j]))); v[q] = T.spd[j] + (T.spd[j + 1] - T.spd[j]) * f; }
-    peakMins(smoothArr(v, 8), 15).forEach((q, c) => corners.push({ i: idxOf(q), name: 'T' + (c + 1) })); } }
+    const vs = smoothArr(v, 8); peakMins(vs, 15).forEach((q, c) => { const ci = idxOf(q); corners.push({ i: ci, name: 'T' + (c + 1) });
+      // 브레이킹 보드 (추정): 크게 감속하는 코너(50 km/h 이상)만. 굽기 시작하는 곳에서 100 · 200 · 300 m 앞, 코너 바깥쪽에 세운다
+      let vmax = 0; for (let k = Math.max(0, q - 450); k <= q; k++) vmax = Math.max(vmax, vs[k]); if (vmax - vs[q] < 50) return;
+      let ie = ci; for (let s = 0; s < 60 && kin[W(ie - 1)]; s++) ie = W(ie - 1); const side = kin[ie] ? -kin[ie] : (kin[ci] ? -kin[ci] : -1);
+      const pc = corners.length > 1 ? corners[corners.length - 2].i : -1, gap = pc < 0 ? 1e9 : ((ie - pc) % n + n) % n;   // 앞 코너를 빠져나온 뒤의 직선에만 세운다
+      for (const m of [100, 200, 300]) { const st = Math.round(m / 3), raw = ie - st; if ((!closed && raw < 0) || st > gap - 8 || kin[W(raw)]) continue; const bi = W(raw); if (vs[Math.max(0, Math.min(L, Math.round(dd[bi])))] > vs[q] + 30) boards.push({ i: bi, txt: String(m), side }); } }); } }   // 그려진 트랙 위 실제 거리(점 하나 = 3 m)로 잰다
   const secs = [];   // 섹터 시작: 그 랩의 섹터 기록 시간에 지나간 지점
   if (T.t && T.d && T.meta.s1 > 0 && T.meta.s2 > 0) { const at = ms => { for (let q = 0; q < T.t.length; q++) if (T.t[q] >= ms) return T.d[q]; return -1; }; const d2 = at(T.meta.s1), d3 = at(T.meta.s1 + T.meta.s2); if (d2 > 0) secs.push({ i: idxOf(d2), name: 'S2' }); if (d3 > 0) secs.push({ i: idxOf(d3), name: 'S3' }); }
   let x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18; for (const q of cl) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
-  T.geoFlip = S.flip; return T.geo = { cl, n, dd, nx, nz, kin, kout, closed, corners, secs, box: [x0, x1, z0, z1] };
+  T.geoFlip = S.flip; return T.geo = { cl, n, dd, nx, nz, kin, kout, closed, corners, boards, secs, box: [x0, x1, z0, z1] };
 }
 function bandFor(D) {   // 트랙 띠 (가운데 선 + 좌우 끝). 높이는 가까이 지나간 차 기록의 높이
   const A = D.cars[0]; if (!A) return null;
@@ -220,12 +232,16 @@ function bandFor(D) {   // 트랙 띠 (가운데 선 + 좌우 끝). 높이는 �
   // 좌우 끝 (최소 15 m, 사고 전 차들이 지나간 곳은 포함)
   const lo = new Float32Array(n).fill(-7.5), hi = new Float32Array(n).fill(7.5), ys = new Float32Array(n);
   const hq = frameAt(D, D.tHit - 0.6), lim = D.meta.live ? D.n - 1 : (hq ? hq.i : D.n - 1);
-  const near = (x, z) => { let bi = 0, bd = 1e18; for (let i = 0; i < n; i += 2) { const d = (cl[i][0] - x) ** 2 + (cl[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+  // 가장 가까운 가운데 점: 2칸씩 훑은 뒤 양옆 칸까지 확인 (예전엔 짝수 칸에만 넓이가 들어가 끝선이 톱니처럼 울퉁불퉁했다)
+  const near = (x, z) => { let bi = 0, bd = 1e18; for (let i = 0; i < n; i += 2) { const d = (cl[i][0] - x) ** 2 + (cl[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
+    for (const j of [bi - 1, bi + 1]) { if (j < 0 || j >= n) continue; const d = (cl[j][0] - x) ** 2 + (cl[j][1] - z) ** 2; if (d < bd) { bd = d; bi = j; } } return bi; };
   const yAcc = new Float32Array(n), yCnt = new Float32Array(n);
   for (const c of D.cars) for (let q = 0; q < D.n; q += 2) { if (c.d.x[q] == null) continue; const x = PX(c, q), z = c.d.z[q], i = near(x, z); if (Math.hypot(cl[i][0] - x, cl[i][1] - z) > 40) continue; yAcc[i] += c.d.y[q]; yCnt[i]++;
     if (q <= lim) { const o = (x - cl[i][0]) * nx[i] + (z - cl[i][1]) * nz[i]; if (Math.abs(o) < 14) { lo[i] = Math.min(lo[i], o - 1.6); hi[i] = Math.max(hi[i], o + 1.6); } } }
   const sm = a => smoothArr(a, 4);
-  const lo2 = sm(lo), hi2 = sm(hi);
+  // 끝선: 차가 지나간 점마다 따로 넓히면 점 사이가 들쭉날쭉해 끝선이 꿀렁였다. 앞뒤 ±24 m 안에서 가장 넓은 값(감싸는 선)을 잡은 뒤 부드럽게 이어 준다
+  const env = (a, sgn, w) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { let v = a[i]; for (let j = -w; j <= w; j++) { const q = closedB ? ((i + j) % n + n) % n : i + j; if (q < 0 || q >= n) continue; v = sgn > 0 ? Math.max(v, a[q]) : Math.min(v, a[q]); } o[i] = v; } return o; };
+  const closedB = !!(G && G.closed), lo2 = smoothArr(env(lo, -1, 8), 6), hi2 = smoothArr(env(hi, 1, 8), 6);
   // 높이: 차가 지나간 곳은 그 높이, 나머지는 가장 가까운 아는 높이로 (멀리 있는 구간은 평평하게 보입니다)
   let any = false; for (let i = 0; i < n; i++) if (yCnt[i]) { ys[i] = yAcc[i] / yCnt[i]; any = true; } else ys[i] = NaN;
   if (!any) ys.fill(A.d.y.find(v => v != null) || 0);
@@ -617,8 +633,10 @@ function draw() {
       for (const sc of G.secs) { const a = P(bd.L[sc.i][0], bd.L[sc.i][1] + 0.03, bd.L[sc.i][2]), b = P(bd.R[sc.i][0], bd.R[sc.i][1] + 0.03, bd.R[sc.i][2]); if (a && b && a[2] < 700) { g.strokeStyle = '#ffd60a'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.globalAlpha = GLon ? 0 : 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; sign(sc.i, sc.name + ' 시작', '#ffd60a', 1); } }
       // 코너 번호 (코너 바깥쪽에 세움)
       for (const cn of G.corners) sign(cn.i, cn.name, '#ffffff', G.kin[cn.i] ? -G.kin[cn.i] : -1);
+      // 브레이킹 보드 (추정 위치): 파란 판에 남은 거리
+      for (const b of (G.boards || [])) sign(b.i, b.txt, '#5aa9ff', b.side);
     }
-    $('trkNote').textContent = bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : '트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로 추정한 것이라 실제 트랙 경계와 다를 수 있습니다.'; { const E = trackEnv(D.meta.track); $('trkNote').textContent += ' 배경은 ' + ({ day: '주간', dusk: '해 질 녘', night: '야간' })[E.tm] + (E.note ? ' · ' + E.note : '') + ' 으로 그렸습니다(실제 그랑프리 기준, 게임에서 고른 시간대와 다를 수 있음).'; }; }
+    $('trkNote').textContent = bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : '트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로, 브레이킹 보드(파란 100 · 200 · 300)는 크게 감속하는 코너가 굽기 시작하는 곳에서 거꾸로 잰 것이라 실제 트랙과 다를 수 있습니다.'; { const E = trackEnv(D.meta.track); $('trkNote').textContent += ' 배경은 ' + ({ day: '주간', dusk: '해 질 녘', night: '야간' })[E.tm] + (E.note ? ' · ' + E.note : '') + ' 으로 그렸습니다(실제 그랑프리 기준, 게임에서 고른 시간대와 다를 수 있음).'; }; }
   // 지나온 길 (+ 이후 경로는 옅게)
   const fut = $('oFut').checked && !D.meta.live;
   if (GLon) glDraw(D, st, fr, bd, W, H, scn);
@@ -646,10 +664,11 @@ function draw() {
     for (let k = Math.min(1, st.length - 1); k >= 0; k--) { const s2 = st[k]; if (!s2) continue; const p = M(s2.x, s2.z); g.fillStyle = D.cars[k].col; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.stroke(); }
     g.fillStyle = '#c9ccd3'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText((D.meta.track || '') + ' · 트랙 전체', mx + 8, my + mh - 7); }
   // 입력 표시: A · B 의 쓰로틀 · 브레이크 게이지와 핸들
+  hudSync(D, $('oHud').checked);
   if ($('oHud').checked) { const pw = Math.min(250, (W - 30) / 2), ph = 86;
-    [0, 1].forEach(k => { const c = D.cars[k], s2 = st[k]; if (!c || !s2) return; const x = k === 0 ? 10 : W - pw - 10, y = H - ph - 24;
+    [0, 1].forEach(k => { const ci = hudIdx(D, k), c = D.cars[ci], s2 = st[ci]; if (!c || !s2) return; const x = k === 0 ? 10 : W - pw - 10, y = H - ph - 24;
       g.fillStyle = 'rgba(12,13,16,.86)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, pw, ph, 8); g.fill(); g.stroke();
-      g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c.col; g.font = 'bold 12px ' + F; let nm = c.lab + ' · ' + c.name + (tnm(c) ? ' · ' + tnm(c) : ''); while (nm.length > 4 && g.measureText(nm).width > pw - 96) nm = nm.slice(0, -2) + '…'; g.fillText(nm, x + 10, y + 14);
+      g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c.col; g.font = 'bold 12px ' + F; let nm = (c.lab ? c.lab + ' · ' : '') + c.name + (tnm(c) ? ' · ' + tnm(c) : ''); while (nm.length > 4 && g.measureText(nm).width > pw - 96) nm = nm.slice(0, -2) + '…'; g.fillText(nm, x + 10, y + 14);
       g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 14px ' + F; g.fillText(Math.round(s2.v) + ' km/h', x + pw - 10, y + 14);
       if (!c.tel) { g.textAlign = 'left'; g.fillStyle = '#9c9c9c'; g.font = '12px ' + F; g.fillText('입력 값 없음 (텔레메트리 비공개)', x + 10, y + 52); return; }
       // 핸들
@@ -704,7 +723,7 @@ function lapBuild() {
   const nm = m => (m.driver || '?') + (m.lap ? ' L' + m.lap : '');
   const D = prep({ t, cars: { 0: dA, 1: dB }, meta: { track: la.meta.track, trackLength: L, lapMode: true, refs: [0, 1], player: -1, cars: [{ i: 0, name: nm(la.meta) }, { i: 1, name: nm(lb.meta) }], events: [] } });
   D.cars.forEach((c, k) => { c.tel = LAP.R[k].tel && LAP.R[k].ped; });
-  S.data = D; S.tNow = Math.min(S.tNow, D.t1); S.playing = false; $('play').textContent = '▶ 재생';
+  S.data = D; S.tNow = Math.min(S.tNow, D.t1); S.playing = false; $('play').textContent = '▶ 재생'; markBar(D);
   S.track = { x: la.x, z: la.z, d: la.d, spd: Array.from(RA.spd).length ? la.d.map(v => RA.spd[Math.max(0, Math.min(n - 1, Math.round(v)))]) : la.spd, t: la.t, meta: la.meta || {} }; S.trackKey = 'lap';
   // 코너와 미니 섹터 (랩 비교 화면과 같은 구간 · 같은 규칙)
   LAP.corners = (src.segs || []).filter(s => s.apex != null).map(s => ({ name: s.short || s.name, start: s.start, end: s.end, apex: s.apex, loss: s.loss, diag: s.diag || '', mA: lapCorner(RA, s, n), mB: lapCorner(RB, s, n) }));
@@ -1033,11 +1052,39 @@ function renderList() {
     return `<div class="it${S.sel === m.file ? ' on' : ''}" data-f="${esc(m.file)}"><div class="t"><b>${nm(r[0])}${r.length > 1 ? ' ↔ ' + nm(r[1]) : ''}${r.length > 2 ? ' 외 ' + (r.length - 2) : ''}</b><span>${m.kind.indexOf('COLL') >= 0 ? '<span class="bdg">충돌</span>' : ''}${m.kind.indexOf('PENA') >= 0 ? ' <span class="bdg p">페널티</span>' : ''}${m.mine ? ' <span class="bdg m">내 차</span>' : ''}</span></div><div class="sub">${esc((m.date || '').slice(5, 16))} · ${esc(m.track || '')} ${esc((m.sessionType || '').replace(/_/g, ' '))}${m.lap ? ' · ' + m.lap + '랩' : ''}</div></div>`; }).join('')
     : '<p class="sub">' + (S.listErr ? esc(S.listErr) : (S.list.length ? '고른 조건에 맞는 사고가 없습니다.' : '저장된 사고가 없습니다. 충돌이나 페널티가 나오면 자동으로 여기에 쌓입니다.')) + '</p>';
 }
+// 입력 표시 칸 두 개: 기본은 A · B, 드롭다운으로 화면에 나온 다른 드라이버로 바꿀 수 있다 (고른 차는 사고를 바꿔도 같은 이름이면 유지)
+S.hudPick = [null, null];
+function hudIdx(D, k) { const p = S.hudPick[k]; if (p != null) { const q = D.cars.findIndex(c => c.i === p); if (q >= 0) return q; } return Math.min(k, D.cars.length - 1); }
+function hudSync(D, on) {
+  for (const k of [0, 1]) { const el = $('hud' + k); if (!el) continue; el.hidden = !on || !D || D.cars.length < 2; if (el.hidden) continue;
+    const sig = D.cars.map(c => c.i + ':' + c.name + ':' + (c.tel ? 1 : 0)).join('|'); if (el.dataset.sig !== sig) { el.dataset.sig = sig;
+      el.innerHTML = D.cars.map((c, q) => `<option value="${c.i}">${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${tnm(c) ? ' · ' + esc(tnm(c)) : ''}${c.me ? ' ★' : ''}${c.tel ? '' : ' (입력 비공개)'}</option>`).join(''); }
+    const v = String(D.cars[hudIdx(D, k)].i); if (el.value !== v) el.value = v; }
+}
+for (const k of [0, 1]) $('hud' + k).onchange = e => { S.hudPick[k] = +e.target.value; schedule(); };
+// 재생 바에 충돌 구간 표시: 충돌로 기록된 두 차가 차체 크기만큼 겹친(맞닿은) 시간을 빨갛게, 페널티는 노란 눈금으로
+function markBar(D) {
+  const el = $('tMarks'); if (!el) return; el.innerHTML = ''; el.parentNode.title = '';
+  if (!D || !D.meta || D.meta.live || D.meta.lapMode || !(D.t1 > D.t0)) return;
+  const span = D.t1 - D.t0, pc = t => Math.max(0, Math.min(100, (t - D.t0) / span * 100)), zones = [], tips = [], at = (c, t) => carAt(c, frameAt(D, t));
+  for (const e of D.ev) {
+    if (e.type === 'PENA') { el.insertAdjacentHTML('beforeend', `<i class="p" style="left:${pc(e.t)}%"></i>`); tips.push(`페널티 ${(e.t - D.tHit >= 0 ? '+' : '−') + Math.abs(e.t - D.tHit).toFixed(1)}초`); continue; }
+    if (e.type !== 'COLL') continue;
+    const ca = D.cars.find(c => c.i === e.a), cb = e.b >= 0 ? D.cars.find(c => c.i === e.b) : null; let z0 = null, z1 = null;
+    if (ca && cb) for (let t = e.t - 2; t <= e.t + 2; t += 0.05) { const a = at(ca, t), b = at(cb, t); if (!a || !b) continue; const dx = b.x - a.x, dz = b.z - a.z, lo = Math.abs(dx * a.fx + dz * a.fz), la = Math.abs(-dx * a.fz + dz * a.fx);
+      if (lo < CARL + 0.15 && la < CARW + 0.15) { if (z0 == null) z0 = t; z1 = t; } }
+    if (z0 == null) { z0 = e.t - 0.15; z1 = e.t + 0.15; }   // 위치로 겹친 때를 못 찾으면 게임이 알린 시각만
+    zones.push([z0, z1 + 0.05]);
+  }
+  zones.sort((p, q) => p[0] - q[0]); const mg = []; for (const z of zones) { const l = mg[mg.length - 1]; if (l && z[0] <= l[1] + 0.1) l[1] = Math.max(l[1], z[1]); else mg.push(z.slice()); }
+  for (const z of mg) { el.insertAdjacentHTML('afterbegin', `<i style="left:${pc(z[0])}%;width:${Math.max(0, pc(z[1]) - pc(z[0]))}%"></i>`); el.insertAdjacentHTML('afterbegin', `<i class="h" style="left:${pc(z[0] - 0.7)}%;width:${Math.max(0, pc(z[1] + 0.7) - pc(z[0] - 0.7))}%"></i>`); tips.unshift(`충돌 ${(z[0] - D.tHit >= 0 ? '+' : '−') + Math.abs(z[0] - D.tHit).toFixed(1)}초 ~ ${(z[1] - D.tHit >= 0 ? '+' : '−') + Math.abs(z[1] - D.tHit).toFixed(1)}초`); }
+  if (tips.length) el.parentNode.title = '빨강 = 충돌 구간 · 노랑 = 페널티\n' + tips.join('\n');
+}
 async function openInc(f) {
   S.sel = f; renderList();
   try { const j = await (await fetch('/api/incident/get?f=' + encodeURIComponent(f))).json(); const D = prep(j); S.data = D; S.tNow = Math.max(D.t0, D.tHit - 3); S.playing = false; $('play').textContent = '▶ 재생';
     const a = D.cars[0], s = a ? carAt(a, frameAt(D, D.tHit)) : null; if (s) S.tgt = [s.x, s.y, s.z]; S.dist = 70; if (S.cam === 'free') { S.pitch = 0.75; }
-    $('iTitle').textContent = '사고 분석'; $('iBody').className = ''; $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; loadTrack(D); schedule();
+    $('iTitle').textContent = '사고 분석'; $('iBody').className = ''; $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; markBar(D); loadTrack(D); schedule();
   } catch (e) { $('iBody').innerHTML = '<p class="sub">사고 파일을 읽을 수 없습니다.</p>'; }
 }
 function setMode(m) { if (REC) recStop(); S.mode = m; $('mLive').classList.toggle('on', m === 'live'); $('mRec').classList.toggle('on', m === 'rec'); $('liveBox').style.display = m === 'live' ? '' : 'none'; $('recBox').style.display = m === 'rec' ? '' : 'none'; $('playRow').style.display = m === 'rec' ? '' : 'none';
