@@ -1,12 +1,12 @@
 /* TeamRadio 공통 테마 — 전략 / 실시간 랩 비교 / 기록 · 분석 세 화면이 모두 이 파일을 읽습니다.
    색을 바꾸려면 아래 :root 값만 고치면 세 화면에 똑같이 적용됩니다. */
 :root {
-  /* 4.27 페라리 팀 컬러: 붉은 기가 도는 검정 바탕 + 로쏘 코르사 포인트 (프로그램 창과 같은 색). 기록 색(보라·초록·노랑·빨강)은 그대로 */
-  --bg: #150b0c; --panel: #210f11; --panel2: #36171a; --line: #4c2226;
-  --text: #f5f2f2; --dim: #ab9a9b; --accent: #ff4d4d; --ferrari: #dc0000; --ferrari-y: #fff200;
+  /* 4.29 누아르 골드: 완전 검정에 가까운 무채색 바탕 + 샴페인 골드 강조 + 로쏘 코르사는 작은 포인트에만 (프로그램 창과 같은 색). 기록 색(보라·초록·노랑·빨강)은 그대로 */
+  --bg: #080808; --panel: #101010; --panel2: #191919; --line: #262626;
+  --text: #f4f1ea; --dim: #8f8a80; --accent: #d8b46a; --ferrari: #c8102e; --ferrari-y: #fff200; --gold-line: #3a3122;
   --purple: #c084fc; --green: #4ade80; --yellow: #facc15; --red: #f87171; --orange: #fb923c;
   /* 기록 · 분석 화면이 쓰는 이름 */
-  --page: var(--bg); --surface: var(--panel); --surface2: var(--panel2); --grid: var(--line); --axis: #5e2e32;
+  --page: var(--bg); --surface: var(--panel); --surface2: var(--panel2); --grid: var(--line); --axis: #353535;
   --text2: var(--dim);
   color-scheme: dark;
 }
@@ -14,12 +14,13 @@ html, body { background: var(--bg); color: var(--text); font-family: "Segoe UI",
 
 /* ---- 머리글 (세 화면 공통) */
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 9px 16px; min-height: 50px;
-  background: var(--panel); border-bottom: 1px solid var(--line); }
-header .brand { font-size: 17px; font-weight: 800; letter-spacing: .12em; color: var(--accent); margin: 0; }
+  background: #0b0b0b; border-bottom: 1px solid var(--gold-line); }
+header .brand { font-size: 17px; font-weight: 600; letter-spacing: .3em; color: var(--accent); margin: 0; }
+header .brand::before { content: ''; display: inline-block; width: 3px; height: 14px; margin-right: 9px; vertical-align: -1px; background: var(--ferrari); }   /* 로쏘 코르사 막대 하나 */
 header .mainnav { display: flex; gap: 6px; }
-a.nav { color: var(--dim); text-decoration: none; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; font-size: 15px; }
+a.nav { color: var(--dim); text-decoration: none; padding: 5px 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 15px; letter-spacing: .04em; }
 a.nav:hover { color: var(--text); }
-a.nav.on { color: var(--text); border-color: var(--accent); background: var(--panel2); }
+a.nav.on { color: var(--accent); border-color: var(--accent); background: transparent; }
 header .hitem { display: flex; flex-direction: column; }
 header .hitem small { display: block; color: var(--dim); font-size: 12px; }
 header .hitem b { font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -36,19 +37,19 @@ header .hitem b { font-size: 18px; font-variant-numeric: tabular-nums; }
 button, select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
 /* 드롭다운: 화면 배경과 같은 어두운 메뉴. 크롬 · 엣지 135 이상은 펼친 목록까지(base-select), 그 밖의 브라우저는 닫힌 모양만 바뀐다. 값 · change 이벤트는 기본 select 그대로 */
 select { appearance: none; cursor: pointer; padding-right: 26px !important; white-space: nowrap; text-overflow: ellipsis; transition: border-color .12s, background-color .12s;
-  background: var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ab9a9b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center !important; }
-select:hover { border-color: #7a3c41; } select:focus-visible { outline: none; border-color: var(--accent); } select:disabled { opacity: .45; cursor: default; }
+  background: var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238f8a80' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center !important; }
+select:hover { border-color: #4a4130; } select:focus-visible { outline: none; border-color: var(--accent); } select:disabled { opacity: .45; cursor: default; }
 @supports (appearance: base-select) {
   select, ::picker(select) { appearance: base-select; }
   select:not(:empty) { min-block-size: 0; } select { min-inline-size: 0; overflow: hidden; align-items: center; } select::picker-icon { display: none; }
-  select:open { border-color: var(--accent); background-color: #45191d !important; }
-  ::picker(select) { background: #2a1214; color: var(--text); border: 1px solid #5e2e32; border-radius: 10px; padding: 5px; margin: 5px 0; box-shadow: 0 14px 36px rgba(0, 0, 0, .55);
-    min-inline-size: anchor-size(self-inline); max-inline-size: min(460px, 92vw); max-block-size: min(400px, 62vh); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #6a3438 transparent;
+  select:open { border-color: var(--accent); background-color: #24211b !important; }
+  ::picker(select) { background: #141414; color: var(--text); border: 1px solid #353535; border-radius: 10px; padding: 5px; margin: 5px 0; box-shadow: 0 14px 36px rgba(0, 0, 0, .55);
+    min-inline-size: anchor-size(self-inline); max-inline-size: min(460px, 92vw); max-block-size: min(400px, 62vh); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4a4a4a transparent;
     opacity: 0; translate: 0 -4px; transition: opacity .12s, translate .12s, display .12s allow-discrete, overlay .12s allow-discrete; }
   ::picker(select):popover-open { opacity: 1; translate: 0 0; @starting-style { opacity: 0; translate: 0 -4px; } }
   select option { display: flex; align-items: center; gap: 8px; min-block-size: 0; padding: 6px 12px 6px 8px; border-radius: 6px; font-size: 14px; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; }
   select option::checkmark { content: ''; flex: none; width: 3px; height: 14px; border-radius: 2px; background: var(--accent); opacity: 0; } select option:checked::checkmark { opacity: 1; }
-  select option:hover, select option:focus-visible { background: #45191d; outline: none; } select option:checked { font-weight: 700; background: rgba(255, 77, 77, .14); } select option:disabled { color: var(--dim); opacity: .6; }
+  select option:hover, select option:focus-visible { background: #24211b; outline: none; } select option:checked { font-weight: 700; background: rgba(216, 180, 106, .14); } select option:disabled { color: var(--dim); opacity: .6; }
 }
 button { cursor: pointer; padding: 5px 10px; }
 button:hover { border-color: var(--accent); }
@@ -67,8 +68,8 @@ body.rszing canvas, body.rszing iframe { pointer-events: none; }
 button.popcur { white-space: nowrap; }   /* 지금 화면을 팝업으로 */
 html.popwin header a.nav { display: none; }   /* 팝업 창: 위 탭 줄은 숨겨 화면을 넓게 */
 html.popwin #nav a.nav { display: inline-block; }
-.matebar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 12px; max-width: 92vw; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: #2a1214; color: var(--text); font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.matebar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 12px; max-width: 92vw; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: #141414; color: var(--text); font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
 .matebar.err { border-color: #eb6263; } .matebar button { white-space: nowrap; }
 select:empty { min-block-size: 2.2em; }
-.brow.tot { position: sticky; bottom: 0; background: #2a1214; border-top: 1px solid var(--line); font-weight: 700; cursor: default; } .brow.tot .totm { text-align: center; font-weight: 400; font-size: 13px; white-space: nowrap; }
+.brow.tot { position: sticky; bottom: 0; background: #141414; border-top: 1px solid var(--line); font-weight: 700; cursor: default; } .brow.tot .totm { text-align: center; font-weight: 400; font-size: 13px; white-space: nowrap; }
 .matesel { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .matesel small { color: var(--dim); font-size: 12px; } .matesel select { max-width: 180px; }
