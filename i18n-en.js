@@ -4696,5 +4696,15 @@ window.TR_EN = {
 "셋업별 평균": "Average per setup",
 ": 셋업을 바꿔 가며 달리면 셋업마다 평균 랩 타임을 비교해 줍니다.": ": when you try several setups, compares the average lap time of each.",
 "주행 기록으로 계산한 참고값입니다. 셋업 값은 4.37부터 저장한 랩에 들어 있고, 온라인 상대의 셋업은 게임이 보내지 않아 볼 수 없습니다.": "This is a guide calculated from driving data. Setup values are in laps saved since 4.37. The game does not send the setups of online opponents.",
-"셋업 분석 화면": "Setup analysis view"
+"셋업 분석 화면": "Setup analysis view",
+"▼ 사용 중": "▼ using",
+"▲ 충전 중": "▲ charging",
+"A · B 의 쓰로틀 · 브레이크 · 배터리 게이지와 핸들을 화면 아래에 보여 줍니다": "Shows A and B throttle, brake and battery gauges and steering at the bottom of the screen",
+"이 칸에 입력(쓰로틀 · 브레이크 · 핸들 · 배터리)을 볼 드라이버": "Driver whose inputs (throttle · brake · steering · battery) this box shows",
+": 게임 화면이 비쳐 숫자가 안 보이면 오버레이 설정에서 이 창의 배경 %를 올리세요. 기본은 88%입니다.": ": if the game shows through and the numbers are hard to read, raise this window's background % in the overlay settings. The default is 88%.",
+": 화면 아래에 두 차의 핸들 각도, 쓰로틀, 브레이크, 배터리 잔량이 함께 나옵니다.": ": the steering angle, throttle, brake and battery charge of both cars appear together at the bottom of the screen.",
+": 노란 막대가 남은 배터리입니다. 쓰고 있으면 「사용 중」, 채우고 있으면 「충전 중」이 붙습니다. 사고 분석은 4.39부터 남긴 기록에서 나옵니다.": ": the yellow bar is the charge left. It shows \"using\" while draining and \"charging\" while filling. In incident analysis it appears for records saved since 4.39.",
+": 화면 아래 두 칸에서 A · B 의 쓰로틀 · 브레이크 게이지(25 · 50 · 75 % 눈금), 배터리 잔량, 핸들, 최근 5초 그래프를 볼 수 있습니다. 칸 위 드롭다운으로 화면에 나온 다른 드라이버로 바꿀 수 있습니다.": ": the two boxes at the bottom show the throttle · brake gauges (ticks at 25 · 50 · 75 %), battery charge, steering and a graph of the last 5 seconds for A · B. Use the dropdown above each box to switch to any other driver on screen.",
+"글자 크기 2 · 3에서는 숫자를 먼저 크게 놓고 남는 자리에 차 그림을 맞춥니다. 창을 키우면 숫자도 함께 커집니다. 게임 화면이 비쳐 숫자가 안 보이면 오버레이 설정에서 배경 %를 올리세요(기본 88%).": "With text size 2 or 3, the numbers are placed first at a large size and the car drawing fits the remaining space. A larger window makes the numbers larger too. If the game shows through and hides the numbers, raise the background % in the overlay settings (default 88%).",
+"— 지금 이 순간 두 차의 핸들 각도, 쓰로틀(초록), 브레이크(빨강), 배터리 잔량(노랑).": "— Steering angle, throttle (green), brake (red) and battery charge (yellow) of both cars at this moment."
 };

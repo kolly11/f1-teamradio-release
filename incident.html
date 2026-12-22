@@ -32,7 +32,8 @@
   #mid { display: flex; flex-direction: column; min-height: 0; padding: 8px; }
   #stage { flex: 1; min-height: 200px; position: relative; border-radius: 6px; overflow: hidden; background: #0d0f12; }
   /* 입력 표시 칸 위 드라이버 고르기 (화면에 나온 차 누구든) */
-  .hudSel { position: absolute; bottom: 184px; font-size: 12px; padding: 2px 22px 2px 6px; max-width: 290px; z-index: 3; } #stage.low .hudSel { bottom: 114px; } #hud0 { left: 10px; } #hud1 { right: 10px; } .hudSel[hidden] { display: none; }
+  #info .nowT { font-size: 13px; } #info .nowT th, #info .nowT td { padding-left: 3px; padding-right: 3px; } #info .nowT td:first-child { white-space: normal; }
+  .hudSel { position: absolute; bottom: 206px; font-size: 12px; padding: 2px 22px 2px 6px; max-width: 290px; z-index: 3; } #stage.low .hudSel { bottom: 136px; } #hud0 { left: 10px; } #hud1 { right: 10px; } .hudSel[hidden] { display: none; }
   #gl, #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #cv { cursor: grab; touch-action: none; }
   .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
@@ -107,7 +108,7 @@
     </div>
   </div>
   <div class="card" id="mid">
-    <div id="stage"><canvas id="gl"></canvas><canvas id="cv"></canvas><select id="hud0" class="hudSel" title="이 칸에 입력(쓰로틀 · 브레이크 · 핸들)을 볼 드라이버"></select><select id="hud1" class="hudSel" title="이 칸에 입력(쓰로틀 · 브레이크 · 핸들)을 볼 드라이버"></select></div>
+    <div id="stage"><canvas id="gl"></canvas><canvas id="cv"></canvas><select id="hud0" class="hudSel" title="이 칸에 입력(쓰로틀 · 브레이크 · 핸들 · 배터리)을 볼 드라이버"></select><select id="hud1" class="hudSel" title="이 칸에 입력(쓰로틀 · 브레이크 · 핸들 · 배터리)을 볼 드라이버"></select></div>
     <div class="row" id="playRow">
       <button id="play">▶ 재생</button>
       <select id="spd"><option value="0.1">0.1배속</option><option value="0.25">0.25배속</option><option value="0.5" selected>0.5배속</option><option value="1">1배속</option></select>
@@ -126,7 +127,7 @@
       <label class="sub" title="잔디 · 연석 · 출발선 · 섹터 선 · 코너 번호 · 브레이킹 보드 · 방호벽 · 나무 · 건물. 실제 값이 없는 트랙은 연석과 보드 위치를 추정합니다"><input type="checkbox" id="oScn" checked> 트랙 배경</label>
       <label class="sub" title="트랙 전체에서 지금 위치를 오른쪽 위에 보여 줍니다"><input type="checkbox" id="oMap" checked> 트랙 지도</label>
       <label class="sub" title="차체를 팀 색 조합으로 칠합니다. 끄면 A 파랑 · B 주황"><input type="checkbox" id="oLiv" checked> 팀 도색</label>
-      <label class="sub" title="A · B 의 쓰로틀 · 브레이크 게이지와 핸들을 화면 아래에 보여 줍니다"><input type="checkbox" id="oHud" checked> 입력 표시</label>
+      <label class="sub" title="A · B 의 쓰로틀 · 브레이크 · 배터리 게이지와 핸들을 화면 아래에 보여 줍니다"><input type="checkbox" id="oHud" checked> 입력 표시</label>
       <label class="sub" title="조명 · 그림자 · 질감이 있는 3D 그래픽(WebGL). 화면이 느리면 끄세요"><input type="checkbox" id="oGl" checked> 고급 그래픽</label>
       <label class="sub" title="재생하는 동안 1초에 몇 장면을 그리는지 화면 왼쪽 위에 보여 줍니다. 모니터 주사율까지 올라갑니다"><input type="checkbox" id="oFps"> 프레임 표시</label>
       <label class="sub" title="자동: 실제 그랑프리가 밤에 열리는 트랙(바레인 · 제다 · 싱가포르 · 라스베이거스 · 카타르)은 야간, 아부다비는 해 질 녘으로 보여 줍니다. 게임에서 다른 시간대로 달렸다면 직접 고르세요">배경 <select id="oTime"><option value="auto">자동</option><option value="day">주간</option><option value="dusk">해 질 녘</option><option value="night">야간</option></select></label>
@@ -162,6 +163,7 @@ function prep(j) {   // 사고 파일 / 실시간 응답을 쓰기 좋게
     o.v = new Float32Array(n);
     for (let q = 0; q < n; q++) { let v = d.spd[q]; if (!(v > 0)) { const a = Math.max(0, q - 2), b = Math.min(n - 1, q + 2); if (d.x[a] != null && d.x[b] != null && t[b] > t[a]) v = Math.hypot(d.x[b] - d.x[a], d.z[b] - d.z[a]) / (t[b] - t[a]) * 3.6; else v = 0; } o.v[q] = v; }
     o.tel = d.thr.some(v => v > 0) || d.brk.some(v => v > 0);
+    o.bat = !!d.bat && (o.tel ? d.bat.some(v => v != null) : d.bat.some(v => v > 0));   // 배터리 (4.39). 비공개 드라이버는 게임이 0 만 보낸다
     cars.push(o); });
   const ev = (meta.events || []).filter(e => !soloCut(meta, e)).sort((a, b) => a.t - b.t);
   const hit = ev.find(e => e.type === 'COLL') || ev[0] || null;
@@ -203,7 +205,7 @@ function carAt(c, fr) {   // 보간한 위치 · 방향
   const d = c.d, i = fr.i, j = Math.min(d.x.length - 1, i + 1), f = fr.f; if (d.x[i] == null) return null; const k = d.x[j] == null ? i : j;
   const L = (a) => a[i] + (a[k] - a[i]) * f;
   let fx = L(d.fx), fz = L(d.fz); const l = Math.hypot(fx, fz); if (l > 1e-3) { fx /= l; fz /= l; } else { fx = 1; fz = 0; }
-  return { x: S.flip ? -L(d.x) : L(d.x), y: L(d.y), z: L(d.z), fx: S.flip ? -fx : fx, fz, v: c.v[i] + (c.v[k] - c.v[i]) * f, thr: d.thr[i] || 0, brk: d.brk[i] || 0, str: (S.flip ? -1 : 1) * (d.str[i] || 0) };
+  return { x: S.flip ? -L(d.x) : L(d.x), y: L(d.y), z: L(d.z), fx: S.flip ? -fx : fx, fz, v: c.v[i] + (c.v[k] - c.v[i]) * f, thr: d.thr[i] || 0, brk: d.brk[i] || 0, str: (S.flip ? -1 : 1) * (d.str[i] || 0), bat: c.bat ? d.bat[i] : null };
 }
 const PX = (c, q) => S.flip ? -c.d.x[q] : c.d.x[q];
 // 4.37 화면에 그릴 때만 쓰는 부드러운 경로. 기록은 초당 20번이고 온라인 차의 위치는 조금씩 튀므로, 앞뒤 0.2초를 곡선으로 맞춰 자리와 속도를 구하고 그 사이를 곡선으로 잇는다.
@@ -223,7 +225,7 @@ function carVis(D, c, fr) {
   const r = visTrack(D, c), i = fr.i, j = Math.min(D.n - 1, i + 1), f = fr.f, d = c.d; if (r.x[i] == null) return null; const k = r.x[j] == null || Math.hypot(d.x[j] - d.x[i], d.z[j] - d.z[i]) > 6 + (D.t[j] - D.t[i]) * 110 ? i : j, h = D.t[j] - D.t[i], f2 = f * f, f3 = f2 * f;
   const H = a => k === i ? r[a][i] : (2 * f3 - 3 * f2 + 1) * r[a][i] + (f3 - 2 * f2 + f) * h * r['d' + a][i] + (3 * f2 - 2 * f3) * r[a][k] + (f3 - f2) * h * r['d' + a][k], L = a => a[i] + (a[k] - a[i]) * f;
   let fx = H('fx'), fz = H('fz'); const l = Math.hypot(fx, fz); if (l > 1e-3) { fx /= l; fz /= l; } else { fx = 1; fz = 0; } const x = H('x');
-  return { x: S.flip ? -x : x, y: H('y'), z: H('z'), fx: S.flip ? -fx : fx, fz, v: L(c.v), thr: L(d.thr) || 0, brk: L(d.brk) || 0, str: (S.flip ? -1 : 1) * (L(d.str) || 0) };
+  return { x: S.flip ? -x : x, y: H('y'), z: H('z'), fx: S.flip ? -fx : fx, fz, v: L(c.v), thr: L(d.thr) || 0, brk: L(d.brk) || 0, str: (S.flip ? -1 : 1) * (L(d.str) || 0), bat: c.bat && d.bat[i] != null ? L(d.bat) : null };
 }
 const RX = (r, q) => S.flip ? -r.x[q] : r.x[q];
 
@@ -803,21 +805,22 @@ function draw() {
     if (!D.meta.live) for (const e of D.ev) { if (e.type !== 'COLL') continue; const c = D.cars.find(x => x.i === e.a); const s2 = c && carAt(c, frameAt(D, e.t)); if (!s2) continue; const p = M(s2.x, s2.z); g.strokeStyle = '#ffd60a'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 7, 0, 7); g.stroke(); }
     for (let k = Math.min(1, st.length - 1); k >= 0; k--) { const s2 = st[k]; if (!s2) continue; const p = M(s2.x, s2.z); g.fillStyle = D.cars[k].col; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.stroke(); }
     g.fillStyle = '#c9ccd3'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText((D.meta.track || '') + ' · 트랙 전체', mx + 8, my + mh - 7); }
-  // 입력 표시: A · B 의 쓰로틀 · 브레이크 게이지와 핸들
+  // 입력 표시: A · B 의 쓰로틀 · 브레이크 · 배터리 게이지와 핸들
   hudSync(D, $('oHud').checked); $('stage').classList.toggle('low', H < 460);
-  if ($('oHud').checked) { const pw = Math.min(290, (W - 30) / 2), ph = H < 460 ? 86 : 156;   // 화면이 낮으면 그래프는 뺀다
+  if ($('oHud').checked) { const pw = Math.min(290, (W - 30) / 2), ph = H < 460 ? 108 : 178;   // 화면이 낮으면 그래프는 뺀다
     [0, 1].forEach(k => { const ci = hudIdx(D, k), c = D.cars[ci], s2 = st[ci]; if (!c || !s2) return; const x = k === 0 ? 10 : W - pw - 10, y = H - ph - 24;
       g.fillStyle = 'rgba(12,13,16,.86)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, pw, ph, 8); g.fill(); g.stroke();
       g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c.col; g.font = 'bold 12px ' + F; let nm = (c.lab ? c.lab + ' · ' : '') + c.name + (tnm(c) ? ' · ' + tnm(c) : ''); while (nm.length > 4 && g.measureText(nm).width > pw - 96) nm = nm.slice(0, -2) + '…'; g.fillText(nm, x + 10, y + 14);
       g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 14px ' + F; g.fillText(Math.round(s2.v) + ' km/h', x + pw - 10, y + 14);
-      if (!c.tel) { g.textAlign = 'left'; g.fillStyle = '#9c9c9c'; g.font = '12px ' + F; g.fillText('입력 값 없음 (텔레메트리 비공개)', x + 10, y + 52); return; }
+      if (!c.tel) { g.textAlign = 'left'; g.fillStyle = '#9c9c9c'; g.font = '12px ' + F; g.fillText('입력 값 없음 (텔레메트리 비공개)', x + 10, y + 46); if (c.bat) hudBat(g, D, c, s2, fr, x + 10, pw - 56, y + 82, x + pw - 10); return; }
       // 핸들
       const cx = x + 36, cy = y + 46, r = 17, ang = Math.max(-1, Math.min(1, s2.str)) * Math.PI;   // 끝까지 돌렸을 때를 반 바퀴로 그림
       g.save(); g.translate(cx, cy); g.rotate(ang); g.strokeStyle = '#e6e6e6'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.moveTo(0, 0); g.lineTo(0, r); g.stroke(); g.strokeStyle = '#ffd60a'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, -Math.PI / 2 - 0.22, -Math.PI / 2 + 0.22); g.stroke(); g.restore();
       const pct = Math.round(Math.abs(s2.str) * 100); g.textAlign = 'center'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(pct < 2 ? '직진' : (s2.str > 0 ? '오른쪽 ' : '왼쪽 ') + pct + '%', cx, y + 76);
       // 게이지
       const bx = x + 78, bw = pw - 78 - 46; [['쓰로틀', s2.thr, '#35c759', y + 38], ['브레이크', s2.brk, '#ff453a', y + 60]].forEach(([nm2, v, col, by]) => { const f = Math.max(0, Math.min(1, v || 0)); g.textAlign = 'left'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(nm2, bx, by - 9); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(bx, by - 3, bw, 9, 3); g.fill(); if (f > 0.005) { g.fillStyle = col; g.beginPath(); g.roundRect(bx, by - 3, Math.max(4, bw * f), 9, 3); g.fill(); } for (let q = 1; q < 4; q++) { g.fillStyle = q === 2 ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.42)'; g.fillRect(Math.round(bx + bw * q / 4), by - 4, 1, 11); } g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 12px ' + F; g.fillText(Math.round(f * 100) + '%', x + pw - 10, by + 1); });
-      if (ph > 100) hudGraph(g, D, c, x + 30, y + 90, pw - 40, 56); }); }
+      hudBat(g, D, c, s2, fr, bx, bw, y + 82, x + pw - 10);
+      if (ph > 120) hudGraph(g, D, c, x + 30, y + 112, pw - 40, 56); }); }
   g.fillStyle = '#9c9c9c'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; if (!(GLon && scn && bd && bd.real)) g.fillText('격자 한 칸 = 20 m', 8, H - 8);
   // 시간 표시
   if (D.meta.lapMode) { $('tT').value = Math.round((S.tNow - D.t0) / Math.max(0.01, D.t1 - D.t0) * 1000); }
@@ -825,6 +828,14 @@ function draw() {
   if (slow) liveInfo(D, st);
   if ($('oFps').checked && run && !REC && FPS.v) { g.fillStyle = 'rgba(12,13,16,.8)'; g.fillRect(8, 8 + (D.meta.lapMode ? 54 : 0), 62, 20); g.fillStyle = '#fff'; g.font = 'bold 12px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(FPS.v + ' fps', 39, 18 + (D.meta.lapMode ? 54 : 0)); }
   recFrame();
+}
+// 배터리 잔량(노랑)과 지금 쓰는 중인지 충전 중인지 (앞뒤 0.5초 동안 늘고 준 양, 4.39)
+function hudBat(g, D, c, s2, fr, bx, bw, by, xr) {
+  const v = s2.bat, no = v == null, f = no ? 0 : Math.max(0, Math.min(1, v)); g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText('배터리', bx, by - 9);
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(bx, by - 3, bw, 9, 3); g.fill(); if (f > 0.005) { g.fillStyle = '#ffd60a'; g.beginPath(); g.roundRect(bx, by - 3, Math.max(4, bw * f), 9, 3); g.fill(); }
+  g.textAlign = 'right'; g.fillStyle = no ? '#9c9c9c' : '#fff'; g.font = 'bold 12px ' + F; g.fillText(no ? '–' : Math.round(f * 100) + '%', xr, by + 1); if (no) return;
+  const b = c.d.bat, t = D.t; let i = fr.i, j = Math.min(D.n - 1, fr.i + 1); while (i > 0 && S.tNow - t[i] < 0.4 && b[i - 1] != null) i--; while (j < D.n - 1 && t[j] - S.tNow < 0.1) j++; const dt = t[j] - t[i], k = dt > 0.15 && b[i] != null && b[j] != null ? (b[j] - b[i]) / dt * 100 : 0;
+  if (Math.abs(k) > 0.6 && Math.abs(k) < 40) { g.font = 'bold 10px ' + F; g.fillStyle = k < 0 ? '#ff9f0a' : '#5ad07a'; g.fillText(k < 0 ? '▼ 사용 중' : '▲ 충전 중', bx + bw, by - 9); }
 }
 // 지난 5초의 쓰로틀(초록) · 브레이크(빨강). 25 · 50 · 75 % 가로 눈금선, 오른쪽 끝 = 지금
 function hudGraph(g, D, c, x, y, w, h) {
@@ -858,6 +869,7 @@ function lapRes(lap, n) {   // 1 m 격자로 맞춘다. 쓰로틀 · 브레이�
   out.y = new Float32Array(n); out.hasY = !!(lap.y && lap.y.length === m); if (out.hasY) { let q = 0; for (let i = 0; i < n; i++) { while (q < m - 2 && d[q + 1] < i) q++; const f = Math.max(0, Math.min(1, (i - d[q]) / Math.max(1e-6, d[q + 1] - d[q]))); out.y[i] = lap.y[q] + (lap.y[q + 1] - lap.y[q]) * f; } }
   let any = false; for (let i = 0; i < n; i += 7) if (out.spd[i] > 1) { any = true; break; }
   if (!any) for (let i = 0; i < n; i++) { const a = Math.max(0, i - 5), b2 = Math.min(n - 1, i + 5), dt = (out.t[b2] - out.t[a]) / 1000; out.spd[i] = dt > 0 ? (b2 - a) / dt * 3.6 : 0; }   // 텔레메트리 비공개: 거리 · 시간으로 속도를 구한다
+  if (lap.ers && lap.ers.length === m && lap.ers.some(v => v > 0)) { out.bat = new Float32Array(n); let q = 0; for (let i = 0; i < n; i++) { while (q < m - 2 && d[q + 1] < i) q++; const f = Math.max(0, Math.min(1, (i - d[q]) / Math.max(1e-6, d[q + 1] - d[q]))); out.bat[i] = Math.min(1, (lap.ers[q] + (lap.ers[q + 1] - lap.ers[q]) * f) / 4000); } }   // 배터리 잔량 0~1
   out.tel = !!(lap.meta && lap.meta.hasTel !== false) && any; out.ped = false; for (let i = 0; i < n; i += 5) if (out.thr[i] > 0 || out.brk[i] > 0) { out.ped = true; break; }   // 상대 차 랩은 페달 기록이 0 뿐인 경우가 있다
   return out; }
 // 턴 인 (4.38): 그 코너에서 가장 많이 꺾은 자리부터 거꾸로 되짚어, 같은 방향으로 꺾기 시작한 곳(최대 각의 35%)과 꺾는 빠르기(20% → 80% 에 걸린 시간)를 잰다
@@ -884,7 +896,7 @@ function lapBuild(keep) {
   const tA = la.meta.lapTimeMs / 1000, tB = lb.meta.lapTimeMs / 1000, tEnd = LAP.sync === 'dist' ? tA : Math.max(tA, tB), dt = 0.05, N = Math.max(2, Math.ceil(tEnd / dt) + 1), t = new Array(N);
   const mk = () => ({ x: new Array(N), y: new Array(N).fill(0), z: new Array(N), fx: new Array(N), fz: new Array(N), spd: new Array(N), thr: new Array(N), brk: new Array(N), str: new Array(N), dist: new Float32Array(N) });
   const dA = mk(), dB = mk(), dC = RC ? mk() : null;
-  const put = (o, q, R, pos) => { const i = Math.max(0, Math.min(n - 2, Math.floor(pos))), f = Math.max(0, Math.min(1, pos - i)), v = k => R[k][i] + (R[k][i + 1] - R[k][i]) * f; o.x[q] = v('x'); o.z[q] = v('z'); o.y[q] = v('y'); o.spd[q] = v('spd'); o.thr[q] = v('thr') / 100; o.brk[q] = v('brk') / 100; o.str[q] = v('str') / 100; o.dist[q] = pos; };
+  const put = (o, q, R, pos) => { const i = Math.max(0, Math.min(n - 2, Math.floor(pos))), f = Math.max(0, Math.min(1, pos - i)), v = k => R[k][i] + (R[k][i + 1] - R[k][i]) * f; o.x[q] = v('x'); o.z[q] = v('z'); o.y[q] = v('y'); o.spd[q] = v('spd'); o.thr[q] = v('thr') / 100; o.brk[q] = v('brk') / 100; o.str[q] = v('str') / 100; o.dist[q] = pos; if (R.bat) (o.bat = o.bat || new Array(N).fill(null))[q] = v('bat'); };
   let ia = 0, ib = 0, ic = 0; const posAt = (R, ms, i) => { while (i < n - 2 && R.t[i + 1] < ms) i++; return [i, i + Math.max(0, Math.min(1, (ms - R.t[i]) / Math.max(1e-6, R.t[i + 1] - R.t[i])))]; };
   for (let q = 0; q < N; q++) { t[q] = q * dt; const ms = t[q] * 1000; let pa, pb; [ia, pa] = posAt(RA, ms, ia); put(dA, q, RA, pa); if (LAP.sync === 'dist') pb = pa; else [ib, pb] = posAt(RB, ms, ib); put(dB, q, RB, pb); if (dC) { let pc = pa; if (LAP.sync !== 'dist') [ic, pc] = posAt(RC, ms, ic); put(dC, q, RC, pc); } }
   for (const o of dC ? [dA, dB, dC] : [dA, dB]) for (let q = 0; q < N; q++) { const a = Math.max(0, q - 1), b2 = Math.min(N - 1, q + 1), vx = o.x[b2] - o.x[a], vz = o.z[b2] - o.z[a], l = Math.hypot(vx, vz); if (l > 1e-4) { o.fx[q] = vx / l; o.fz[q] = vz / l; } else { o.fx[q] = q ? o.fx[q - 1] : 1; o.fz[q] = q ? o.fz[q - 1] : 0; } }
@@ -1391,8 +1403,8 @@ function evHtml(D) {
   return h;
 }
 function liveInfo(D, st) {   // 오른쪽 칸: 실시간일 때는 지금 수치, 사고 재생일 때는 지금 순간의 입력
-  const rows = D.cars.map((c, k) => { const s = st[k]; if (!s) return ''; return `<tr><td><span class="sw" style="background:${c.col}"></span>${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${c.me ? ' ★' : ''}${tnm(c) ? ' <span class="sub">' + esc(tnm(c)) + '</span>' : ''}</td><td>${Math.round(s.v)}</td><td>${c.tel ? Math.round(s.thr * 100) : '–'}</td><td>${c.tel ? Math.round(s.brk * 100) : '–'}</td><td>${c.tel ? (Math.abs(s.str) < 0.04 ? '0' : (s.str > 0 ? '→' : '←') + Math.round(Math.abs(s.str) * 100)) : '–'}</td></tr>`; }).join('');
-  const tbl = `<div class="secn">${D.meta.live ? '지금' : '이 순간'}</div><table><thead><tr><th>차량</th><th>km/h</th><th>쓰로틀</th><th>브레이크</th><th>핸들</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const rows = D.cars.map((c, k) => { const s = st[k]; if (!s) return ''; return `<tr><td><span class="sw" style="background:${c.col}"></span>${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${c.me ? ' ★' : ''}${tnm(c) ? ' <span class="sub">' + esc(tnm(c)) + '</span>' : ''}</td><td>${Math.round(s.v)}</td><td>${c.tel ? Math.round(s.thr * 100) : '–'}</td><td>${c.tel ? Math.round(s.brk * 100) : '–'}</td><td>${c.tel ? (Math.abs(s.str) < 0.04 ? '0' : (s.str > 0 ? '→' : '←') + Math.round(Math.abs(s.str) * 100)) : '–'}</td><td>${s.bat == null ? '–' : Math.round(s.bat * 100) + '%'}</td></tr>`; }).join('');
+  const tbl = `<div class="secn">${D.meta.live ? '지금' : '이 순간'}</div><table class="nowT"><thead><tr><th>차량</th><th>km/h</th><th>쓰로틀</th><th>브레이크</th><th>핸들</th><th>배터리</th></tr></thead><tbody>${rows}</tbody></table>`;
   if (D.meta.live) { $('iTitle').textContent = '실시간 · ' + (D.meta.track || '') + ' ' + (D.meta.sessionType || '').replace(/_/g, ' '); $('iBody').className = ''; $('iBody').innerHTML = tbl + '<p class="sub">가까운 차가 150 m 안에 들어오면 함께 나타납니다.</p>'; }
   else { const el = $('nowTbl'); if (el) el.innerHTML = tbl; }
 }
