@@ -546,7 +546,7 @@ function render(fresh) {
     </div>
     <ul class="ins">${insights(c).map(x => `<li class="${x[0]}">${x[1]}</li>`).join('')}</ul>
   </div></section>
-  <section class="card"><h2>어디서 차이 났나 <span><b class="loss">빨강</b> 우리가 잃는 곳 · <b class="gain">초록</b> 우리가 따는 곳 · 숫자 = 코너 번호</span></h2><canvas id="map"></canvas></section>
+  <section class="card"><h2>어디서 차이 났나 <span><b class="loss">빨강</b> 우리가 잃는 곳 · <b class="gain">초록</b> 우리가 따는 곳 · 숫자 = 코너 번호 · <b style="color:#5aa9ff">파란 눈금</b> 브레이킹 보드</span></h2><canvas id="map"></canvas></section>
   <section class="card"><h2>코너별 손익 <span>막대가 오른쪽(빨강) = 손해 · 왼쪽(초록) = 이득 · 누르면 지도에 표시</span></h2><div class="bars" id="bars"></div></section>
   <section class="card wide"><h2>섹터별 상세 분석 <span>배터리 · 스로틀 · 브레이크 · 코너별 기록 차이 · <b class="gain">초록</b> = 우리가 유리, <b class="loss">빨강</b> = 불리</span></h2><div class="body secgrid" id="secDet"></div></section>
   <section class="card wide"><h2>누적 시간 차이 <span>위로 갈수록 우리가 뒤처짐 · 세로 점선 = 섹터 경계 · T = 코너</span></h2><canvas id="cDelta"></canvas><div id="read"></div></section>
@@ -665,13 +665,15 @@ function draw() {
     const col = r => { const a = Math.min(1, Math.abs(r) / 0.12); if (a < 0.12) return '#5b6677'; return r > 0 ? `rgba(248,113,113,${0.35 + 0.65 * a})` : `rgba(74,222,128,${0.35 + 0.65 * a})`; };
     g.lineWidth = 5; for (let i = 0; i + 6 < c.n; i += 6) { g.strokeStyle = col(c.rate[i + 3]); g.beginPath(); g.moveTo(PX(i), PY(i)); g.lineTo(PX(i + 6), PY(i + 6)); g.stroke(); }
     if (S.hot >= 0) { const s = c.segs[S.hot]; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); for (let i = s.start; i <= s.end; i += 4) i === s.start ? g.moveTo(PX(i), PY(i)) : g.lineTo(PX(i), PY(i)); g.stroke(); }
+    const used = [], bdt = c.lapA.meta.track || (S.info || {}).track; if (!c.boards) c.boards = (window.trackBoards && trackBoards(bdt, A.x, A.z, c.n)) || { zones: [] };   // 브레이킹 보드 (게임 안의 실제 자리)
     g.font = 'bold 13px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     c.segs.forEach((s, k) => { if (s.apex == null) return; const i = s.apex, j = Math.min(c.n - 1, i + 8), h = Math.max(0, i - 8);
       let nx = -(A.z[j] - A.z[h]), nz = A.x[j] - A.x[h]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
       const cx = PX(i) + nx * 22, cy = PY(i) + nz * 22;
       g.fillStyle = Math.abs(s.loss) < 0.02 ? '#2a3445' : s.loss > 0 ? C.red : C.green; const lab = s.turns && s.turns.length ? s.short.slice(1) : String(k + (c.segs[0].apex == null ? 0 : 1)), bw = Math.max(24, g.measureText(lab).width + 12);   // 실제 코너 번호
       g.beginPath(); if (g.roundRect) g.roundRect(cx - bw / 2, cy - 12, bw, 24, 12); else g.arc(cx, cy, 12, 0, 7); g.fill();
-      g.fillStyle = Math.abs(s.loss) < 0.02 ? C.text : '#0d1117'; g.fillText(lab, cx, cy + 0.5); });
+      g.fillStyle = Math.abs(s.loss) < 0.02 ? C.text : '#0d1117'; g.fillText(lab, cx, cy + 0.5); used.push([cx, cy, bw / 2, 12]); });
+    if (window.drawTrackBoards) drawTrackBoards(g, c.boards, i => [PX(i), PY(i)], c.n, 5.5, W, H, used);
     g.fillStyle = C.text; g.beginPath(); g.arc(PX(0), PY(0), 4, 0, 7); g.fill();
     if (S.cursor != null) { g.fillStyle = '#fff'; g.beginPath(); g.arc(PX(S.cursor), PY(S.cursor), 6, 0, 7); g.fill(); } }
   // ---- readout

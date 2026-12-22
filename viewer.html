@@ -294,9 +294,9 @@
         <div id="pgBody" class="sub" style="margin-top:8px"></div></div>
       <div class="card"><h2>한눈에 보기 — 어디서 차이 났나 <span class="sub">빨강: B가 느린 코너 · 초록: B가 빠른 코너 · 숫자 = 그 코너에서 잃은(+) / 번(−) 시간(초) · 막대나 맵의 코너를 누르면 강조됩니다</span></h2><div id="ov"></div></div>
       <div class="mid">
-        <div class="card"><h2>트랙 맵 <span class="sub">— 빨강: B가 시간을 잃는 곳 · 초록: B가 더 빠른 곳</span>
+        <div class="card"><h2>트랙 맵 <span class="sub">— 빨강: B가 시간을 잃는 곳 · 초록: B가 더 빠른 곳 · <b style="color:#5aa9ff">파랑</b>: 보드</span>
           <button id="flip" style="float:right;padding:0 6px;font-size:13px">좌우반전</button></h2>
-          <canvas id="map"></canvas>
+          <canvas id="map" title="파란 눈금과 숫자 = 브레이킹 보드 (코너까지 남은 거리 m)"></canvas>
           <div class="row" style="margin-top:6px"><button id="tpPlay">▶ 재생</button>
             <select id="tpSpd" style="width:auto"><option value="0.25">0.25배속</option><option value="0.5">0.5배속</option><option value="1" selected>1배속</option><option value="2">2배속</option><option value="4">4배속</option></select>
             <input type="range" id="tpT" min="0" max="1000" value="0" style="flex:1;min-width:90px"><span id="tpInfo" class="sub" style="font-variant-numeric:tabular-nums"></span></div>
@@ -793,14 +793,18 @@ function drawMap(){
   const cx=W/2, cy=H/2;
   const nrm=i=>{ const a=Math.max(0,i-8), b=Math.min(n-1,i+8), dx=PX(b)-PX(a), dy=PZ(b)-PZ(a), l=Math.hypot(dx,dy)||1; return [-dy/l, dx/l]; };
   // corner labels: TURN n (+ time lost / gained there), placed on the outside of the track
+  const used=[];
   for(const s of cmp.segs){ if(s.apex==null) continue; const x=PX(s.apex), y=PZ(s.apex); if(x<-40||x>W+40||y<-20||y>H+20) continue; const dx=x-cx, dy=y-cy; let [nx,ny]=nrm(s.apex); if(nx*dx+ny*dy<0){ nx=-nx; ny=-ny; }
-    const off=12+trackW/2, lx=x+nx*(off+14), ly=y+ny*off; g.font='bold 10px "Segoe UI",sans-serif'; g.fillStyle=C.text; g.fillText(s.name, lx, ly);
+    const off=12+trackW/2, lx=x+nx*(off+14), ly=y+ny*off; g.font='bold 10px "Segoe UI",sans-serif'; g.fillStyle=C.text; g.fillText(s.name, lx, ly); used.push([lx,ly+5,g.measureText(s.name).width/2+2,12]);
     if(Math.abs(s.loss)>=0.01){ g.font='10px "Segoe UI",sans-serif'; g.fillStyle=s.loss>0?'#ff9c9c':'#53c556'; g.fillText(sgn(s.loss,2), lx, ly+11); } }
+  if(window.trackBoards){ if(!cmp.boards) cmp.boards=trackBoards(cmp.lapA.meta.track,A.x,A.z,n)||{zones:[]}; drawTrackBoards(g,cmp.boards,i=>[PX(i),PZ(i)],n,trackW/2,W,H,used,1); g.lineCap='round'; g.textAlign='center'; g.textBaseline='middle'; }
   // sector boundaries + SECTOR labels (inside of the track)
   for(const sc2 of cmp.secs){ const i=sc2.start, x=PX(i), y=PZ(i), [nx,ny]=nrm(i), hw=trackW/2+5; g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(x-nx*hw,y-ny*hw); g.lineTo(x+nx*hw,y+ny*hw); g.stroke();
     const im=Math.min(n-1,i+Math.round(Math.min(120,(sc2.end-sc2.start)/4))), mx2=PX(im), my2=PZ(im); let [ax,ay]=nrm(im); if(ax*(mx2-cx)+ay*(my2-cy)>0){ ax=-ax; ay=-ay; }
-    const txt=sc2.name+'  '+sgn(sc2.loss,3), lx=mx2+ax*34, ly=my2+ay*22; g.font='bold 11px "Segoe UI",sans-serif'; const w=g.measureText(txt).width+10; g.fillStyle='rgba(0,0,0,.7)'; g.fillRect(lx-w/2,ly-9,w,18); g.strokeStyle=sc2.loss>0?C.loss:C.gain; g.lineWidth=1; g.strokeRect(lx-w/2+.5,ly-8.5,w-1,17); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
-  g.lineWidth=2; g.font='11px "Segoe UI",sans-serif';
+    const txt=sc2.name+'  '+sgn(sc2.loss,3), lx=mx2+ax*34, ly=my2+ay*22; g.font='bold 11px "Segoe UI",sans-serif'; const w=g.measureText(txt).width+10; used.push([lx,ly,w/2,9]); g.fillStyle='rgba(0,0,0,.7)'; g.fillRect(lx-w/2,ly-9,w,18); g.strokeStyle=sc2.loss>0?C.loss:C.gain; g.lineWidth=1; g.strokeRect(lx-w/2+.5,ly-8.5,w-1,17); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
+  // 브레이킹 보드 (게임 안의 실제 자리): 확대하면 숫자가 더 많이 보인다
+  if(window.trackBoards){ drawTrackBoards(g,cmp.boards,i=>[PX(i),PZ(i)],n,trackW/2,W,H,used,2); }
+  g.lineCap='round'; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=2; g.font='11px "Segoe UI",sans-serif';
   g.fillStyle=C.text; g.beginPath(); g.arc(PX(0),PZ(0),4,0,7); g.fill();
   // when zoomed in: the actual driving lines of both laps (blue A, orange B)
   if(Z.k>=3){ for(const [R2,col] of [[A,C.a],[B,C.b]]){ g.strokeStyle=col; g.lineWidth=1.5; g.beginPath(); let on=false; for(let i=0;i<n;i++){ const p=XY(R2.x[i],R2.z[i]); if(p[0]<-20||p[0]>W+20||p[1]<-20||p[1]>H+20){ on=false; continue; } on?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); on=true; } g.stroke(); } }
