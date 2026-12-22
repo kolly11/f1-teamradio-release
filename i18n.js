@@ -9,9 +9,11 @@
   var lang = ls || window.TR_LANG_DEFAULT || 'ko';
   window.TR_LANG = lang;
   var KO = /[\uAC00-\uD7A3]/, NUM = /\d+(?:[.,:]\d+)*/g;
-  var dict = null, parts = null, cache = new Map();
-  function build() { var D = window.TR_EN || {}; dict = new Map(); parts = [];
-    for (var k in D) { var kk = k.trim().replace(/\s+/g, ' '), v = D[k]; if (!kk || v == null || !KO.test(kk)) continue; v = String(v).trim(); dict.set(kk.replace(NUM, '#'), v); if (kk.length >= 2) parts.push([kk, v]); }
+  var dict = null, exact = null, parts = null, cache = new Map();
+  // 4.36: 「25초」 → 「25 s」 처럼 숫자가 든 항목은 그 숫자에만 쓴다. 번역 속 숫자가 원문과 똑같을 때만 다른 숫자에도 쓴다 (2.14초가 25 s 로 나오던 문제)
+  function build() { var D = window.TR_EN || {}, der = new Map(); dict = new Map(); exact = new Map(); parts = [];
+    for (var k in D) { var kk = k.trim().replace(/\s+/g, ' '), v = D[k]; if (!kk || v == null || !KO.test(kk)) continue; v = String(v).trim(); var a = kk.match(NUM), g = kk.replace(NUM, '#'); if (!a || v.indexOf('#') >= 0) dict.set(g, v); else { exact.set(kk, v); if (a.join(' ') === (v.match(NUM) || []).join(' ')) der.set(g, v.replace(NUM, '#')); } if (kk.length >= 2) parts.push([kk, v]); }
+    der.forEach(function (v, k) { if (!dict.has(k)) dict.set(k, v); });
     parts.sort(function (a, b) { return b[0].length - a[0].length; }); }
   var isKo = function (c) { return c >= '\uAC00' && c <= '\uD7A3'; }, isW = function (c) { return /[A-Za-z0-9]/.test(c); };
   // 숫자에 붙는 한 글자 단위 등, 사전으로 못 바꾸는 짧은 조각
@@ -22,8 +24,9 @@
     if (lang !== 'en' || typeof s !== 'string' || !KO.test(s)) return s;
     var hit = cache.get(s); if (hit !== undefined) return hit;
     if (!dict) build();
-    var core = s.trim().replace(/\s+/g, ' '), lead = s.slice(0, s.length - s.trimStart().length), trail = s.slice(s.trimEnd().length), nums = [], key = core.replace(NUM, function (m) { nums.push(m); return '#'; }), out, v = dict.get(key);
-    if (v !== undefined) { var i = 0; out = v.replace(/#/g, function () { return i < nums.length ? nums[i++] : '#'; }); }
+    var core = s.trim().replace(/\s+/g, ' '), lead = s.slice(0, s.length - s.trimStart().length), trail = s.slice(s.trimEnd().length), nums = [], key = core.replace(NUM, function (m) { nums.push(m); return '#'; }), out, v = exact.get(core);
+    if (v !== undefined) out = v;
+    else if ((v = dict.get(key)) !== undefined) { var i = 0; out = v.replace(/#/g, function () { return i < nums.length ? nums[i++] : '#'; }); }
     else { (window.__trP || (window.__trP = {}))[key] = 1; out = core;
       for (var p = 0; p < parts.length && KO.test(out); p++) { var k = parts[p][0], at = out.indexOf(k);
         while (at >= 0) { var end = at + k.length, ok = k.length > 2 || ((at === 0 || !isKo(out[at - 1])) && (end >= out.length || !isKo(out[end])));

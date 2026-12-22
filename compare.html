@@ -53,7 +53,7 @@
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .card h2 { margin: 0; padding: 10px 14px; font-size: 16px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
   .card h2 span { color: var(--dim); font-weight: 400; font-size: 13px; }
-  .wide { grid-column: 1 / -1; }
+  .wide { grid-column: 1 / -1; position: relative; z-index: 7; }   /* 폭 조절 손잡이의 세로선이 넓은 카드 위로 지나가지 않게 */
   .body { padding: 12px 14px; }
   .head { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
   .lapno { font-size: 15px; color: var(--dim); }
@@ -110,6 +110,8 @@
 <script src="/i18n.js"></script>
 <link rel="stylesheet" href="theme.css">
 <script src="trackmaps.js"></script>
+<script src="scene3d.js"></script>
+<script src="coach.js"></script>
 </head>
 <body>
 <header>
@@ -548,6 +550,7 @@ function render(fresh) {
   </div></section>
   <section class="card"><h2>어디서 차이 났나 <span><b class="loss">빨강</b> 우리가 잃는 곳 · <b class="gain">초록</b> 우리가 따는 곳 · 숫자 = 코너 번호 · <b style="color:#5aa9ff">파란 눈금</b> 브레이킹 보드</span></h2><canvas id="map"></canvas></section>
   <section class="card"><h2>코너별 손익 <span>막대가 오른쪽(빨강) = 손해 · 왼쪽(초록) = 이득 · 누르면 지도에 표시</span></h2><div class="bars" id="bars"></div></section>
+  <section class="card wide"><h2>AI 최적 주행 제안 <span>트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 스로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div class="body"><div id="coach"></div></div></section>
   <section class="card wide"><h2>섹터별 상세 분석 <span>배터리 · 스로틀 · 브레이크 · 코너별 기록 차이 · <b class="gain">초록</b> = 우리가 유리, <b class="loss">빨강</b> = 불리</span></h2><div class="body secgrid" id="secDet"></div></section>
   <section class="card wide"><h2>누적 시간 차이 <span>위로 갈수록 우리가 뒤처짐 · 세로 점선 = 섹터 경계 · T = 코너</span></h2><canvas id="cDelta"></canvas><div id="read"></div></section>
   ${haveErs ? `<section class="card wide"><h2>배터리 전략 <span>선 = 배터리 잔량(%) · 아래 띠 = 배터리를 쓰는 구간 (<b style="color:var(--us)">우리</b> / <b style="color:var(--them)">상대</b>)</span></h2>
@@ -570,7 +573,7 @@ function render(fresh) {
         const dB = c.segs.reduce((a, s) => a + (s.uB.dep || 0), 0), dA = c.segs.reduce((a, s) => a + (s.uA.dep || 0), 0), anyE = c.segs.some(s => s.uB.dep != null || s.uA.dep != null);
         return `<tfoot><tr class="sum"><td>합계</td><td class="${cls(sum)}">${sgn(sum)}</td><td>–</td><td>–</td><td>–</td><td>${anyE ? dB.toFixed(2) + ' / ' + dA.toFixed(2) : '– / –'}</td>` +
           `<td class="diag">이득 ${gain.length}구간 <b class="gain">${sgn(gain.reduce((a, s) => a + s.loss, 0))}</b> · 손해 ${lose.length}구간 <b class="loss">${sgn(lose.reduce((a, s) => a + s.loss, 0))}</b> · 랩 타임 차이 <b class="${cls(c.total)}">${sgn(c.total)}</b></td></tr></tfoot>`; })();
-  $('secDet').innerHTML = sectorHtml(c);
+  $('secDet').innerHTML = sectorHtml(c); coachMount($('coach'), c, { col: C.us, track: S.info.track });
   if (haveErs) {
     const a = c.uA, b = c.uB, p = v => v == null ? '–' : Math.round(v) + '%';
     const cols = [['사용 (MJ)', e2(b.dep), e2(a.dep)], ['회수 (MJ)', e2(b.harv), e2(a.harv)], ['랩 시작 잔량', p(b.e0), p(a.e0)], ['랩 끝 잔량', p(b.e1), p(a.e1)], ['최저 잔량', p(b.eMin), p(a.eMin)]]

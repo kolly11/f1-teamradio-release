@@ -929,11 +929,13 @@ function evidence(D, k) {
   const off = p => { let bi = 0, bd = 1e18; for (let i = 0; i < cl.length; i++) { const d = (cl[i][0] - p.x) ** 2 + (cl[i][1] - p.z) ** 2; if (d < bd) { bd = d; bi = i; } } const a = cl[Math.max(0, bi - 2)], b = cl[Math.min(cl.length - 1, bi + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return (p.x - cl[bi][0]) * (-(b[1] - a[1]) / l) + (p.z - cl[bi][1]) * ((b[0] - a[0]) / l); };
   const raw = (c, o, ta, tb) => { if (!cl || tb - ta < 0.12) return null; const p0 = at(c, ta), p1 = at(c, tb), q0 = at(o, ta); if (!p0 || !p1 || !q0) return null; const o0 = off(p0), side = Math.sign(off(q0) - o0) || 1; return (off(p1) - o0) * side / (tb - ta); };
   // 상대 쪽으로 실제로 좁힌 속도: 상대가 같은 쪽으로 비켜난 만큼은 뺀다
-  const near = (c, o, ta, tb) => { const v = raw(c, o, ta, tb), w = raw(o, c, ta, tb); return v == null || w == null ? null : v > 0 ? Math.max(0, v + Math.min(0, w)) : v; };
+  const near = (c, o, ta, tb) => { const v = raw(c, o, ta, tb), w = raw(o, c, ta, tb); return v == null || w == null ? null : v > 0 ? Math.max(0, v + Math.min(0, w)) : Math.min(0, v + Math.max(0, w)); };   // 4.36: 멀어지는 쪽도 함께 움직인 만큼은 뺀다 (코너를 나란히 돌면 반대쪽 9 m/s 처럼 나왔다)
+  // 4.36: 도로와 저장된 랩의 주행선, 둘 다에서 상대 쪽으로 벗어난 속도. 라인을 따라 도는 것은 진로 변경이 아니다
+  const jl = D.band && !D.band.est ? D.band.jl : null, dev = (c, o) => { if (!jl || !cl) return null; const p0 = at(c, tc - 0.5), p1 = at(c, tc - 0.03), q0 = at(o, tc - 0.5); if (!p0 || !p1 || !q0) return null; const of2 = p => { let bi = 0, bd = 1e18; for (let i = 0; i < jl.length; i++) { const d = (jl[i][0] - p.x) ** 2 + (jl[i][1] - p.z) ** 2; if (d < bd) { bd = d; bi = i; } } const a = jl[Math.max(0, bi - 2)], b = jl[Math.min(jl.length - 1, bi + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return (p.x - jl[bi][0]) * (-(b[1] - a[1]) / l) + (p.z - jl[bi][1]) * ((b[0] - a[0]) / l); }; const o0 = of2(p0), sg = Math.sign(of2(q0) - o0) || 1; return Math.min((of2(p1) - o0) * sg / 0.47, raw(c, o, tc - 0.5, tc - 0.03)); };
   const toward = (c, o) => near(c, o, tc - 0.5, tc - 0.03);
   const brk = c => { if (!c.tel) return null; let mx = 0, first = null; for (let q = 0; q < D.n; q++) { if (D.t[q] < tc - 4 || D.t[q] > tc) continue; const v = c.d.brk[q] || 0; if (v > mx) mx = v; if (v > 0.1 && first == null) first = D.t[q] - tc; } return { mx, first }; };
   const steer = c => { if (!c.tel) return null; let s = 0, k = 0; for (let q = 0; q < D.n; q++) { if (D.t[q] < tc - 0.8 || D.t[q] > tc) continue; s += (S.flip ? -1 : 1) * (c.d.str[q] || 0); k++; } return k ? s / k : 0; };
-  return { ca, cb, tc, r1, r03, r0, closing, near, tA: toward(ca, cb), tB: toward(cb, ca), bA: brk(ca), bB: brk(cb), sA: steer(ca), sB: steer(cb) };
+  return { ca, cb, tc, r1, r03, r0, closing, near, dev, tA: toward(ca, cb), tB: toward(cb, ca), bA: brk(ca), bB: brk(cb), sA: steer(ca), sB: steer(cb) };
 }
 // ---------------------------------------------------------------- 여러 대가 얽힌 접촉 (4.35)
 // 접촉 하나만 보지 않고 최초 접촉 · 떠밀림 · 옆 이동 · 핸들 · 진입 속도 · 쓰로틀 · 휠락 · 공간을 받을 권리를 차마다 점수로 더해 원인이 된 차를 고른다
@@ -1006,18 +1008,23 @@ function fiaJudge(D, E, dep) {
   const att = r2.long > 0 ? E.ca : E.cb, def = att === E.ca ? E.cb : E.ca, aL = att === E.ca ? 'A' : 'B', dL = aL === 'A' ? 'B' : 'A';
   const tAtt = att === E.ca ? E.tA : E.tB, tDef = att === E.ca ? E.tB : E.tA, bDef = att === E.ca ? E.bB : E.bA, bAtt = att === E.ca ? E.bA : E.bB;
   // 구간: 접촉 전 2.5초 동안 수비 차량의 횡가속(속도 × 방향 변화율)이 크면 코너. 가장 클 때를 에이펙스 부근으로 본다
-  let latMax = 0, tApex = tc, dir = 0;
-  for (let t = tc - 2.5; t <= tc - 0.15; t += 0.1) { const p = at(def, t - 0.15), q = at(def, t + 0.15); if (!p || !q) continue; const cr = p.fx * q.fz - p.fz * q.fx, w = Math.asin(Math.max(-1, Math.min(1, cr))) / 0.3, la = Math.abs(w) * (q.v / 3.6); if (la > latMax) { latMax = la; tApex = t; dir = Math.sign(cr); } }
+  // 4.36: 실제 트랙이 있으면 도로가 굽은 정도로 잰다. 차가 도는 정도로 재면 직선에서 갑자기 옆으로 꺾은 차를 코너로 보았다. 반지름 450 m 넘게 완만히 휜 곳은 직선이고, 80 m 넘게 지나온 앞 코너는 보지 않는다
+  let latMax = 0, tApex = tc, dir = 0; const sd = D.band && D.band.real;
+  const bend = p => { const h = sd.near(p.x, p.z); if (!h || h.out > 15) return null; const n = sd.n, g = k => { const a = sd.cl[(k + n - 3) % n], b = sd.cl[(k + 3) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, a = g((h.i + n - 5) % n), b = g((h.i + 5) % n); return Math.asin(Math.max(-1, Math.min(1, a[0] * b[1] - a[1] * b[0]))) / 30; };
+  for (let t = tc - 2.5; t <= tc - 0.15; t += 0.1) { const p = at(def, t - 0.15), q = at(def, t + 0.15); if (!p || !q) continue; let cr = p.fx * q.fz - p.fz * q.fx, w = Math.asin(Math.max(-1, Math.min(1, cr))) / 0.3; const vq = q.v / 3.6; if (sd) { const m = at(def, t), e = at(def, tc); if (e && Math.hypot(e.x - m.x, e.z - m.z) > 80) continue; const k = bend(m); if (k != null) { cr = k; w = k * vq; } } if (Math.abs(w) * 450 < vq) continue; const la = Math.abs(w) * vq; if (la > latMax) { latMax = la; tApex = t; dir = Math.sign(cr); } }
   let phase = latMax > 6 ? 'corner' : 'straight';
   // 아직 직진 중이라도 110 m 안에 코너가 있고 제동 중이면 코너 진입으로 본다 (이 트랙의 저장된 랩이 있을 때만 알 수 있다)
   const cl = D.band && !D.band.est ? D.band.jl || D.band.cl : null, p0 = at(def, tc);
-  if (phase === 'straight' && cl && cl.length > 8 && p0) {
+  // 4.36: 앞 코너를 막 빠져나와 반대로 굽은 다음 코너로 들어가는 중이면 다음 코너로 본다
+  const kN = sd && p0 ? bend(p0) : null, over = phase === 'corner' && kN != null && Math.abs(kN) * (p0.v / 3.6) ** 2 < 3;
+  if ((phase === 'straight' || over) && cl && cl.length > 8 && p0) {
     let bi = 0, bd = 1e18; for (let i = 0; i < cl.length; i++) { const d = (cl[i][0] - p0.x) ** 2 + (cl[i][1] - p0.z) ** 2; if (d < bd) { bd = d; bi = i; } }
     const n = cl.length, K = i => Math.max(0, Math.min(n - 1, i)), st = ((cl[K(bi + 2)][0] - cl[K(bi - 2)][0]) * p0.fx + (cl[K(bi + 2)][1] - cl[K(bi - 2)][1]) * p0.fz) >= 0 ? 1 : -1;
     const hd = i => { const a = cl[K(i - 1)], b = cl[K(i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l * st, (b[1] - a[1]) / l * st]; };
     const h0 = hd(bi); let acc = 0, i = bi, cr = 0;
-    while (acc < 110) { const j = i + st; if (j < 1 || j > n - 2) break; acc += Math.hypot(cl[j][0] - cl[i][0], cl[j][1] - cl[i][1]) || 1; i = j; const h1 = hd(i); cr = h0[0] * h1[1] - h0[1] * h1[0]; if (Math.abs(cr) > 0.3) break; }
-    if (Math.abs(cr) > 0.3 && ((bDef && bDef.mx > 0.3) || (bAtt && bAtt.mx > 0.3))) { phase = 'entry'; dir = Math.sign(cr); }
+    const far = Math.max(110, p0.v / 3.6 * 2);   // 4.36: 빠를수록 제동을 멀리서 시작한다
+    while (acc < far) { const j = i + st; if (j < 1 || j > n - 2) break; acc += Math.hypot(cl[j][0] - cl[i][0], cl[j][1] - cl[i][1]) || 1; i = j; const h1 = hd(i); cr = h0[0] * h1[1] - h0[1] * h1[0]; if (Math.abs(cr) > 0.3) break; }
+    if (Math.abs(cr) > 0.3 && (acc <= 60 || (bDef && bDef.mx > 0.3) || (bAtt && bAtt.mx > 0.3))) { phase = 'entry'; dir = Math.sign(cr); }
   }
   // 기준 시점: 에이펙스 부근
   const tR1 = phase === 'corner' ? Math.max(tc - 0.5, Math.min(tApex, tc - 0.1)) : tc - 0.1, rA = relG(def, att, tR1), rB = relG(def, att, tc - 0.1),
@@ -1030,16 +1037,20 @@ function fiaJudge(D, E, dep) {
   const racing = (why, rule) => { o.title = '레이싱 인시던트 (한쪽 과실로 보기 어려움)'; o.why = why; o.rule = rule; };
   const hold = (why, rule) => { o.title = '판단 보류 (화면 확인 필요)'; o.why = why; o.rule = rule; o.conf = '낮음'; o.hold = true; };
   // 접촉 전에 이미 중심을 잃었나: 차가 향한 방향이 실제 진행 방향과 37도 넘게 어긋나거나, 2초 사이 속도가 30% 아래로 떨어져 거의 멈춘 경우
-  const lost = c => { const a = at(c, tc - 0.35), p = at(c, tc - 0.55), q = at(c, tc - 0.15), e = at(c, tc - 2); if (!a || !p || !q) return false; const vx = q.x - p.x, vz = q.z - p.z, sp = Math.hypot(vx, vz) / 0.4;
+  const lost = c => { if (misalign(D, c, tc - 0.2)) return true; const a = at(c, tc - 0.35), p = at(c, tc - 0.55), q = at(c, tc - 0.15), e = at(c, tc - 2); if (!a || !p || !q) return false; const vx = q.x - p.x, vz = q.z - p.z, sp = Math.hypot(vx, vz) / 0.4;
     if (sp > 6 && (vx * a.fx + vz * a.fz) / (sp * 0.4) < 0.8) return true; const g0 = at(c, tc - 2.2), g1 = at(c, tc - 1.8), vp = g0 && g1 && tc - 2.2 > D.t0 ? Math.hypot(g1.x - g0.x, g1.z - g0.z) / 0.4 * 3.6 : 0;   // 출발 직후 기록에는 직전 속도 값이 섞여 있어 위치로 잰 속도도 본다
     return !!(e && e.v > 80 && vp > 60 && a.v < e.v * 0.3 && sp < 12); };
   let ent = null, gap = 0;
   // 다이브(늦은 돌진): 안쪽 차가 접촉 1초 전에는 차 한 대 길이 넘게 뒤에 있었고 20 km/h 넘게 빨랐다. 접촉 순간 나란해 보여도 통제된 추월로 보지 않는다
   const dA = at(att, tc - 1), dD = at(def, tc - 1), d1 = relG(def, att, tc - 1), dv = dA && dD ? dA.v - dD.v : 0;
-  const dive = phase !== 'straight' && inside && !!d1 && d1.long < -CARL && dv > 20 && !(mD > 1.5 && mD > mA + 1.5);
   // 트랙을 벗어났다가 느리게 돌아오던 차인가
   let back = null, offM = 0, slow = 0; { const a = at(att, tc - 0.3), d = at(def, tc - 0.3); if (a && d && Math.abs(a.v - d.v) > 40) { const c = a.v < d.v ? att : def, m = wentOff(D, c, tc); if (m > 3) { back = c; offM = m; slow = Math.abs(a.v - d.v); } } }
   const pA = pushedBy(D, att, def, tc), pD = pushedBy(D, def, att, tc);
+  // 제동 중 진로 변경 (4.36): 겹치기 전이라도, 앞차가 제동 구간에서 라인을 벗어나 뒤차 앞으로 옮겨 왔다
+  const dvD = E.dev(def, att), brkMove = phase !== 'corner' && dvD != null && dvD > 1.5 && mD > 1.5 && dvD > (E.dev(att, def) || 0) + 1 && !!bDef && bDef.mx > 0.3 && !pD ? dvD : 0;
+  const dive = !brkMove && phase !== 'straight' && inside && !!d1 && d1.long < -CARL && dv > 20 && !(mD > 1.5 && mD > mA + 1.5);
+  const l8 = relG(def, att, tc - 0.8), cutIn = phase === 'straight' && dvD != null && dvD > 2 && mD > 2 && !!l8 && l8.long < -CARL + 0.5 && Math.abs(l8.latS) > 1.7 && !pD;   // 겹치지 않던 라인에서 접촉 직전에 앞으로 끼어듦
+  let bLate = 0; if (def.tel) for (let q = 0; q < D.n; q++) if (D.t[q] > tc - 1.5 && D.t[q] <= tc - 0.15) bLate = Math.max(bLate, def.d.brk[q] || 0);   // 4.36: 앞 코너에서 밟은 브레이크를 직선 급제동으로 보지 않게 마지막 1.5초만, 받힌 충격으로 밟은 것은 빼고
   const mover = () => { if (noLat) return false; const w = mA > mD ? 'att' : 'def', v = Math.max(mA, mD), u = Math.min(mA, mD); if (v < 1.5 || u > v * 0.5) return false; blame(w, `두 차가 거의 나란한 상태에서 <b>${w === 'att' ? an : dn}</b> 이(가) 상대 쪽으로 초속 ${f1(v)} m 붙었습니다. 상대는 그만큼 움직이지 않았습니다.`, inside ? RULE.in : RULE.out); return true; };
   if (E.r0.dist > 9) hold(`기록상 두 차가 가장 가까웠을 때도 ${f1(E.r0.dist)} m 떨어져 있었습니다. 서로 닿은 사고가 아닐 수 있어(페널티만 기록된 경우 등) 과실을 판단하지 않았습니다.`, '');
   else if (back) { o.rejoin = back; const bn = back === att ? an : dn, on = back === att ? dn : an; blame(back === att ? 'att' : 'def', `<b>${bn}</b> 이(가) 트랙을 벗어났다가(트랙 끝에서 최대 ${f1(offM)} m) 상대보다 ${Math.round(slow)} km/h 느린 속도로 돌아오면서 <b>${on}</b> 의 진로에서 닿았습니다. 트랙을 벗어난 차는 안전하게 복귀할 책임이 있습니다.`, RULE.rejoin); }
@@ -1051,8 +1062,9 @@ function fiaJudge(D, E, dep) {
   else if (lost(att)) hold(`${an}이 접촉 전에 이미 차를 제어하지 못하고 있었습니다(차가 향한 방향이 진행 방향과 크게 어긋남). 추월 기준을 적용할 상황이 아닙니다. 중심을 잃은 원인이 앞선 접촉인지 단독 실수인지 화면에서 확인하세요.`, '');
   else if (rearEnd) {
     if (pA && pA.rear && gapAt(D, att, def, pA.t - 0.5) - gapAt(D, att, def, pA.t) < 1.2) { o.third = pA.o; o.fault = 'third'; { const F2 = dep < 4 ? faultCar(rootJudge(D, att, pA.o, pA.t, dep + 1)) : null; if (F2 && F2 !== att && F2 !== def) o.third = F2; } o.title = `주 책임: ${esc(o.third.name)} (연쇄 추돌)`; o.why = `<b>${an}</b> 이(가) 앞차를 받기 ${f1(Math.max(0.1, tc - pA.t))}초 전에 <b>${esc(pA.o.name)}</b> 에게 먼저 뒤에서 받혔습니다. 그 전에는 앞차와의 거리가 거의 줄지 않고 있었으므로, 떠밀려서 난 추돌로 봅니다.`; o.rule = RULE.rear; }
-    else if (phase === 'straight' && bDef && bDef.mx > 0.5) hold(`뒤차(${an})가 앞차를 뒤에서 받았지만, 앞차(${dn})가 코너가 아닌 곳에서 브레이크를 ${Math.round(bDef.mx * 100)}% 밟았습니다. 앞차의 비정상 제동인지 화면에서 확인하세요.`, RULE.rear);
-    else if (mD > 2.5 && bDef && bDef.mx > 0.3) blame('def', `앞차(${dn})가 제동 중에 상대 쪽으로 초속 ${f1(mD)} m 움직였습니다. 제동 중 진로 변경은 허용되지 않습니다.`, RULE.str);
+    else if (cutIn) blame('def', `앞차(${dn})가 접촉 직전에 옆에서 뒤차 앞으로 초속 ${f1(dvD)} m 옮겨 왔습니다. 그 전에는 두 차의 라인이 겹치지 않아 뒤차가 피할 시간이 없었습니다.`, RULE.str, '낮음');
+    else if (phase === 'straight' && bDef && bDef.mx > 0.5 && bLate > 0.5) hold(`뒤차(${an})가 앞차를 뒤에서 받았지만, 앞차(${dn})가 코너가 아닌 곳에서 브레이크를 ${Math.round(bLate * 100)}% 밟았습니다. 앞차의 비정상 제동인지 화면에서 확인하세요.`, RULE.rear);
+    else if (brkMove || mD > 2.5 && bDef && bDef.mx > 0.3) blame('def', `앞차(${dn})가 제동 중에 상대 쪽으로 초속 ${f1(mD)} m 움직였습니다. 제동 중 진로 변경은 허용되지 않습니다.`, RULE.str);
     else blame('att', `뒤차(${an})의 추돌입니다. 접촉 직전 뒤차가 앞차 바로 뒤에 있었고(중심 간 ${f1(-rc.long)} m 뒤) 초속 ${f1(E.closing)} m로 다가왔습니다.` + (bAtt && bAtt.mx < 0.1 ? ' 뒤차는 접촉 전 브레이크를 밟지 않았습니다.' : ''), RULE.rear, E.closing > 2.5 ? '높음' : '보통');
   } else if (phase !== 'straight' && la > CARL) hold(`기준 시점에 ${an}이 이미 ${f1(la)} m 앞에 있어 두 차가 겹쳐 있지 않았습니다. 같은 코너에서 다투던 상황으로 보기 어려워 과실을 판단하지 않았습니다.`, '');
   else if (phase === 'straight') {
@@ -1062,6 +1074,7 @@ function fiaJudge(D, E, dep) {
   } else if (inside) {
     gap = la + AXF - MIRR; ent = gap >= 0.3 ? '있음' : gap >= -0.3 ? '경계' : '없음';
     if (dive) blame('att', `안쪽의 ${an}이 늦게 뛰어든 다이브입니다. 접촉 1초 전에는 ${f1(-d1.long)} m 뒤에 있어 겹치지 않았고, 그때 상대보다 ${Math.round(dv)} km/h 빨랐습니다. 접촉 순간의 위치만으로 공간을 받을 권리를 인정하지 않습니다.`, RULE.dive, dv > 35 ? '높음' : '보통');
+    else if (brkMove) blame('def', `앞차(${dn})가 제동 중에 레이싱 라인을 벗어나 상대 쪽으로 초속 ${f1(brkMove)} m 움직였습니다. 제동 중 진로 변경은 허용되지 않습니다.`, RULE.str, brkMove < 2.5 ? '낮음' : '보통');
     else if (ent === '없음') blame('att', `안쪽으로 들어간 ${an}의 앞 차축이 기준 시점에 상대 미러보다 ${f1(-gap)} m 뒤에 있었습니다. 공간을 받을 권리가 없는 늦은 진입입니다.`, RULE.in, gap < -1 ? '높음' : gap < -0.6 ? '보통' : '낮음');
     else if (ent === '경계' && mover()) ;
     else if (ent === '경계') racing(`안쪽의 ${an} 앞 차축이 상대 미러와 거의 같은 위치(${gap >= 0 ? '+' : '−'}${f1(Math.abs(gap))} m)여서 권리 여부가 경계선입니다.`, RULE.in);
@@ -1071,7 +1084,8 @@ function fiaJudge(D, E, dep) {
     else racing(`안쪽의 ${an}은 공간을 받을 권리가 있었고, 두 차 모두 상대 쪽으로 크게 움직이지 않았습니다.`, RULE.in);
   } else {
     gap = la; ent = gap >= 0.3 ? '있음' : gap >= -0.5 ? '경계' : '없음';
-    if (ent === '없음') blame('att', `바깥쪽으로 돈 ${an}의 앞 차축이 기준 시점에 상대 앞 차축보다 ${f1(-gap)} m 뒤에 있었습니다. 공간을 받을 권리가 없어, 안쪽 차는 트랙 폭을 다 쓸 수 있습니다.`, RULE.out, gap < -1.5 ? '높음' : '보통');
+    if (brkMove) blame('def', `앞차(${dn})가 제동 중에 레이싱 라인을 벗어나 상대 쪽으로 초속 ${f1(brkMove)} m 움직였습니다. 제동 중 진로 변경은 허용되지 않습니다.`, RULE.str, brkMove < 2.5 ? '낮음' : '보통');
+    else if (ent === '없음') blame('att', `바깥쪽으로 돈 ${an}의 앞 차축이 기준 시점에 상대 앞 차축보다 ${f1(-gap)} m 뒤에 있었습니다. 공간을 받을 권리가 없어, 안쪽 차는 트랙 폭을 다 쓸 수 있습니다.`, RULE.out, gap < -1.5 ? '높음' : '보통');
     else if (ent === '경계' && mover()) ;
     else if (ent === '경계') racing(`바깥쪽의 ${an} 앞 차축이 상대 앞 차축과 거의 나란해(${gap >= 0 ? '+' : '−'}${f1(Math.abs(gap))} m) 권리 여부가 경계선입니다.`, RULE.out);
     else if (noLat) hold(`바깥쪽의 ${an}은 공간을 받을 권리가 있었습니다(앞 차축이 ${f1(gap)} m 앞). 안쪽 ${dn}이 출구에서 공간을 남겼는지는 화면에서 확인하세요.`, RULE.out);
@@ -1082,7 +1096,7 @@ function fiaJudge(D, E, dep) {
   { const W = o.fault === 'att' ? att : o.fault === 'def' ? def : !o.fault && !o.hold && pA ? att : !o.fault && !o.hold && pD ? def : null, pu = W === att ? pA : W === def ? pD : null;   // 원인으로 본 차가 직전에 다른 차와 먼저 닿았으면 세 대를 함께 따진다
     if (W && pu && !dive && !rearEnd && !o.rejoin && !o.lostBy && phase) multiJudge(D, E, o, W, W === att ? def : att, pu, ent === '없음' ? att : null, dep); }
   if (!att.tel || !def.tel) o.conf = '낮음';
-  Object.assign(o, { phase, inside, mA: tAtt, mD: tDef, rearEnd, tRef, bAtt, bDef, dive, dv, d1: d1 ? -d1.long : 0 });   // 4.30: 다른 규정집 판단이 같은 구간 · 방향 계산을 쓴다
+  Object.assign(o, { bLate, cutIn: o.fault === 'def' && cutIn ? dvD : 0, brkMove: o.fault === 'def' ? brkMove || (rearEnd && !cutIn ? mD : 0) : 0, phase, inside, mA: tAtt, mD: tDef, rearEnd, tRef, bAtt, bDef, dive, dv, d1: d1 ? -d1.long : 0 });   // 4.30: 다른 규정집 판단이 같은 구간 · 방향 계산을 쓴다
   const mv = v => v == null ? '계산 불가' : Math.abs(v) < 0.25 ? '거의 없음' : (v > 0 ? '상대 쪽 ' : '반대쪽 ') + f1(Math.abs(v)) + ' m/s';
   o.rows = [['구간', phase === 'corner' ? '코너' : phase === 'entry' ? '코너 진입 (제동 구간)' : '직선'], ['추월 차량 (뒤에서 온 차)', an], ['수비 차량', dn]];
   if (rearEnd) o.rows.push(['접촉 형태', `뒤에서 받음 (중심 간 ${f1(-rc.long)} m 뒤)`]);
@@ -1099,7 +1113,7 @@ function misalign(D, c, t) {   // 차가 향한 방향과 실제로 움직인 �
 }
 function lostAt(D, c, tc) {   // 접촉 전에 중심을 잃었으면 잃기 시작한 시각, 아니면 null
   const a = carAt(c, frameAt(D, tc - 0.35)), e = carAt(c, frameAt(D, tc - 2)), p = carAt(c, frameAt(D, tc - 0.55)), q = carAt(c, frameAt(D, tc - 0.15));
-  let hit = misalign(D, c, tc - 0.35);
+  let hit = misalign(D, c, tc - 0.35) || misalign(D, c, tc - 0.2);
   if (!hit && a && e && p && q) { const sp = Math.hypot(q.x - p.x, q.z - p.z) / 0.4; const g0 = carAt(c, frameAt(D, tc - 2.2)), g1 = carAt(c, frameAt(D, tc - 1.8)), vp = g0 && g1 && tc - 2.2 > D.t0 ? Math.hypot(g1.x - g0.x, g1.z - g0.z) / 0.4 * 3.6 : 0; hit = e.v > 80 && vp > 60 && a.v < e.v * 0.3 && sp < 12; }
   if (!hit) return null;
   let t = tc - 0.35; while (t > tc - 4 && t - 0.1 > D.t0 && misalign(D, c, t - 0.1)) t -= 0.1;
@@ -1209,13 +1223,16 @@ function frJudge(D, E, J) {
     const bD = J.bDef, bA = J.bAtt;
     if (J.rejoin) { const O = J.rejoin === att ? def : att; pen(J.rejoin, O, '2-2', `${nm(J.rejoin)} 이(가) 트랙을 벗어났다가 느린 속도로 돌아오면서 ${nm(O)} 와(과) 닿았습니다. 복귀할 때 뒤에서 오는 차를 피하지 못한 과실로 봅니다.`, '2-2'); }
     else if (J.third) pen(J.third, att, '2-2', `${nm(J.third)} 이(가) 뒤에서 ${nm(att)} 을(를) 받아 앞차까지 밀렸습니다(연쇄 추돌). 처음 받은 차의 과실로 봅니다.`, '2-2');
+    else if (J.brkMove) pen(def, att, '2-2', `앞차 ${nm(def)} 이(가) 브레이킹 도중 뒤차 쪽으로 초속 ${f1(J.brkMove)} m 라인을 바꿨습니다. 뒤차가 피할 공간이 없어진 것으로 봅니다. 고의성이 보이면 2-1 입니다.`, '2-2 · 2-1');
+    else if (J.cutIn) pen(def, att, '2-2', `앞차 ${nm(def)} 이(가) 접촉 직전에 옆에서 뒤차 앞으로 초속 ${f1(J.cutIn)} m 옮겨 와, 뒤차가 피할 공간이 없었습니다. 고의성이 보이면 2-1 입니다.`, '3 사례 1 · 2-2');
     else if (J.rearEnd) {
-      if (J.phase === 'straight' && bD && bD.mx > 0.5) pen(def, att, '2-1', `앞차 ${nm(def)} 이(가) 브레이킹 존이 아닌 직선에서 브레이크를 ${Math.round(bD.mx * 100)}% 밟아 뒤차와 닿았습니다. 펑처 등으로 일찍 밟아야 하는 상황이 아니었다면 고의성에 따라 2-1 또는 2-2 로 처벌합니다(아래 벌점은 2-1 기준).`, '5 · 2-1 판단 기준 3');
+      if (J.phase === 'straight' && bD && J.bLate > 0.5) pen(def, att, '2-1', `앞차 ${nm(def)} 이(가) 브레이킹 존이 아닌 직선에서 브레이크를 ${Math.round(J.bLate * 100)}% 밟아 뒤차와 닿았습니다. 펑처 등으로 일찍 밟아야 하는 상황이 아니었다면 고의성에 따라 2-1 또는 2-2 로 처벌합니다(아래 벌점은 2-1 기준).`, '5 · 2-1 판단 기준 3');
       else pen(att, def, '2-2', `뒤차 ${nm(att)} 이(가) 앞차를 뒤에서 받았습니다(접촉 직전 초속 ${f1(E.closing)} m로 다가옴). 브레이크 포인트를 놓치거나 속도를 줄이지 않은 명백한 과실로 봅니다.${J.phase === 'corner' && (!bA || bA.mx < 0.1) && (!bD || bD.mx < 0.1) ? ' 브레이크를 밟지 않는 고속 코너에서 추월할 것도 아닌데 속도를 줄이지 않았다면 고의성에 따라 2-1 이 될 수 있습니다(4-1 사례 3).' : ''}`, J.phase === 'corner' ? '4-1 사례 3 · 2-2' : '2-2');
     } else if (J.phase === 'straight') {
       if (noLat) hold('판단 보류 (옆 이동 계산 불가)', '직선에서 나란히 달리다 닿았습니다. 이 트랙의 저장된 랩이 없어 누가 상대 쪽으로 움직였는지 계산할 수 없습니다.', '3');
       else if (mD > 1.5 && mA < 0.6 && lvR <= 6) pen(def, att, '2-1', `뒤차 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvR)}로 겹쳐 있었는데, 앞차 ${nm(def)} 이(가) 피할 수 없을 만큼 빠르게(초속 ${f1(mD)} m) 상대 쪽으로 붙었습니다. 공간을 충분히 주지 않은 조작입니다.`, '3 사례 1 · 2-1');
       else if (mA > 1.5 && mD < 0.6) pen(att, def, lvR === 1 ? '2-1' : '2-2', lvR === 1 ? `휠 투 휠 상황에서 ${nm(att)} 이(가) 공간이 없는데도 상대 쪽으로 초속 ${f1(mA)} m 핸들을 꺾었습니다.` : `${nm(att)} 이(가) 이미 공간이 없는 상황에서 상대 쪽으로 초속 ${f1(mA)} m 붙었습니다.`, lvR === 1 ? '3 사례 3 · 2-1' : '2-2');
+      else if (J.fault === 'def' && lvR === 7) pen(def, att, '2-2', `앞차 ${nm(def)} 이(가) 겹치지 않은 상태에서 뒤차 쪽으로 초속 ${f1(mD)} m 붙어, 뒤차가 피할 공간이 없었습니다. 고의성이 보이면 2-1 입니다.`, '3 사례 1 · 2-2');
       else none('무조치 (레이싱 인시던트로 볼 여지)', '직선에서 나란히 달리다 닿았고, 두 차 모두 서로 쪽으로 움직였거나 움직임이 작습니다. 상대가 충분히 피할 수 있을 만큼 천천히 라인을 바꾼 경우는 무조치입니다.', '3 사례 2');
       o.notes.push('슬립스트림을 끊으려 먼저 라인을 바꾸는 건 2번까지, 추월을 막으려 뒤차보다 늦게 바꾸는 건 1번까지 허용됩니다(3 사례 4 · 5). 라인 변경 횟수는 리플레이로 세어야 합니다.');
     } else if (J.dive) pen(att, def, '2-1', `안쪽 ${nm(att)} 이(가) 접촉 1초 전 ${f1(J.d1)} m 뒤에서 상대보다 ${Math.round(J.dv)} km/h 빠르게 뛰어든 다이브밤 실패입니다. 상대가 피할 수 없을 정도로 오버스피드 상태로 코너에 진입한 것으로 봅니다.`, '4-2 다이브밤 실패 · 2-1');
@@ -1228,6 +1245,7 @@ function frJudge(D, E, J) {
       } else {
         if (noLat) hold('판단 보류 (아웃라인 레이트 브레이킹)', '바깥쪽 늦은 제동 중 접촉입니다. 브레이킹 도중 누가 라인을 바꿨는지로 과실을 정하는데, 이 트랙의 저장된 랩이 없어 옆 이동을 계산하지 못했습니다.', '4-2 아웃라인 레이트 브레이킹');
         else if (Math.max(mA, mD) > 1.5) { const w = mA > mD ? att : def, v = w === att ? def : att; pen(w, v, '2-2', `바깥쪽 늦은 제동(아웃라인 레이트 브레이킹) 중 ${nm(w)} 이(가) 브레이킹 도중 상대 쪽으로 초속 ${f1(Math.max(mA, mD))} m 라인을 바꿨습니다. 고의성이 보이면 2-1 입니다. 아웃라인 레이트 브레이킹으로 얻은 권리는 가장 약한 권리입니다.`, '4-2 아웃라인 레이트 브레이킹 · 2-1 / 2-2'); }
+        else if (lvB >= 4) pen(att, def, '2-2', `바깥쪽에서 늦게 제동한 ${nm(att)} 은(는) 접근하는 동안 ${lvS(lvB)} 단계까지밖에 들어오지 못했고, 앞차는 라인을 바꾸지 않았습니다. 아웃라인 레이트 브레이킹으로 얻은 권리는 가장 약한 권리입니다.`, '4-2 아웃라인 레이트 브레이킹 · 2-2');
         else hold('스튜어드 판정 사안 (아웃라인 레이트 브레이킹)', '바깥쪽 늦은 제동 중 접촉했지만 두 차 모두 라인을 크게 바꾸지 않았습니다. 라인 변동 여부를 리플레이로 확인하세요.', '4-2 아웃라인 레이트 브레이킹');
       }
     } else {

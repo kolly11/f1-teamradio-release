@@ -289,6 +289,7 @@
       <div class="card" id="l3dCard"><h2>3D 주행 비교 <span class="sub">— 두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 같은 자리에서 비교합니다. 트랙 위 띠 색 = 미니 섹터별 손익</span></h2>
         <div class="row"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button><span class="sub">시점에서 B 와 「뒤에서」를 고르면 내 차를 뒤에서 따라가며 A 의 지점 표시를 볼 수 있습니다.</span></div>
         <iframe id="l3d" title="3D 주행 비교" style="display:none;width:100%;height:800px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></div>
+      <div class="card"><h2>AI 최적 주행 제안 <span class="sub">— 트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 스로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div id="coach"></div></div>
       <div class="card" id="pgCard"><h2>발전 가이드 <span class="sub">— 같은 기준 랩(A)에 예전 내 랩과 지금 내 랩(B)을 대 보고, 어디가 늘었고 어디를 더 고치면 좋은지 정리합니다</span></h2>
         <div class="row"><span class="sub">비교할 예전 랩</span><select id="pgSel" style="max-width:420px"></select></div>
         <div id="pgBody" class="sub" style="margin-top:8px"></div></div>
@@ -331,6 +332,8 @@
   </main>
 </div>
 <script src="trackmaps.js"></script>
+<script src="scene3d.js"></script>
+<script src="coach.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -960,7 +963,7 @@ function ovDraw(id){
 function renderCompare(){
   const cmp=S.cmp, a=cmp.lapA.meta, b=cmp.lapB.meta;
   $('empty').style.display='none'; $('content').style.display='flex';
-  const info=m=>`${esc(m.driver)} · 랩 ${m.lap} · ${esc(m.track)} ${esc(m.sessionType.replace(/_/g,' '))}${m.valid?'':'<span class="tag">무효</span>'}${m.flashback?'<span class="tag">플래시백</span>':''}${m.hasTel?'':'<span class="tag">텔레메트리 비공개</span>'}<br>S1 ${fmtS(m.s1)} · S2 ${fmtS(m.s2)} · S3 ${fmtS(m.s3)}`;
+  const info=m=>m.__ai?`AI 제안 랩 · 계산한 값<br><button id="coachBack" style="margin-top:3px">원래 A 랩으로 돌아가기</button>`:`${esc(m.driver)} · 랩 ${m.lap} · ${esc(m.track)} ${esc(m.sessionType.replace(/_/g,' '))}${m.valid?'':'<span class="tag">무효</span>'}${m.flashback?'<span class="tag">플래시백</span>':''}${m.hasTel?'':'<span class="tag">텔레메트리 비공개</span>'}<br>S1 ${fmtS(m.s1)} · S2 ${fmtS(m.s2)} · S3 ${fmtS(m.s3)}`;
   $('aTime').textContent=fmtT(a.lapTimeMs); $('aInfo').innerHTML=info(a);
   $('bTime').textContent=fmtT(b.lapTimeMs); $('bInfo').innerHTML=info(b);
   const gap=(b.lapTimeMs-a.lapTimeMs)/1000; $('gap').textContent=sgn(gap)+' 초'; $('gap').className='big '+(gap>0?'lossT':'gainT');
@@ -980,6 +983,8 @@ function renderCompare(){
       `<td>${c?dm(s.dBrake):'–'}</td><td>${c?Math.round(s.mA.vmin)+' → '+Math.round(s.mB.vmin)+' ('+sgn0(s.dV)+')':'–'}</td><td>${c?dm(s.dThr):'–'}</td><td>${sgn0(s.vendB-s.vendA)} km/h</td><td>${cmp.bothTel?Math.round(s.uA.full)+' → '+Math.round(s.uB.full):'–'}</td><td>${cmp.bothTel?s.uA.brkDist+' → '+s.uB.brkDist:'–'}</td><td>${s.uA.dep!=null||s.uB.dep!=null?(s.uA.dep!=null?s.uA.dep.toFixed(2):'–')+' → '+(s.uB.dep!=null?s.uB.dep.toFixed(2):'–'):'–'}</td><td class="diag">${esc(s.diag)}</td></tr>`; }).join('');
   $('usage').innerHTML=usageHtml(cmp)+sectorHtml(cmp);
   ovMount('ov',cmp); rlMount(cmp);
+  { const org=cmp.org||cmp, el=$('coach'); if(el.__for!==org){ el.__for=org; coachMount(el,org,{col:C.b,flip:()=>S.flip,use:lap=>{ if(S.cmp!==org) return; S.cmp=compare(lap,org.lapB); S.cmp.org=org; renderCompare(); $('content').scrollIntoView({block:'start'}); }}); }
+    if($('coachBack')) $('coachBack').onclick=()=>{ S.cmp=org; renderCompare(); }; }
   hudMiniVis();
   stopPlay(); S.tNow=null; $('tpT').value=0;
   S.view=[0,cmp.L]; S.cursor=null; drawAll();
@@ -1131,7 +1136,7 @@ $('sess').addEventListener('change', ()=>{ $('drvF').value=''; renderLaps(); });
 for(const id of ['tTrack','tType','tDate']) $(id).addEventListener('change', renderSessions);
 $('qRival').addEventListener('click', ()=>quick('rival')); $('qSelf').addEventListener('click', ()=>quick('self'));
 $('zoomOut').addEventListener('click', ()=>{ if(S.cmp){ S.view=[0,S.cmp.L]; schedule(); } });
-$('flip').addEventListener('click', ()=>{ S.flip=!S.flip; schedule(); for(const k in OV) ovDraw(k); });
+$('flip').addEventListener('click', ()=>{ S.flip=!S.flip; schedule(); for(const k in OV) ovDraw(k); for(const k of ['coach','hovCoach']) if($(k)&&$(k).__draw) $(k).__draw(); });
 for(const id of ['coOrd','coScope','coN']){ const v=localStorage.getItem('tr.'+id); if(v&&[...$(id).options].some(o=>o.value===v)) $(id).value=v;
   $(id).addEventListener('change', ()=>{ localStorage.setItem('tr.'+id,$(id).value); renderConsistency(); }); }
 $('coPick').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||!CO.picks) return;
@@ -1535,7 +1540,7 @@ function compareCardHtml(sess,cars){
       <div><div class="sub" id="cmpMapCap">비교 랩 섹터별 손익 (빨강 = B가 느림, 초록 = B가 빠름)</div><canvas id="cmpMap" style="width:100%;height:340px;display:block"></canvas></div>
       <div><div class="sub">랩별 타임 추이 (유효 랩, 피트 랩 제외)</div><canvas id="cmpLaps" style="width:100%;height:260px;display:block"></canvas></div>
     </div>
-    <div id="hovWrap" style="display:none;margin-top:16px;border-top:1px solid var(--grid);padding-top:12px"><h2 id="hovTitle"></h2><div id="hov"></div><div id="hovSec"></div></div></div>`;
+    <div id="hovWrap" style="display:none;margin-top:16px;border-top:1px solid var(--grid);padding-top:12px"><h2 id="hovTitle"></h2><div id="hov"></div><div id="hovSec"></div><h2 style="margin-top:18px">AI 최적 주행 제안 <span class="sub">— B 랩을 더 빠르게 달리는 방법을 코너마다 계산합니다</span></h2><div id="hovCoach"></div></div></div>`;
 }
 async function drawCompare(sess,cars,noTel){
   const p=cmpPair(sess,cars); if(!p||!$('cmpMap')) return; const {A,B}=p, la=lapPick(A,'cmpLA'), lb=lapPick(B,'cmpLB');
@@ -1604,7 +1609,7 @@ async function histTel(A,B,sess,cars){
   try{ const [x,y]=await Promise.all([getLap(ma.file),getLap(mb.file)]); if(H.hovTok!==tok||!$('hovWrap')) return; const cmp=compare(x,y);
     $('hovWrap').style.display='';
     $('hovTitle').innerHTML=`<button id="hovOpen" style="float:right;font-weight:400">랩 비교 분석에서 재생 · 그래프로 자세히 보기 →</button>코너별 분석 — 어디서 차이 났나 <span class="sub"><b style="color:var(--a)">A</b> ${esc(ma.driver)} L${ma.lap} ${fmtT(ma.lapTimeMs)} · <b style="color:var(--b)">B</b> ${esc(mb.driver)} L${mb.lap} ${fmtT(mb.lapTimeMs)} · B−A <b class="${mb.lapTimeMs>ma.lapTimeMs?'lossT':'gainT'}">${sgn((mb.lapTimeMs-ma.lapTimeMs)/1000)}초</b>${self}</span>`;
-    ovMount('hov',cmp); $('hovSec').innerHTML=sectorHtml(cmp);
+    ovMount('hov',cmp); $('hovSec').innerHTML=sectorHtml(cmp); coachMount($('hovCoach'),cmp,{col:C.b,flip:()=>S.flip});
     if((!self||cross) && sess && !(H.hovCmp&&H.hovCmp.tok===tok)){ H.hovCmp={tok,cmp}; drawCompare(sess,cars,true); }   // 위쪽 맵도 코너별 색으로 다시 그린다
     $('hovOpen').onclick=()=>{ S.A=ma.file; S.B=mb.file; location.hash='#cmp'; showPage('cmp'); setMode('tel'); for(const id of ['tTrack','tType','tDate']) $(id).value=''; renderSessions(); $('sess').value=f; $('drvF').value=''; select(); };
     if(note) note.innerHTML=(!self||cross)?'위 맵과 아래 「코너별 분석」은 녹화한 텔레메트리 랩으로 계산한 것입니다.':'<span class="warn">상대 드라이버의 텔레메트리 랩이 없어 위 맵은 섹터 단위로만 칠했습니다.</span> 아래 「코너별 분석」은 내 랩끼리 비교한 것입니다.';
@@ -1613,7 +1618,7 @@ async function histTel(A,B,sess,cars){
 
 // ---------------------------------------------------------------- live timing (pit-wall style)
 const TEAMC={Mercedes:'#27f4d2',Ferrari:'#e8002d','Red Bull':'#3671c6',Williams:'#64c4ff','Aston Martin':'#229971',Alpine:'#ff87bc',RB:'#6692ff',Haas:'#b6babd',McLaren:'#ff8000',Sauber:'#52e252',Audi:'#bb2b2b',Cadillac:'#c9b06b','My Team':'#d8d8d8','F1 Generic':'#d8d8d8'};
-const SCN=['','SC 발령','VSC 발령','포메이션 랩'];
+const SC_TXT=['','SC 발령','VSC 발령','포메이션 랩'];
 const teamCol=c=>TEAMC[c.team]||'#8a8a8a';
 const inkOn=hex=>{ const n=parseInt(hex.slice(1),16), l=0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255); return l>150?'#000':'#fff'; };
 // short 3-letter codes, unique within the session and stable while positions change
@@ -1716,7 +1721,7 @@ function renderLive(j){
       <span class="mb" style="background:${modePill[1]};border-color:${modePill[1]};color:#fff;font-size:15px;padding:3px 10px;margin-right:8px">${modePill[0]}</span>
       <span class="big" style="font-size:18px">${esc(j.track)} · ${esc(st.replace(/_/g,' '))}</span>
       <span class="pill" style="margin-left:10px">${isRace?'LAP '+(lead.curLap||'–')+' / '+(j.totalLaps||'–'):'남은 시간 '+Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0')}</span>
-      ${j.safetyCar?'<span class="pill warn" style="margin-left:6px">⚠ '+SCN[j.safetyCar]+'</span>':''}
+      ${j.safetyCar?'<span class="pill warn" style="margin-left:6px">⚠ '+SC_TXT[j.safetyCar]+'</span>':''}
       ${j.spectating?'<span class="pill" style="margin-left:6px;color:var(--text)" title="관전 중에는 레이스에서도 모든 차량의 랩을 녹화합니다. 「내 기준」은 지금 화면에 잡힌 차량 기준입니다.">👀 관전 중'+(me?' · '+esc(me.name):'')+' · 전 차량 녹화</span>':''}
       <div class="sub">${WX[j.weather]||''} ${esc(WXK[j.weather]||j.weather||'')} · 노면 ${j.trackTemp}°C / 기온 ${j.airTemp}°C</div></div>
     <div class="sub">표에서 드라이버를 클릭하면 선택 드라이버가 바뀝니다 · 현재 선택: ${tag(d)} <b style="color:var(--text)">${esc(d.name)}</b></div></div></div>`;
