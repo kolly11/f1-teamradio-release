@@ -32,7 +32,7 @@
   #mid { display: flex; flex-direction: column; min-height: 0; padding: 8px; }
   #stage { flex: 1; min-height: 200px; position: relative; border-radius: 6px; overflow: hidden; background: #0d0f12; }
   /* 입력 표시 칸 위 드라이버 고르기 (화면에 나온 차 누구든) */
-  .hudSel { position: absolute; bottom: 114px; font-size: 12px; padding: 2px 22px 2px 6px; max-width: 250px; z-index: 3; } #hud0 { left: 10px; } #hud1 { right: 10px; } .hudSel[hidden] { display: none; }
+  .hudSel { position: absolute; bottom: 184px; font-size: 12px; padding: 2px 22px 2px 6px; max-width: 290px; z-index: 3; } #stage.low .hudSel { bottom: 114px; } #hud0 { left: 10px; } #hud1 { right: 10px; } .hudSel[hidden] { display: none; }
   #gl, #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #cv { cursor: grab; touch-action: none; }
   .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
@@ -114,8 +114,9 @@
     </div>
     <div class="row">
       <span class="sub">시점</span>
-      <button data-cam="free" class="cam on">자유</button><button data-cam="top" class="cam">위에서</button><button data-cam="A" class="cam">A 뒤</button><button data-cam="B" class="cam">B 뒤</button>
-      <label class="sub"><input type="checkbox" id="oFollow" checked> 차량 따라가기</label>
+      <select id="camCar" style="max-width:230px" title="카메라가 따라갈 차. 화면 속 차를 눌러도 고를 수 있습니다"></select>
+      <button data-cam="free" class="cam on" title="방향은 그대로 두고 차를 따라갑니다. 끌어서 돌려 봅니다">자유</button><button data-cam="chase" class="cam" title="차가 도는 방향을 따라 카메라도 함께 돕니다. 끌어서 각도를 바꿀 수 있습니다">뒤에서</button><button data-cam="side" class="cam" title="차 옆에서 나란히 따라갑니다">옆에서</button><button data-cam="top" class="cam">위에서</button>
+      <label class="sub" title="끄면 카메라가 그 자리에 멈춥니다"><input type="checkbox" id="oFollow" checked> 차량 따라가기</label>
       <label class="sub"><input type="checkbox" id="oDir" checked> 방향 표시</label>
       <label class="sub"><input type="checkbox" id="oFut" checked> 이후 경로</label>
       <label class="sub" title="잔디 · 연석 · 출발선 · 섹터 선 · 코너 번호 · 브레이킹 보드 · 방호벽 · 나무 · 건물. 실제 값이 없는 트랙은 연석과 보드 위치를 추정합니다"><input type="checkbox" id="oScn" checked> 트랙 배경</label>
@@ -126,7 +127,7 @@
       <label class="sub" title="자동: 실제 그랑프리가 밤에 열리는 트랙(바레인 · 제다 · 싱가포르 · 라스베이거스 · 카타르)은 야간, 아부다비는 해 질 녘으로 보여 줍니다. 게임에서 다른 시간대로 달렸다면 직접 고르세요">배경 <select id="oTime"><option value="auto">자동</option><option value="day">주간</option><option value="dusk">해 질 녘</option><option value="night">야간</option></select></label>
       <button id="flip" title="게임 좌표의 좌우를 뒤집습니다. 트랙 모양이 거울처럼 보이면 누르세요">좌우반전</button>
     </div>
-    <p class="sub" style="margin:6px 0 0">끌기: 돌려 보기 · 오른쪽 버튼(또는 Shift)으로 끌기: 이동 · 휠: 확대/축소. 굵은 선 = 지나온 길, <span style="color:#ff5a52">빨강 점선</span> = 브레이크를 밟은 구간, 차 앞의 흰 화살표 = 차가 향한 방향. <span id="trkNote"></span></p>
+    <p class="sub" style="margin:6px 0 0">끌기: 돌려 보기 · 오른쪽 버튼(또는 Shift)으로 끌기: 이동 · 휠: 확대/축소 · 차를 누르면 그 차를 따라갑니다. 굵은 선 = 지나온 길, <span style="color:#ff5a52">빨강 점선</span> = 브레이크를 밟은 구간, 차 앞의 흰 화살표 = 차가 향한 방향. <span id="trkNote"></span></p>
   </div>
   <div class="card" id="info">
     <h2 id="iTitle">실시간</h2>
@@ -633,16 +634,40 @@ const shade2 = (hex, k) => { const n = parseInt(hex.slice(1), 16), h = v => Math
 function carLabel(g, c, s) { const top = P(s.x, s.y - 0.33 + 2.4, s.z); if (!top) return; const t = (c.lab ? c.lab + ' · ' : '') + c.name + (tnm(c) ? ' (' + tnm(c) + ')' : '') + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, top[1] - 20, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], top[1] - 10); }
 
 function bandSync(D) { if (!D.band || D.bandFlip !== S.flip || D.bandTrk !== S.track || D.bandScn !== S.scene) { D.bandScn = S.scene; D.band = bandFor(D); D.bandFlip = S.flip; D.bandTrk = S.track; } }
+// ---------------------------------------------------------------- 카메라: 고른 차를 계속 따라간다
+// S.camCar = null 이면 A · B 가운데(멀어지면 A), 아니면 그 차. S.off = 고른 차에서 화면을 옆 · 앞뒤로 민 거리, S.rel = 뒤에서 · 옆에서 볼 때 차 방향에서 돌린 각
+S.camCar = null; S.off = [0, 0]; S.rel = 0; S.hd = null; S.camAt = 0;
+function carNear(c, fr) {   // 그 순간 기록이 없는 차(150 m 밖으로 나감 · 리타이어)는 기록이 있는 가장 가까운 순간의 자리
+  const s = carAt(c, fr); if (s) return s; const x = c.d.x; for (let k = 1; k < x.length; k++) { for (const q of [fr.i - k, fr.i + k]) if (q >= 0 && q < x.length && x[q] != null) return carAt(c, { i: q, f: 0 }); } return null;
+}
+const camPick = D => S.camCar == null ? null : D.cars.find(c => c.i === S.camCar) || null;
+function camFollow(D, fr, st) {
+  camSync(D); const pk = camPick(D), a = carNear(pk || D.cars[0], fr); if (!a) return; const rel = S.cam === 'chase' || S.cam === 'side';
+  let t = [a.x, a.y, a.z]; if (!pk && !rel && D.cars[1] && st[0] && st[1]) { const b = st[1], d = Math.hypot(a.x - b.x, a.z - b.z), m = Math.min(120, Math.max(12, S.dist * 1.1)), w = 0.5 * Math.max(0, Math.min(1, (m - d) / (m * 0.35))); t = [a.x + (b.x - a.x) * w, a.y + (b.y - a.y) * w, a.z + (b.z - a.z) * w]; }
+  const now = performance.now(), dt = Math.min(0.25, (now - S.camAt) / 1000); S.camAt = now;
+  if (rel && S.follow) { const h = Math.atan2(-a.fx, -a.fz), key = (pk || D.cars[0]).i; let e = S.hd ? h - S.hd.h : 0; e = Math.atan2(Math.sin(e), Math.cos(e)); const run = (S.playing || S.mode === 'live') && S.hd && S.hd.key === key; S.hd = { key, h: run ? S.hd.h + e * (1 - Math.exp(-dt * 6)) : h }; S.yaw = S.hd.h + S.rel; } else S.hd = null;   // 달리는 동안은 부드럽게 따라 돈다
+  if (S.cam === 'top') S.pitch = 1.45;
+  if (S.follow) { const c = Math.cos(S.yaw), s = Math.sin(S.yaw); S.tgt = [t[0] - S.off[0] * c - S.off[1] * s, t[1], t[2] + S.off[0] * s - S.off[1] * c]; }
+}
+function camSync(D) {
+  const el = $('camCar'), sig = (D.meta.lapMode ? 'L' : '') + D.cars.map(c => c.i + ':' + c.name).join('|'); if (el.dataset.sig !== sig) { el.dataset.sig = sig;
+    el.innerHTML = (D.cars.length > 1 ? '<option value="">A · B 함께</option>' : '') + D.cars.map(c => `<option value="${c.i}">${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${tnm(c) ? ' · ' + esc(tnm(c)) : ''}${c.me ? ' ★' : ''}</option>`).join(''); }
+  const p = camPick(D), v = p ? String(p.i) : D.cars.length > 1 ? '' : String(D.cars[0].i); if (el.value !== v) el.value = v;
+}
+function camSet(i) {   // 차를 고르면: 그 차로 옮겨 가고, 입력 표시 칸에도 그 차가 나오게 한다
+  S.camCar = i; S.off = [0, 0]; S.hd = null; S.follow = true; $('oFollow').checked = true; const D = S.data;
+  if (D && i != null) { if (S.dist > 60) S.dist = 32; if (D.cars.length > 2 && D.cars[hudIdx(D, 0)].i !== i && D.cars[hudIdx(D, 1)].i !== i) S.hudPick[0] = i; }
+  schedule();
+}
+function camMode(m) { S.cam = m; for (const x of document.querySelectorAll('button.cam')) x.classList.toggle('on', x.dataset.cam === m); S.off = [0, 0]; S.hd = null;
+  if (m === 'free') S.pitch = Math.min(S.pitch, 1.2); else if (m === 'top') S.dist = Math.max(S.dist, 60); else { S.rel = m === 'side' ? Math.PI / 2 : 0; S.pitch = m === 'side' ? 0.16 : 0.32; S.dist = Math.max(11, Math.min(m === 'side' ? 18 : 26, S.dist)); S.follow = true; $('oFollow').checked = true; } schedule(); }
 function draw() {
   const D = S.data, cv = $('cv'), [g, W, H] = setup(cv);
   if (!D || !D.n || !D.cars.length) { $('gl').style.visibility = 'hidden'; g.fillStyle = '#9c9c9c'; g.font = '15px ' + F; g.textAlign = 'center'; g.fillText(S.mode === 'lap' ? '랩 비교 화면에서 두 랩을 고르면 여기에 3D 로 나타납니다' : S.mode === 'live' ? '게임 데이터를 기다리는 중… (트랙에 나가면 나타납니다)' : '왼쪽에서 사고를 고르세요', W / 2, H / 2); return; }
   const fr = frameAt(D, S.tNow), st = D.cars.map(c => carAt(c, fr));
   // 시점
   const A = st[0], B = st[1] || st[0];
-  if (A && (S.follow || S.cam === 'A' || S.cam === 'B' || S.mode === 'live')) { const m = B && S.cam !== 'A' && S.cam !== 'B' ? [(A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2] : null; const far = B && Math.hypot(A.x - B.x, A.z - B.z) > Math.min(120, Math.max(12, S.dist * 1.1));
-    const tg = S.cam === 'B' && B ? [B.x, B.y, B.z] : (S.cam === 'A' || !m || far) ? [A.x, A.y, A.z] : m; if (S.follow || S.cam === 'A' || S.cam === 'B') S.tgt = tg; }
-  if (S.cam === 'A' || S.cam === 'B') { const s = S.cam === 'B' && B ? B : A; if (s) { S.yaw = Math.atan2(-s.fx, -s.fz); S.pitch = 0.32; S.dist = Math.max(14, Math.min(40, S.dist)); } }
-  if (S.cam === 'top') { S.pitch = 1.45; }
+  camFollow(D, fr, st);
   camSetup(W, H);
   const scn = $('oScn').checked, GLon = $('oGl').checked && glInit();
   $('gl').style.visibility = GLon ? 'visible' : 'hidden'; if (GLX.ok === false && !$('oGl').disabled) { $('oGl').disabled = true; $('oGl').checked = false; $('oGl').parentNode.title = '이 PC의 브라우저에서 WebGL2 를 쓸 수 없어 기본 그래픽으로 보여 줍니다'; }
@@ -709,8 +734,8 @@ function draw() {
     for (let k = Math.min(1, st.length - 1); k >= 0; k--) { const s2 = st[k]; if (!s2) continue; const p = M(s2.x, s2.z); g.fillStyle = D.cars[k].col; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.stroke(); }
     g.fillStyle = '#c9ccd3'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText((D.meta.track || '') + ' · 트랙 전체', mx + 8, my + mh - 7); }
   // 입력 표시: A · B 의 쓰로틀 · 브레이크 게이지와 핸들
-  hudSync(D, $('oHud').checked);
-  if ($('oHud').checked) { const pw = Math.min(250, (W - 30) / 2), ph = 86;
+  hudSync(D, $('oHud').checked); $('stage').classList.toggle('low', H < 460);
+  if ($('oHud').checked) { const pw = Math.min(290, (W - 30) / 2), ph = H < 460 ? 86 : 156;   // 화면이 낮으면 그래프는 뺀다
     [0, 1].forEach(k => { const ci = hudIdx(D, k), c = D.cars[ci], s2 = st[ci]; if (!c || !s2) return; const x = k === 0 ? 10 : W - pw - 10, y = H - ph - 24;
       g.fillStyle = 'rgba(12,13,16,.86)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, pw, ph, 8); g.fill(); g.stroke();
       g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c.col; g.font = 'bold 12px ' + F; let nm = (c.lab ? c.lab + ' · ' : '') + c.name + (tnm(c) ? ' · ' + tnm(c) : ''); while (nm.length > 4 && g.measureText(nm).width > pw - 96) nm = nm.slice(0, -2) + '…'; g.fillText(nm, x + 10, y + 14);
@@ -719,15 +744,25 @@ function draw() {
       // 핸들
       const cx = x + 36, cy = y + 46, r = 17, ang = Math.max(-1, Math.min(1, s2.str)) * Math.PI;   // 끝까지 돌렸을 때를 반 바퀴로 그림
       g.save(); g.translate(cx, cy); g.rotate(ang); g.strokeStyle = '#e6e6e6'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.moveTo(0, 0); g.lineTo(0, r); g.stroke(); g.strokeStyle = '#ffd60a'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, -Math.PI / 2 - 0.22, -Math.PI / 2 + 0.22); g.stroke(); g.restore();
-      const pct = Math.round(Math.abs(s2.str) * 100); g.textAlign = 'center'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(pct < 2 ? '직진' : (s2.str > 0 ? '오른쪽 ' : '왼쪽 ') + pct + '%', cx, y + ph - 10);
+      const pct = Math.round(Math.abs(s2.str) * 100); g.textAlign = 'center'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(pct < 2 ? '직진' : (s2.str > 0 ? '오른쪽 ' : '왼쪽 ') + pct + '%', cx, y + 76);
       // 게이지
-      const bx = x + 78, bw = pw - 78 - 46; [['쓰로틀', s2.thr, '#35c759', y + 38], ['브레이크', s2.brk, '#ff453a', y + 60]].forEach(([nm2, v, col, by]) => { const f = Math.max(0, Math.min(1, v || 0)); g.textAlign = 'left'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(nm2, bx, by - 9); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(bx, by - 3, bw, 9, 3); g.fill(); if (f > 0.005) { g.fillStyle = col; g.beginPath(); g.roundRect(bx, by - 3, Math.max(4, bw * f), 9, 3); g.fill(); } g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 12px ' + F; g.fillText(Math.round(f * 100) + '%', x + pw - 10, by + 1); }); }); }
+      const bx = x + 78, bw = pw - 78 - 46; [['쓰로틀', s2.thr, '#35c759', y + 38], ['브레이크', s2.brk, '#ff453a', y + 60]].forEach(([nm2, v, col, by]) => { const f = Math.max(0, Math.min(1, v || 0)); g.textAlign = 'left'; g.fillStyle = '#c9ccd3'; g.font = '10px ' + F; g.fillText(nm2, bx, by - 9); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(bx, by - 3, bw, 9, 3); g.fill(); if (f > 0.005) { g.fillStyle = col; g.beginPath(); g.roundRect(bx, by - 3, Math.max(4, bw * f), 9, 3); g.fill(); } for (let q = 1; q < 4; q++) { g.fillStyle = q === 2 ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.42)'; g.fillRect(Math.round(bx + bw * q / 4), by - 4, 1, 11); } g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = 'bold 12px ' + F; g.fillText(Math.round(f * 100) + '%', x + pw - 10, by + 1); });
+      if (ph > 100) hudGraph(g, D, c, x + 30, y + 90, pw - 40, 56); }); }
   g.fillStyle = '#9c9c9c'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; if (!(GLon && scn && bd && bd.real)) g.fillText('격자 한 칸 = 20 m', 8, H - 8);
   // 시간 표시
   if (D.meta.lapMode) { $('tT').value = Math.round((S.tNow - D.t0) / Math.max(0.01, D.t1 - D.t0) * 1000); }
   else if (!D.meta.live) { const rel = S.tNow - D.tHit; $('tInfo').textContent = (rel < 0 ? '충돌 ' + (-rel).toFixed(2) + '초 전' : '충돌 ' + rel.toFixed(2) + '초 후'); $('tT').value = Math.round((S.tNow - D.t0) / Math.max(0.01, D.t1 - D.t0) * 1000); }
   liveInfo(D, st);
   recFrame();
+}
+// 지난 5초의 쓰로틀(초록) · 브레이크(빨강). 25 · 50 · 75 % 가로 눈금선, 오른쪽 끝 = 지금
+function hudGraph(g, D, c, x, y, w, h) {
+  const T = 5, t1 = S.tNow, t = D.t, Y = v => y + h - Math.max(0, Math.min(1, v || 0)) * h, X = q => x + w - (t1 - q) / T * w;
+  g.save(); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, w, h); g.textBaseline = 'middle'; g.textAlign = 'right'; g.font = '9px ' + F;
+  for (let k = 0; k < 5; k++) { const yy = Math.round(y + h - h * k / 4) + 0.5; g.strokeStyle = k === 2 ? 'rgba(255,255,255,.34)' : 'rgba(255,255,255,.17)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); g.fillStyle = '#a9adb6'; g.fillText(k * 25, x - 4, yy); }
+  g.beginPath(); g.rect(x, y - 1.5, w, h + 3); g.clip(); g.lineWidth = 2; g.lineJoin = 'round';
+  for (const [a, col] of [[c.d.brk, '#ff453a'], [c.d.thr, '#35c759']]) { g.strokeStyle = col; g.beginPath(); let on = false, last = null; for (let i = 0; i < D.n && t[i] <= t1; i++) { if (t[i] < t1 - T - 0.3) continue; if (c.d.x[i] == null || a[i] == null) { on = false; last = null; continue; } on ? g.lineTo(X(t[i]), Y(a[i])) : g.moveTo(X(t[i]), Y(a[i])); on = true; last = a[i]; } if (last != null) g.lineTo(x + w, Y(last)); g.stroke(); }
+  g.restore();
 }
 let raf = 0; function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 
@@ -1229,7 +1264,7 @@ function markBar(D) {
 async function openInc(f) {
   S.sel = f; renderList(); if (!S.scene) S.scnKey = null;
   try { const j = await (await fetch('/api/incident/get?f=' + encodeURIComponent(f))).json(); const D = prep(j); S.data = D; S.tNow = Math.max(D.t0, D.tHit - 3); S.playing = false; $('play').textContent = '▶ 재생';
-    const a = D.cars[0], s = a ? carAt(a, frameAt(D, D.tHit)) : null; if (s) S.tgt = [s.x, s.y, s.z]; S.dist = 70; if (S.cam === 'free') { S.pitch = 0.75; }
+    const a = D.cars[0], s = a ? carAt(a, frameAt(D, D.tHit)) : null; if (s) S.tgt = [s.x, s.y, s.z]; S.camCar = null; S.off = [0, 0]; if (S.cam === 'free') { S.dist = 70; S.pitch = 0.75; }
     $('iTitle').textContent = '사고 분석'; $('iBody').className = ''; $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; markBar(D); loadTrack(D); schedule();
   } catch (e) { $('iBody').innerHTML = '<p class="sub">사고 파일을 읽을 수 없습니다.</p>'; }
 }
@@ -1246,19 +1281,20 @@ $('play').onclick = () => { const D = S.data; if (!D || D.meta.live) return; if 
 function tick(now) { const D = S.data; if (!S.playing || !D || D.meta.live) return; S.tNow += (now - S.last) / 1000 * (+$('spd').value); S.last = now; if (S.tNow >= D.t1) { S.tNow = D.t1; S.playing = false; $('play').textContent = '▶ 재생'; } draw(); if (S.playing) requestAnimationFrame(tick); else if (REC) setTimeout(recStop, 400); }
 $('tT').oninput = e => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.t0 + (D.t1 - D.t0) * e.target.value / 1000; schedule(); };
 $('toHit').onclick = () => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.tHit - 0.05; schedule(); };
-for (const b of document.querySelectorAll('button.cam')) b.onclick = () => { S.cam = b.dataset.cam; for (const x of document.querySelectorAll('button.cam')) x.classList.toggle('on', x === b); if (S.cam === 'free') S.pitch = Math.min(S.pitch, 1.2); if (S.cam === 'top') S.dist = Math.max(S.dist, 60); schedule(); };
-$('oFollow').onchange = e => { S.follow = e.target.checked; schedule(); }; $('oDir').onchange = schedule; $('oFut').onchange = schedule; $('oScn').onchange = schedule; $('oMap').onchange = schedule; $('oLiv').onchange = schedule; $('oHud').onchange = schedule;
+for (const b of document.querySelectorAll('button.cam')) b.onclick = () => camMode(b.dataset.cam); $('camCar').onchange = e => camSet(e.target.value === '' ? null : +e.target.value);
+$('oFollow').onchange = e => { S.follow = e.target.checked; if (S.follow) S.off = [0, 0]; schedule(); }; $('oDir').onchange = schedule; $('oFut').onchange = schedule; $('oScn').onchange = schedule; $('oMap').onchange = schedule; $('oLiv').onchange = schedule; $('oHud').onchange = schedule;
 { const og = $('oGl'); og.checked = localStorage.getItem('tr.incGl') !== '0'; og.onchange = () => { localStorage.setItem('tr.incGl', og.checked ? '1' : '0'); schedule(); }; }
-$('flip').onclick = () => { S.flip = !S.flip; localStorage.setItem('tr.incFlip', S.flip ? '1' : '0'); S.tgt[0] = -S.tgt[0]; schedule(); };
+$('flip').onclick = () => { S.flip = !S.flip; S.yaw = -S.yaw; S.rel = -S.rel; S.off = [-S.off[0], S.off[1]]; S.hd = null; localStorage.setItem('tr.incFlip', S.flip ? '1' : '0'); S.tgt[0] = -S.tgt[0]; schedule(); };
 { const cv = $('cv'); let d = null;
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch, tgt: S.tgt.slice(), pan: e.button === 2 || e.shiftKey }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
-  cv.addEventListener('pointermove', e => { if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (d.pan) { const k = S.dist / 600, c = Math.cos(S.yaw), s = Math.sin(S.yaw); S.tgt = [d.tgt[0] - (dx * c + dy * s) * k, d.tgt[1], d.tgt[2] - (-dx * s + dy * c) * k]; S.follow = false; $('oFollow').checked = false; }
-    else { if (S.cam === 'A' || S.cam === 'B') { S.cam = 'free'; for (const x of document.querySelectorAll('button.cam')) x.classList.toggle('on', x.dataset.cam === 'free'); } S.yaw = d.yaw - dx * 0.008; if (S.cam !== 'top') S.pitch = Math.max(0.08, Math.min(1.5, d.pitch + dy * 0.006)); }
+  cv.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, yaw: S.yaw, rel: S.rel, off: S.off.slice(), pitch: S.pitch, tgt: S.tgt.slice(), far: false, pan: e.button === 2 || e.shiftKey }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', e => { if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!d.far && Math.hypot(dx, dy) < 4) return; d.far = true;
+    if (d.pan) { const k = S.dist / 600, c = Math.cos(S.yaw), s = Math.sin(S.yaw); if (S.follow) S.off = [d.off[0] + dx * k, d.off[1] + dy * k]; else S.tgt = [d.tgt[0] - (dx * c + dy * s) * k, d.tgt[1], d.tgt[2] - (-dx * s + dy * c) * k]; }   // 따라가는 중에 밀면 차와의 거리만 바뀌고 계속 따라간다
+    else { S.yaw = d.yaw - dx * 0.008; S.rel = d.rel - dx * 0.008; if (S.cam !== 'top') S.pitch = Math.max(0.08, Math.min(1.5, d.pitch + dy * 0.006)); }
     schedule(); });
-  const end = () => { d = null; cv.style.cursor = 'grab'; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('wheel', e => { e.preventDefault(); S.dist = Math.max(10, Math.min(900, S.dist * (e.deltaY < 0 ? 1 / 1.18 : 1.18))); schedule(); }, { passive: false }); }
+  const end = e => { if (d && !d.far && e.type === 'pointerup' && e.button === 0) { const D = S.data, b = cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top; let hit = null, hd = 46; if (D && D.n) { const fr = frameAt(D, S.tNow); for (const c of D.cars) { const s = carAt(c, fr), p = s && P(s.x, s.y + 0.8, s.z); if (!p) continue; const q = Math.hypot(p[0] - mx, p[1] - my); if (q < hd) { hd = q; hit = c; } } } if (hit) camSet(hit.i); } d = null; cv.style.cursor = 'grab'; };   // 끌지 않고 차를 누르면 그 차를 따라간다
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', e => { e.preventDefault(); S.dist = Math.max(5, Math.min(900, S.dist * (e.deltaY < 0 ? 1 / 1.18 : 1.18))); schedule(); }, { passive: false }); }
 // 영상 저장: 3D 화면(차 · 이름표 · 입력 표시 포함)을 처음부터 끝까지 재생하면서 파일로 만든다
 let REC = null;
 function recFrame() { if (!REC) return; const a = $('gl'), b = $('cv'), x = REC.x, c = REC.c; x.fillStyle = '#16181d'; x.fillRect(0, 0, c.width, c.height); if (a.style.visibility !== 'hidden' && a.width) x.drawImage(a, 0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); }

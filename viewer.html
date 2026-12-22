@@ -287,7 +287,7 @@
             <div class="row" style="margin-top:6px"><button id="rlPlay">▶ 재생</button><button id="rlPrev">◀ 이전 구간</button><button id="rlNext">다음 구간 ▶</button><button id="rlAll">전체 트랙</button><label class="sub"><input type="checkbox" id="rlFollow"> 차량 따라가기 (확대)</label></div>
             <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 점선 = A</b> · <b style="color:var(--b)">주황 점선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀스로틀 복귀 지점(각 랩의 색). <b>점선</b> = 미니 섹터 경계(위 섹터 막대의 칸과 같음, 숫자는 출발선부터의 거리) · 점선 사이의 색과 숫자 = 그 미니 섹터에서 B가 번/잃은 시간. 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
       <div class="card" id="l3dCard"><h2>3D 주행 비교 <span class="sub">— 두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 같은 자리에서 비교합니다. 트랙 위 띠 색 = 미니 섹터별 손익</span></h2>
-        <div class="row"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button><span class="sub">시점 「B 뒤」를 고르면 내 차를 뒤에서 따라가며 A 의 지점 표시를 볼 수 있습니다.</span></div>
+        <div class="row"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button><span class="sub">시점에서 B 와 「뒤에서」를 고르면 내 차를 뒤에서 따라가며 A 의 지점 표시를 볼 수 있습니다.</span></div>
         <iframe id="l3d" title="3D 주행 비교" style="display:none;width:100%;height:800px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></div>
       <div class="card" id="pgCard"><h2>발전 가이드 <span class="sub">— 같은 기준 랩(A)에 예전 내 랩과 지금 내 랩(B)을 대 보고, 어디가 늘었고 어디를 더 고치면 좋은지 정리합니다</span></h2>
         <div class="row"><span class="sub">비교할 예전 랩</span><select id="pgSel" style="max-width:420px"></select></div>
@@ -661,7 +661,7 @@ function drawChart(c){
   for(const s of cmp.segs){ if(c.key!=='delta' && Math.abs(s.loss)>=0.01 && s.end>x0 && s.start<x1){ g.globalAlpha=.07; g.fillStyle=s.loss>0?C.loss:C.gain; const a=X(Math.max(x0,s.start)), b=X(Math.min(x1,s.end)); g.fillRect(a,T0,b-a,ph); g.globalAlpha=1; g.fillStyle=C.text2; }
   }
   // y grid
-  const step = c.key==='gear' ? (ph<110?2:1) : niceStep(mx-mn, Math.max(2,Math.round(ph/38)));
+  const pct=c.key==='thr'||c.key==='brk', step = pct ? 25 : c.key==='gear' ? (ph<110?2:1) : niceStep(mx-mn, Math.max(2,Math.round(ph/38)));
   g.textAlign='right';
   for(let v=Math.ceil(mn/step)*step; v<=mx; v+=step){ const y=Y(v); g.strokeStyle = (c.key==='delta'&&Math.abs(v)<1e-9)?C.axis:C.grid; g.beginPath(); g.moveTo(PAD.l,y); g.lineTo(PAD.l+pw,y); g.stroke(); if(c.key==='delta'){ const z=Math.abs(v)<1e-9; g.fillStyle=z?'#c4c8cf':v>0?C.a:C.b; g.font='bold 12px "Segoe UI","Malgun Gothic",sans-serif'; g.fillText(z?'0':(v>0?'A ':'B ')+Math.abs(v).toFixed(2), PAD.l-6, y); g.font='12px "Segoe UI","Malgun Gothic",sans-serif'; }
     else { g.fillStyle='#c4c8cf'; g.fillText(String(Math.round(v*10)/10), PAD.l-6, y); } }
@@ -871,6 +871,7 @@ function drawTimeline(){
     if(!sA&&!sB){ g.textAlign='center'; g.fillText('기록 없음 (새로 녹화하는 랩부터 저장됩니다)',TL.l+pw/2,y+r.h/2); y+=r.h+6; continue; }
     let mn=r.min, mx=r.max; if(mn===undefined){ mn=0; mx=0.1; for(const s of [sA,sB]) if(s) for(let i=0;i<cmp.n;i+=5) if(s[i]>mx) mx=s[i]; mx*=1.08; }
     const Y=v=>y+r.h-2-(v-mn)/(mx-mn)*(r.h-4);
+    if(r.max===100) for(const q of [25,50,75]){ const yy=Math.round(Y(q))+.5; g.strokeStyle=q===50?'rgba(255,255,255,.22)':'rgba(255,255,255,.11)'; g.beginPath(); g.moveTo(TL.l,yy); g.lineTo(TL.l+pw,yy); g.stroke(); g.fillStyle='#9aa0aa'; g.textAlign='right'; g.font='10px '+F; g.fillText(q,TL.l+pw-4,yy); }   // 25 · 50 · 75 % 눈금
     g.fillStyle='#c4c8cf'; g.textAlign='left'; g.font='11px '+F; g.fillText(r.max!==undefined?String(mx):mx.toFixed(1),TL.l+4,y+9);
     for(const [R2,TT,col,tEnd] of [[A,TA,C.a,cmp.tA],[B,TB,C.b,cmp.tB]]){ if(!R2[r.k]) continue; g.beginPath(); let first=true, px=0; for(px=0;px<=pw;px++){ const t=px/pw*tMax; if(t>tEnd) break; const yy=Y(val(R2,TT,r.k,t)); first?g.moveTo(TL.l+px,yy):g.lineTo(TL.l+px,yy); first=false; }
       g.strokeStyle=col; g.lineWidth=1.8; g.lineJoin='round'; g.stroke(); if(r.fill){ g.lineTo(TL.l+Math.min(pw,px-1),Y(0)); g.lineTo(TL.l,Y(0)); g.closePath(); g.globalAlpha=.13; g.fillStyle=col; g.fill(); g.globalAlpha=1; } }
