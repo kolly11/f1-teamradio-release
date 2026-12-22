@@ -135,6 +135,23 @@ const COACH_COL = '#b8f53d';
 .coach .cleg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--dim); margin: 6px 0; } .coach .cleg i { display: inline-block; width: 18px; height: 3px; vertical-align: 4px; margin-right: 5px; } .coach .cread { min-height: 21px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .coach .cnote { color: var(--dim); font-size: 13px; line-height: 1.6; margin-top: 10px; } .coach .cbtn { margin-left: auto; }`; document.head.appendChild(st); })();
 
+// 턴 인 (4.38): 그 코너에서 가장 많이 꺾은 자리부터 거꾸로 되짚어, 같은 방향으로 꺾기 시작한 곳(최대 각의 35%)과 꺾는 빠르기(20% → 80% 에 걸린 시간)를 잰다
+function turnIn(R, ap, from) {
+  if (!R.str) return { pk: 0, turn: null, rate: null };
+  const n = R.str.length, lo = Math.max(0, from, ap - 160), hi = Math.min(n - 1, ap + 30); let p = Math.max(lo, ap - 60); for (let i = p; i <= hi; i++) if (Math.abs(R.str[i]) > Math.abs(R.str[p])) p = i;
+  const pk = Math.abs(R.str[p]), dir = Math.sign(R.str[p]) || 1; if (pk < 8) return { pk, turn: null, rate: null };
+  const back = (f, i) => { while (i > lo && R.str[i] * dir >= pk * f) i--; return i; }, a = back(0.35, p), z = back(0.2, a); let e = z; while (e < p && R.str[e] * dir < pk * 0.8) e++;
+  const dt = (R.t[e] - R.t[z]) / 1000; return { pk, turn: a > lo ? a + 1 : null, rate: a > lo && dt > 0.04 ? 0.6 * pk / dt : null, sec: dt };
+}
+// 두 랩의 턴 인 차이 표시: 「6 m 늦음 · 느리게 꺾음」. q = 꺾는 데 걸린 시간의 비율(B ÷ A)
+function turnCell(s) {
+  if (s.dTurn == null) return '–'; const d = Math.round(s.dTurn), q = s.qTurn, a = Math.abs(d) < 4 ? say2('같은 곳', 'same point') : d > 0 ? say2(`${d} m 늦음`, `${d} m later`) : say2(`${-d} m 이름`, `${-d} m earlier`);
+  return a + (q == null || (q > 0.77 && q < 1.3) ? '' : q >= 1.3 ? say2(' · 천천히 꺾음', ' · slower hands') : say2(' · 빠르게 꺾음', ' · quicker hands'));
+}
+function turnTitle(s) { const f = m => m.turn == null ? '–' : say2(`정점 ${Math.max(0, m.apex - m.turn)} m 전 · 꺾는 데 ${m.tSec.toFixed(2)}초`, `${Math.max(0, m.apex - m.turn)} m before apex · ${m.tSec.toFixed(2)} s to turn the wheel`); return s.mA && s.mB ? 'A: ' + f(s.mA) + '\nB: ' + f(s.mB) : ''; }
+function turnSet(s) { const a = s.mA, b = s.mB; s.dTurn = a.turn != null && b.turn != null ? b.turn - a.turn : null; if (Math.abs(s.dTurn) > 45) { s.dTurn = null; s.qTurn = null; return; }   /* 연속 코너에서 서로 다른 꺾임을 잰 경우 */ s.qTurn = a.tSec > 0.04 && b.tSec > 0.04 && a.turn != null && b.turn != null ? b.tSec / a.tSec : null; }
+function turnSay(s, out) { if (s.dTurn == null) return; const d = Math.round(s.dTurn); if (d >= 8) out.push(say2(`턴 인이 ${d}m 늦음 → 더 일찍 꺾기`, `Turn-in ${d} m late → turn earlier`)); else if (d <= -8) out.push(say2(`턴 인이 ${-d}m 빠름 → 조금 더 기다렸다 꺾기`, `Turn-in ${-d} m early → wait a little longer`)); if (s.qTurn >= 1.5) out.push(say2('핸들을 천천히 꺾음', 'Slow hands at turn-in')); else if (s.qTurn != null && s.qTurn <= 0.65) out.push(say2('핸들을 급하게 꺾음', 'Sharp steering at turn-in')); }
+
 // 한 코너의 제안 문장들. a = 제안, b = 내 랩 (cornerMetrics 결과)
 const say2 = (ko, en) => window.TR_LANG === 'en' ? en : ko;   // 숫자 뒤 조사가 붙는 문장이라 사전 대신 두 문장을 따로 둔다
 function coachTips(r, c, s) {

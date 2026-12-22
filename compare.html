@@ -180,7 +180,7 @@ function resample(lap, n) {
   let spd = lap.spd;
   if (!lap.meta.hasTel) spd = lap.d.map((_, i) => { const a = Math.max(0, i - 4), b = Math.min(lap.d.length - 1, i + 4); const dt = (lap.t[b] - lap.t[a]) / 1000; return dt > 0 ? (lap.d[b] - lap.d[a]) / dt * 3.6 : 0; });
   const sp = spd.slice(); sp.unshift(sp[0]); if (extEnd) sp.push(sp[sp.length - 1]);
-  r.spd = interp(d, sp, n); r.thr = interp(d, pad('thr'), n); r.brk = interp(d, pad('brk'), n);
+  r.spd = interp(d, sp, n); r.thr = interp(d, pad('thr'), n); r.brk = interp(d, pad('brk'), n); if (lap.str && lap.str.length === lap.d.length) r.str = interp(d, pad('str'), n);
   r.x = interp(d, pad('x'), n); r.z = interp(d, pad('z'), n);
   if (lap.ers && lap.dep && lap.harv && lap.ers.length === lap.d.length) {
     r.ers = interp(d, pad('ers'), n); for (let i = 0; i < n; i++) r.ers[i] /= 40;
@@ -238,6 +238,7 @@ function cornerMetrics(R, seg, hasTel) {
   if (z.length) m.brake = z.reduce((x, y) => y.pk > x.pk ? y : x).s;   // 가장 세게 밟은 본 브레이킹의 시작
   else if(zl.length){ m.brake=zl.reduce((x,y)=>y.pk>x.pk?y:x).s; m.lift=true; }   // 브레이크 없이 액셀만 뗐다
   for (let k = ap; k <= Math.min(n - 1, seg.end); k++) { if (R.thr[k] >= 90) { m.thrOn = k; break; } }
+  { const u = turnIn(R, ap, ws); m.turn = u.turn; m.pk = u.pk; m.tSec = u.sec; }
   return m;
 }
 // A = 상대(기준), B = 우리.  delta > 0 : 우리가 느림
@@ -266,6 +267,7 @@ function compare(lapA, lapB) {
     s.entryLoss = delta[s.apex] - delta[s.start]; s.exitLoss = delta[s.end] - delta[s.apex];
     s.mA = cornerMetrics(A, s, lapA.meta.hasTel); s.mB = cornerMetrics(B, s, lapB.meta.hasTel); pairBrakes(s.mA, s.mB);
     s.vendA = s.mA.vend; s.vendB = s.mB.vend;
+    if (bothTel && !lapA.meta.__ai) turnSet(s);
     s.dBrake = (bothTel && s.mA.brake != null && s.mB.brake != null) ? s.mB.brake - s.mA.brake : null;
     s.dThr = (bothTel && s.mA.thrOn != null && s.mB.thrOn != null) ? s.mB.thrOn - s.mA.thrOn : null;
     s.dV = s.mB.vmin - s.mA.vmin;
@@ -291,6 +293,7 @@ function diagnose(s) {
     else if (s.dBrake > 8 && (s.dV < -3 || s.exitLoss > 0.03)) out.push(`${word}이 ${Math.round(s.dBrake)}m 늦어 진입 과속 → 탈출에서 손해`);
   }
   if ((s.mB.dabs || 0) > (s.mA.dabs || 0)) out.push(`코너 중간에 브레이크를 한 번 더 밟음 (최대 ${Math.round(s.mB.dabPk)}%)`);
+  turnSay(s, out);
   if (s.dV < -4) out.push(`최저속도 ${Math.round(-s.dV)} km/h 낮음`);
   else if (s.dV > 4 && s.exitLoss > 0.03) out.push('최저속도는 높지만 탈출이 느림');
   if (s.dThr != null && s.dThr > 8) out.push(`풀스로틀 복귀 ${Math.round(s.dThr)}m 늦음`);
@@ -563,15 +566,15 @@ function render(fresh) {
     return `<div class="brow" data-k="${k}"><span class="nm">${s.name}</span><span class="tr"><u></u><i style="${s.loss >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${s.loss >= 0 ? C.red : C.green}"></i></span><span class="v ${cls(s.loss)}">${sgn(s.loss)}</span></div>`; }).join('') + (() => { const add = f => c.segs.reduce((x, s) => x + (f(s.loss) ? s.loss : 0), 0), t = add(() => true);
     return `<div class="brow tot" title="모든 구간의 손익을 더한 값"><span class="nm">합계</span><span class="totm">이득 <b class="gain">${sgn(add(v => v < 0))}</b> · 손해 <b class="loss">${sgn(add(v => v > 0))}</b></span><span class="v ${cls(t)}">${sgn(t)}</span></div>`; })();
   const e2 = v => v == null ? '–' : v.toFixed(2);
-  $('tbl').innerHTML = '<thead><tr><th>구간</th><th>손익(초)</th><th>최저속도 우리 / 상대</th><th>브레이킹 시작</th><th>풀스로틀 복귀</th><th>배터리 사용 우리 / 상대 (MJ)</th><th style="text-align:left">진단</th></tr></thead><tbody>' +
+  $('tbl').innerHTML = '<thead><tr><th>구간</th><th>손익(초)</th><th>최저속도 우리 / 상대</th><th>브레이킹 시작</th><th>턴 인</th><th>풀스로틀 복귀</th><th>배터리 사용 우리 / 상대 (MJ)</th><th style="text-align:left">진단</th></tr></thead><tbody>' +
     c.segs.map((s, k) => `<tr data-k="${k}"><td>${s.name}</td><td class="${cls(s.loss)}">${sgn(s.loss)}</td>` +
       `<td>${s.apex == null ? '–' : Math.round(s.mB.vmin) + ' / ' + Math.round(s.mA.vmin)}</td>` +
-      `<td>${s.dBrake == null ? '–' : (Math.abs(s.dBrake) < 3 ? '같음' : Math.abs(Math.round(s.dBrake)) + 'm ' + (s.dBrake > 0 ? '늦게' : '먼저'))}</td>` +
+      `<td>${s.dBrake == null ? '–' : (Math.abs(s.dBrake) < 3 ? '같음' : Math.abs(Math.round(s.dBrake)) + 'm ' + (s.dBrake > 0 ? '늦게' : '먼저'))}</td><td title="${esc(turnTitle(s))}">${turnCell(s)}</td>` +
       `<td>${s.dThr == null ? '–' : (Math.abs(s.dThr) < 3 ? '같음' : Math.abs(Math.round(s.dThr)) + 'm ' + (s.dThr > 0 ? '늦게' : '먼저'))}</td>` +
       `<td>${e2(s.uB.dep)} / ${e2(s.uA.dep)}</td><td class="diag">${esc(s.diag)}</td></tr>`).join('') + '</tbody>' + (() => {
         const sum = c.segs.reduce((a, s) => a + s.loss, 0), gain = c.segs.filter(s => s.loss < 0), lose = c.segs.filter(s => s.loss > 0);
         const dB = c.segs.reduce((a, s) => a + (s.uB.dep || 0), 0), dA = c.segs.reduce((a, s) => a + (s.uA.dep || 0), 0), anyE = c.segs.some(s => s.uB.dep != null || s.uA.dep != null);
-        return `<tfoot><tr class="sum"><td>합계</td><td class="${cls(sum)}">${sgn(sum)}</td><td>–</td><td>–</td><td>–</td><td>${anyE ? dB.toFixed(2) + ' / ' + dA.toFixed(2) : '– / –'}</td>` +
+        return `<tfoot><tr class="sum"><td>합계</td><td class="${cls(sum)}">${sgn(sum)}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${anyE ? dB.toFixed(2) + ' / ' + dA.toFixed(2) : '– / –'}</td>` +
           `<td class="diag">이득 ${gain.length}구간 <b class="gain">${sgn(gain.reduce((a, s) => a + s.loss, 0))}</b> · 손해 ${lose.length}구간 <b class="loss">${sgn(lose.reduce((a, s) => a + s.loss, 0))}</b> · 랩 타임 차이 <b class="${cls(c.total)}">${sgn(c.total)}</b></td></tr></tfoot>`; })();
   $('secDet').innerHTML = sectorHtml(c); $('coach').__c = c; coachMount($('coach'), c, { col: C.us, track: S.info.track, done: () => { if (window.lap3dCoachDone) lap3dCoachDone(); } });
   if (haveErs) {

@@ -222,7 +222,7 @@
     </div>
   </div>
   <aside class="cmp">
-    <div class="row" id="modeBar" style="margin-bottom:10px"><button data-m="rec">기록 기반 구간 비교</button><button data-m="tel">텔레메트리 랩 비교</button><button id="reload" title="저장된 랩 · 세션 목록을 지금 다시 읽습니다" style="margin-left:auto">↻ 새로고침</button></div>
+    <div class="row" id="modeBar" style="margin-bottom:10px"><button data-m="rec">기록 기반 구간 비교</button><button data-m="tel">텔레메트리 랩 비교</button><button data-m="setup" title="내 랩 여러 개의 평균으로 잃는 구간을 찾고, 셋업을 바꿔야 하는지 알려 줍니다">셋업 분석</button><button id="reload" title="저장된 랩 · 세션 목록을 지금 다시 읽습니다" style="margin-left:auto">↻ 새로고침</button></div>
     <div class="sub" id="diag" style="margin:-4px 0 8px"></div>
     <div id="recSide">
       <div class="sub" style="margin-bottom:4px">트랙</div>
@@ -244,6 +244,7 @@
       <p class="sub">저장된 모든 세션에서 이 트랙의 베스트 랩을 모았습니다.<br>A = 기준(더 빠른 랩), B = 비교할 랩. ★ = 내 기록.</p>
       <div class="pathHelp"></div>
     </div>
+    <div id="suSide" style="display:none"></div>
     <div id="telSide">
     <div class="sub" style="margin-bottom:4px">트랙 · 세션 종류 · 날짜</div>
     <select id="tTrack" style="margin-bottom:4px" title="트랙"></select>
@@ -270,6 +271,7 @@
   </aside>
   <main class="cmp">
     <div id="recMain"></div>
+    <div id="suMain" style="display:none"></div>
     <div id="empty">왼쪽에서 세션 → 드라이버를 고르고 랩 두 개(A, B)를 선택하세요.<br><br>
       저장된 랩이 없다면: TeamRadio.exe 를 켠 상태로 게임에서 랩을 완주하면 자동으로 여기에 나타납니다.<br>
       레이스는 <b>모든 드라이버의 모든 랩</b>이 저장되어, 끝난 뒤에도 랩별로 ERS · 스로틀 · 브레이크를 재생하며 비교할 수 있습니다.</div>
@@ -319,7 +321,7 @@
       <div class="card"><h2>핵심 개선 포인트 (손해가 큰 구간 순)</h2><ol id="tips"></ol><div id="warn" class="warn sub"></div></div>
       <div class="card"><h2>사용량 분석 <span class="sub">— 배터리 · 스로틀 · 브레이크 (랩 전체)</span></h2><div id="usage"></div></div>
       <div class="card" style="overflow:auto"><h2>구간별 분석 <span class="sub">— 행을 클릭하면 해당 구간으로 확대 · 거리 차이는 B−A (음수 = B가 더 앞에서/일찍)</span></h2>
-          <table id="corners"><thead><tr><th>구간</th><th>손익(초)</th><th>브레이킹 시작</th><th>최저속도 A→B</th><th>풀스로틀 복귀</th><th>구간 끝 속도</th><th title="구간 안에서 풀스로틀이었던 시간 비율 A → B">풀스로틀 %</th><th title="브레이크를 밟은 거리 A → B">브레이크 m</th><th title="구간에서 쓴 배터리 A → B (MJ)">배터리 MJ</th><th style="text-align:left">진단</th></tr></thead><tbody></tbody></table></div>
+          <table id="corners"><thead><tr><th>구간</th><th>손익(초)</th><th>브레이킹 시작</th><th title="핸들을 꺾기 시작한 곳(최대 각의 35%)이 A 보다 늦은지 이른지, 꺾는 빠르기가 다른지">턴 인</th><th>최저속도 A→B</th><th>풀스로틀 복귀</th><th>구간 끝 속도</th><th title="구간 안에서 풀스로틀이었던 시간 비율 A → B">풀스로틀 %</th><th title="브레이크를 밟은 거리 A → B">브레이크 m</th><th title="구간에서 쓴 배터리 A → B (MJ)">배터리 MJ</th><th style="text-align:left">진단</th></tr></thead><tbody></tbody></table></div>
       <div class="card"><h2>내 랩 일관성 · 이론상 베스트 <span class="sub">— 같은 트랙에서 달린 내 유효 랩을 코너별 · 섹터별로 비교</span></h2>
         <div id="coBar">
           <label>랩 고르기 <select id="coOrd" style="width:190px"><option value="new">최신 랩</option><option value="fast">가장 빠른 랩</option><option value="old">오래된 랩</option><option value="slow">가장 느린 랩</option><option value="sess">세션별 가장 빠른 랩</option><option value="pick">직접 고르기…</option></select></label>
@@ -334,6 +336,7 @@
 <script src="trackmaps.js"></script>
 <script src="scene3d.js"></script>
 <script src="coach.js"></script>
+<script src="setup.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -501,6 +504,7 @@ function resample(lap, n){
   }
   if(lap.fl && lap.fl.length===lap.d.length) r.fl=interp(d,pad('fl'),n,true);   // bit 1 boost, 2 overtake, 4 straight mode, 8 overtake available
   if(lap.kw && lap.kw.length===lap.d.length) r.kw=interp(d,pad('kw'),n);
+  if(lap.af && lap.ar && lap.af.length===lap.d.length){ r.af=interp(d,pad('af'),n); r.ar=interp(d,pad('ar'),n); }   // 앞 · 뒤 타이어 미끄럼 각 (4.37부터)
   return r;
 }
 // whole-lap (or i0..i1) usage figures on the 1 m grid, weighted by time
@@ -541,6 +545,7 @@ function cornerMetrics(R, seg, hasTel){
   if(z.length) m.brake=z.reduce((x,y)=>y.pk>x.pk?y:x).s;   // 가장 세게 밟은 본 브레이킹의 시작
   else if(zl.length){ m.brake=zl.reduce((x,y)=>y.pk>x.pk?y:x).s; m.lift=true; }   // 브레이크 없이 액셀만 뗐다
   for(let k=ap;k<=Math.min(n-1,seg.end);k++){ if(R.thr[k]>=90){ m.thrOn=k; break; } }
+  { const u=turnIn(R,ap,ws); m.turn=u.turn; m.pk=u.pk; m.tSec=u.sec; }
   return m;
 }
 function compare(lapA, lapB){
@@ -570,7 +575,7 @@ function compare(lapA, lapB){
     s.vendA=s.mA.vend; s.vendB=s.mB.vend;
     s.dBrake = (bothTel && s.mA.brake!=null && s.mB.brake!=null) ? s.mB.brake-s.mA.brake : null;
     s.dThr = (bothTel && s.mA.thrOn!=null && s.mB.thrOn!=null) ? s.mB.thrOn-s.mA.thrOn : null;
-    s.dV = s.mB.vmin-s.mA.vmin;
+    s.dV = s.mB.vmin-s.mA.vmin; if(bothTel&&!lapA.meta.__ai) turnSet(s);
   }
   for(const s of segs) s.diag = diagnose(s);
   // local loss rate (s per 100 m) for map colouring
@@ -604,6 +609,7 @@ function diagnose(s){
     else if(s.dBrake>8 && (s.dV<-3 || s.exitLoss>0.03)) out.push(`${word}이 ${Math.round(s.dBrake)}m 늦어 진입 과속 → 코너 안/탈출에서 손해`);
   }
   if((s.mB.dabs||0)>(s.mA.dabs||0)) out.push(`코너 중간에 브레이크를 한 번 더 밟음 (최대 ${Math.round(s.mB.dabPk)}%)`);
+  turnSay(s,out);
   if(s.mA.brake==null && s.mB.brake!=null) out.push('기준 랩은 감속 없이 통과(전개) — 여기서 리프트/브레이크함');
   if(s.dV<-4) out.push(`최저속도 ${Math.round(-s.dV)} km/h 낮음 → 코너 속도 더 가져가기`);
   else if(s.dV>4 && s.exitLoss>0.03) out.push('최저속도는 높지만 탈출이 느림 → 진입을 조금 줄이고 일찍 가속');
@@ -980,7 +986,7 @@ function renderCompare(){
     const wPct=Math.abs(s.loss)/maxAbs*50, bar = s.loss>=0 ? `left:50%;width:${wPct}%;background:${C.loss}` : `right:50%;width:${wPct}%;background:${C.gain}`;
     const c = s.apex!=null;
     return `<tr data-i="${i}"><td><b>${s.name}</b> <span class="sub">${s.start}–${s.end}m</span></td><td class="barcell"><span class="bar" style="${bar}"></span><span class="barval">${sgn(s.loss)}</span></td>`+
-      `<td>${c?dm(s.dBrake):'–'}</td><td>${c?Math.round(s.mA.vmin)+' → '+Math.round(s.mB.vmin)+' ('+sgn0(s.dV)+')':'–'}</td><td>${c?dm(s.dThr):'–'}</td><td>${sgn0(s.vendB-s.vendA)} km/h</td><td>${cmp.bothTel?Math.round(s.uA.full)+' → '+Math.round(s.uB.full):'–'}</td><td>${cmp.bothTel?s.uA.brkDist+' → '+s.uB.brkDist:'–'}</td><td>${s.uA.dep!=null||s.uB.dep!=null?(s.uA.dep!=null?s.uA.dep.toFixed(2):'–')+' → '+(s.uB.dep!=null?s.uB.dep.toFixed(2):'–'):'–'}</td><td class="diag">${esc(s.diag)}</td></tr>`; }).join('');
+      `<td>${c?dm(s.dBrake):'–'}</td><td title="${c?esc(turnTitle(s)):''}">${c?turnCell(s):'–'}</td><td>${c?Math.round(s.mA.vmin)+' → '+Math.round(s.mB.vmin)+' ('+sgn0(s.dV)+')':'–'}</td><td>${c?dm(s.dThr):'–'}</td><td>${sgn0(s.vendB-s.vendA)} km/h</td><td>${cmp.bothTel?Math.round(s.uA.full)+' → '+Math.round(s.uB.full):'–'}</td><td>${cmp.bothTel?s.uA.brkDist+' → '+s.uB.brkDist:'–'}</td><td>${s.uA.dep!=null||s.uB.dep!=null?(s.uA.dep!=null?s.uA.dep.toFixed(2):'–')+' → '+(s.uB.dep!=null?s.uB.dep.toFixed(2):'–'):'–'}</td><td class="diag">${esc(s.diag)}</td></tr>`; }).join('');
   $('usage').innerHTML=usageHtml(cmp)+sectorHtml(cmp);
   ovMount('ov',cmp); rlMount(cmp);
   { const org=cmp.org||cmp, el=$('coach'); if(el.__for!==org){ el.__for=org; coachMount(el,org,{col:C.b,flip:()=>S.flip,use:lap=>{ if(S.cmp!==org) return; S.cmp=compare(lap,org.lapB); S.cmp.org=org; renderCompare(); $('content').scrollIntoView({block:'start'}); },done:()=>{ el.__r3=null; if(window.lap3dCoachDone) lap3dCoachDone(); }}); }
@@ -1921,15 +1927,16 @@ const TRACK_NAMES=[...new Set(Object.keys(window.TRACKMAPS||{}).concat(['Madrid'
 function trackOf(label){ const u=label.replace(/ /g,'_'); for(const n of TRACK_NAMES){ if(u===n||u.endsWith('_'+n)||u.startsWith(n+'_')) return n; } return ''; }
 function setMode(m){
   R.mode=m; for(const b of $('modeBar').children) b.classList.toggle('on', b.dataset.m===m);
-  $('recSide').style.display=m==='rec'?'':'none'; $('telSide').style.display=m==='tel'?'':'none';
+  $('recSide').style.display=m==='rec'?'':'none'; $('telSide').style.display=m==='tel'?'':'none'; $('suSide').style.display=$('suMain').style.display=m==='setup'?'':'none';
   $('recMain').style.display=m==='rec'?'':'none';
   if(m==='rec'){ $('empty').style.display='none'; $('content').style.display='none'; initRec(); }
+  else if(m==='setup'){ $('empty').style.display='none'; $('content').style.display='none'; setupMount(); }
   else { if(S.cmp){ $('content').style.display='flex'; schedule(); } else $('empty').style.display='block'; }
 }
 $('modeBar').addEventListener('click', e=>{ const b=e.target.closest('button[data-m]'); if(b) setMode(b.dataset.m); });
 // 새로고침: 저장된 랩 목록과 세션 기록을 지금 다시 읽는다 (자동 갱신이 늦거나 안 될 때)
 $('reload').addEventListener('click', async ()=>{ const b=$('reload'); b.disabled=true; b.textContent='읽는 중…';
-  try{ S.cache.clear(); R.cache.clear(); await loadIndex(); H.list=[]; await loadSessions(); if(R.mode==='rec'){ R.rows=[]; await initRec(); } else if(S.A&&S.B) await select(); await pollStatus(); }catch(e){}
+  try{ S.cache.clear(); R.cache.clear(); await loadIndex(); H.list=[]; await loadSessions(); if(R.mode==='rec'){ R.rows=[]; await initRec(); } else if(R.mode==='setup') setupMount(); else if(S.A&&S.B) await select(); await pollStatus(); }catch(e){}
   b.disabled=false; b.textContent='↻ 새로고침 ✓'; setTimeout(()=>{ b.textContent='↻ 새로고침'; },1500); });
 async function initRec(){
   if(!H.list.length) await loadSessions();
@@ -2185,8 +2192,8 @@ if(!OFF) $('dirLbl').style.display='none';
 // opened by double-click (file://) while the recorder is running -> switch to the recorder's page, which loads the stored records by itself
 if(location.protocol==='file:') fetch('http://localhost:8080/api/status',{mode:'no-cors',cache:'no-store'}).then(()=>{ location.replace('http://localhost:8080/'); }).catch(()=>{});
 buildCharts(); pollStatus(); setInterval(pollStatus, 3000);
-loadIndex().then(()=>setMode(S.index.length?'tel':'rec'));
-function hashPage(){ const h=location.hash.slice(1); if(['live','hist','cmp'].includes(h) && h!==H.page) showPage(h); }
+loadIndex().then(()=>setMode(location.hash==='#setup'?'setup':S.index.length?'tel':'rec'));
+function hashPage(){ const h=location.hash.slice(1); if(h==='setup'){ showPage('cmp'); if(S.index.length) setMode('setup'); return; } if(['live','hist','cmp'].includes(h) && h!==H.page) showPage(h); }
 window.addEventListener('hashchange', hashPage); hashPage();
 // 머리글의 새로고침: 보고 있는 화면(라이브 타이밍 / 세션 기록 / 랩 비교 분석)에 맞게 다시 읽는다
 $('reloadAll').addEventListener('click', async ()=>{ const b=$('reloadAll'); b.disabled=true; b.textContent='읽는 중…';
