@@ -138,9 +138,9 @@
 <main id="main">
   <div id="wait">게임 데이터를 기다리는 중입니다.<br>두 드라이버가 한 랩을 끝내면 여기에 비교가 자동으로 나타나고, 랩이 끝날 때마다 새로 바뀝니다.</div>
 </main>
-<section class="card" id="l3dCard" style="margin:12px"><h2>3D 주행 비교 <span>두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 비교합니다 (A = 상대, B = 우리)</span></h2>
+<section class="card" id="l3dCard" style="margin:12px"><h2>3D 분석 <span>두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 비교합니다 (A = 상대, B = 우리)</span></h2>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button></div>
-  <iframe id="l3d" title="3D 주행 비교" style="display:none;width:100%;height:800px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></section>
+  <iframe id="l3d" title="3D 분석" style="display:none;width:100%;height:800px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></section>
 <script>
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -573,7 +573,7 @@ function render(fresh) {
         const dB = c.segs.reduce((a, s) => a + (s.uB.dep || 0), 0), dA = c.segs.reduce((a, s) => a + (s.uA.dep || 0), 0), anyE = c.segs.some(s => s.uB.dep != null || s.uA.dep != null);
         return `<tfoot><tr class="sum"><td>합계</td><td class="${cls(sum)}">${sgn(sum)}</td><td>–</td><td>–</td><td>–</td><td>${anyE ? dB.toFixed(2) + ' / ' + dA.toFixed(2) : '– / –'}</td>` +
           `<td class="diag">이득 ${gain.length}구간 <b class="gain">${sgn(gain.reduce((a, s) => a + s.loss, 0))}</b> · 손해 ${lose.length}구간 <b class="loss">${sgn(lose.reduce((a, s) => a + s.loss, 0))}</b> · 랩 타임 차이 <b class="${cls(c.total)}">${sgn(c.total)}</b></td></tr></tfoot>`; })();
-  $('secDet').innerHTML = sectorHtml(c); coachMount($('coach'), c, { col: C.us, track: S.info.track });
+  $('secDet').innerHTML = sectorHtml(c); $('coach').__c = c; coachMount($('coach'), c, { col: C.us, track: S.info.track, done: () => { if (window.lap3dCoachDone) lap3dCoachDone(); } });
   if (haveErs) {
     const a = c.uA, b = c.uB, p = v => v == null ? '–' : Math.round(v) + '%';
     const cols = [['사용 (MJ)', e2(b.dep), e2(a.dep)], ['회수 (MJ)', e2(b.harv), e2(a.harv)], ['랩 시작 잔량', p(b.e0), p(a.e0)], ['랩 끝 잔량', p(b.e1), p(a.e1)], ['최저 잔량', p(b.eMin), p(a.eMin)]]
@@ -807,8 +807,10 @@ colResizer({ grid: 'main', col: 2, edge: 'l', v: '--cmpR', key: 'rsz.cmp.right',
   s.addEventListener('change',()=>{ const q=new URLSearchParams(location.search); q.set('mate',s.value); sessionStorage.setItem('tr.mate',s.value); location.search=q.toString(); });
   load(); setInterval(load,5000); })();</script>
 <script>
-// ---- 3D 주행 비교: 지금 비교 중인 두 랩을 3D 화면(/incident?lap=1)에 넘긴다
+// ---- 3D 분석: 지금 비교 중인 두 랩을 3D 화면(/incident?lap=1)에 넘긴다
 window.lap3dData = () => S.cmp;
+window.lap3dCoach = () => { const el = $('coach'), c = S.cmp; if (!c) return { st: 'no' }; if (el.__c !== c) return { st: 'wait' }; if (el.__r) return el.__r3 || (el.__r3 = { st: 'ok', src: c, r: { lap: el.__r.r.lap, L: el.__r.L } }); return { st: el.__bad ? 'bad' : 'wait' }; };
+window.lap3dCoachDone = () => { const w = document.getElementById('l3d').contentWindow; try { if (w && w.lapCoach) w.lapCoach(); } catch (e) { } };
 (function(){ const fr=document.getElementById('l3d'); let last=null, pop=null;
   document.getElementById('l3dOpen').addEventListener('click',()=>{ if(fr.style.display==='none'){ fr.style.display='block'; if(!fr.src) fr.src='/incident?lap=1'; document.getElementById('l3dOpen').textContent='3D 접기'; } else { fr.style.display='none'; document.getElementById('l3dOpen').textContent='3D 로 보기'; } });
   document.getElementById('l3dPop').addEventListener('click',()=>{ pop=window.open('/incident?lap=1','tr3dlap','popup=yes,width=1600,height=920'); if(pop) pop.focus(); });

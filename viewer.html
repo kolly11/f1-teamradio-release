@@ -280,15 +280,15 @@
         <div class="card"><div class="sub"><span class="sw" style="background:var(--b)"></span>B · 내 랩</div><div class="big" id="bTime"></div><div class="sub" id="bInfo"></div></div>
         <div class="card"><div class="sub">B − A 차이</div><div class="big" id="gap"></div><div class="sub" id="gapInfo"></div></div>
       </div>
+      <div class="card" id="l3dCard"><h2>3D 분석 <span class="sub">— 두 랩을 실제 트랙 3D 위에서 함께 달리게 해, 주행선 · 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 코너마다 비교합니다. 연두 점선 = AI 제안 주행선</span></h2>
+        <div class="row"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button><span class="sub">왼쪽 목록이나 아래 「구간 기록」에서 코너를 누르면 3D 도 그 코너로 갑니다.</span></div>
+        <iframe id="l3d" title="3D 분석" style="display:none;width:100%;height:min(820px,88vh);min-height:560px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></div>
       <div class="card" id="rlCard"><h2>구간 기록 · 레이싱 라인 <span class="sub">— 섹터마다 7~8칸의 미니 섹터 · <span class="gainT">초록</span>: B가 빠름 · <span class="lossT">빨강</span>: B가 느림 · 칸을 누르면 그 미니 섹터로, 왼쪽 목록을 누르면 그 코너로 확대됩니다</span></h2>
         <div id="f1bar"><div class="f1t"><div class="sub" id="f1TimeL">B 랩 타임</div><div class="f1big" id="f1Time"></div></div><div class="f1t"><div class="sub" id="f1DeltaL">랩 타임 차이 (B−A)</div><div class="f1big" id="f1Delta"></div></div><div id="f1Secs"></div></div>
         <div class="rlgrid"><div id="rlList"></div>
           <div><canvas id="rl"></canvas>
             <div class="row" style="margin-top:6px"><button id="rlPlay">▶ 재생</button><button id="rlPrev">◀ 이전 구간</button><button id="rlNext">다음 구간 ▶</button><button id="rlAll">전체 트랙</button><label class="sub"><input type="checkbox" id="rlFollow"> 차량 따라가기 (확대)</label></div>
             <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 점선 = A</b> · <b style="color:var(--b)">주황 점선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀스로틀 복귀 지점(각 랩의 색). <b>점선</b> = 미니 섹터 경계(위 섹터 막대의 칸과 같음, 숫자는 출발선부터의 거리) · 점선 사이의 색과 숫자 = 그 미니 섹터에서 B가 번/잃은 시간. 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
-      <div class="card" id="l3dCard"><h2>3D 주행 비교 <span class="sub">— 두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 같은 자리에서 비교합니다. 트랙 위 띠 색 = 미니 섹터별 손익</span></h2>
-        <div class="row"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button><span class="sub">시점에서 B 와 「뒤에서」를 고르면 내 차를 뒤에서 따라가며 A 의 지점 표시를 볼 수 있습니다.</span></div>
-        <iframe id="l3d" title="3D 주행 비교" style="display:none;width:100%;height:800px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></div>
       <div class="card"><h2>AI 최적 주행 제안 <span class="sub">— 트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 스로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div id="coach"></div></div>
       <div class="card" id="pgCard"><h2>발전 가이드 <span class="sub">— 같은 기준 랩(A)에 예전 내 랩과 지금 내 랩(B)을 대 보고, 어디가 늘었고 어디를 더 고치면 좋은지 정리합니다</span></h2>
         <div class="row"><span class="sub">비교할 예전 랩</span><select id="pgSel" style="max-width:420px"></select></div>
@@ -983,7 +983,7 @@ function renderCompare(){
       `<td>${c?dm(s.dBrake):'–'}</td><td>${c?Math.round(s.mA.vmin)+' → '+Math.round(s.mB.vmin)+' ('+sgn0(s.dV)+')':'–'}</td><td>${c?dm(s.dThr):'–'}</td><td>${sgn0(s.vendB-s.vendA)} km/h</td><td>${cmp.bothTel?Math.round(s.uA.full)+' → '+Math.round(s.uB.full):'–'}</td><td>${cmp.bothTel?s.uA.brkDist+' → '+s.uB.brkDist:'–'}</td><td>${s.uA.dep!=null||s.uB.dep!=null?(s.uA.dep!=null?s.uA.dep.toFixed(2):'–')+' → '+(s.uB.dep!=null?s.uB.dep.toFixed(2):'–'):'–'}</td><td class="diag">${esc(s.diag)}</td></tr>`; }).join('');
   $('usage').innerHTML=usageHtml(cmp)+sectorHtml(cmp);
   ovMount('ov',cmp); rlMount(cmp);
-  { const org=cmp.org||cmp, el=$('coach'); if(el.__for!==org){ el.__for=org; coachMount(el,org,{col:C.b,flip:()=>S.flip,use:lap=>{ if(S.cmp!==org) return; S.cmp=compare(lap,org.lapB); S.cmp.org=org; renderCompare(); $('content').scrollIntoView({block:'start'}); }}); }
+  { const org=cmp.org||cmp, el=$('coach'); if(el.__for!==org){ el.__for=org; coachMount(el,org,{col:C.b,flip:()=>S.flip,use:lap=>{ if(S.cmp!==org) return; S.cmp=compare(lap,org.lapB); S.cmp.org=org; renderCompare(); $('content').scrollIntoView({block:'start'}); },done:()=>{ el.__r3=null; if(window.lap3dCoachDone) lap3dCoachDone(); }}); }
     if($('coachBack')) $('coachBack').onclick=()=>{ S.cmp=org; renderCompare(); }; }
   hudMiniVis();
   stopPlay(); S.tNow=null; $('tpT').value=0;
@@ -1165,7 +1165,7 @@ function rlMount(cmp){
   $('rlList').innerHTML=h; $('rlNote').textContent='';
   rlEdges(cmp);
 }
-function rlPick(k){ const cmp=S.cmp; if(!cmp) return; k=Math.max(-1,Math.min(cmp.segs.length-1,k)); RL.hot=k; RL.fit=k; RL.follow=false; $('rlFollow').checked=false;
+function rlPick(k){ const cmp=S.cmp; if(!cmp) return; k=Math.max(-1,Math.min(cmp.segs.length-1,k)); RL.hot=k; RL.fit=k; if(k>=0&&window.lap3dSeek){ const q=cmp.segs[k]; lap3dSeek(Math.max(0,(q.mA&&q.mA.brake!=null?q.mA.brake:q.start)-90)); } RL.follow=false; $('rlFollow').checked=false;
   for(const el of $('rlList').querySelectorAll('.rlrow')){ const on=+el.dataset.k===k; el.classList.toggle('hot',on); if(on){ const L=$('rlList'); if(el.offsetTop<L.scrollTop||el.offsetTop+el.offsetHeight>L.scrollTop+L.clientHeight) L.scrollTop=Math.max(0,el.offsetTop-L.clientHeight/2); } }
   for(const el of $('f1Secs').querySelectorAll('.f1p')) el.classList.toggle('hot',+el.dataset.k===k&&k>=0);
   schedule(); }
@@ -2361,18 +2361,26 @@ async function renderProgress(){
     <b class="lossT">오히려 느려진 곳</b><ul style="margin:4px 0 0;padding-left:18px;color:var(--text)">${worse.length?worse.map(r=>li(r)).join(''):'<li class="sub">느려진 구간이 없습니다.</li>'}</ul></div>
     <div><b style="color:#ffd60a">다음에 고칠 곳 (지금도 A 에게 가장 많이 잃는 순)</b><ul style="margin:4px 0 0;padding-left:18px;color:var(--text)">${todo.length?todo.map(r=>li(r,'<span style="color:#ffd60a">→ '+esc(r.s1.diag||'')+'</span>')).join(''):'<li class="sub">0.03초 넘게 잃는 구간이 없습니다. 기준 랩과 거의 같습니다.</li>'}</ul></div></div>`;
   h+=`<details style="margin-top:10px"><summary class="sub" style="cursor:pointer">구간별 표 보기</summary><div style="overflow:auto"><table><thead><tr><th>구간</th><th>예전 (B−A)</th><th>지금 (B−A)</th><th>변화</th><th>지금 상태</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="${cls(r.l0)}">${sgn(r.l0)}</td><td class="${cls(r.l1)}">${sgn(r.l1)}</td><td class="${r.imp>0.02?'gainT':r.imp<-0.02?'lossT':''}">${r.imp>=0?'−':'+'}${Math.abs(r.imp).toFixed(3)}</td><td style="text-align:left">${esc(r.s1.diag||'')}</td></tr>`).join('')}</tbody></table></div></details>`;
-  h+=`<p class="sub" style="margin:8px 0 0">예전 랩과 지금 랩을 각각 같은 기준 랩(A · ${esc(a.driver)} ${fmtT(a.lapTimeMs)})과 견준 것입니다. 타이어 · 연료 · 날씨가 다르면 운전과 무관한 차이가 섞입니다. 고칠 곳은 위 「3D 주행 비교」에서 그 코너를 눌러 지점을 확인하세요.</p>`;
+  h+=`<p class="sub" style="margin:8px 0 0">예전 랩과 지금 랩을 각각 같은 기준 랩(A · ${esc(a.driver)} ${fmtT(a.lapTimeMs)})과 견준 것입니다. 타이어 · 연료 · 날씨가 다르면 운전과 무관한 차이가 섞입니다. 고칠 곳은 위 「3D 분석」에서 그 코너를 눌러 지점을 확인하세요.</p>`;
   body.className=''; body.innerHTML=h;
 }
 window.renderProgress=renderProgress;
 $('pgSel').addEventListener('change',()=>{ PG.pick=$('pgSel').value; renderProgress(); });
 
-// ---- 3D 주행 비교: 지금 비교 중인 두 랩을 3D 화면(/incident?lap=1)에 넘긴다
+// ---- 3D 분석: 지금 비교 중인 두 랩을 3D 화면(/incident?lap=1)에 넘긴다
 window.lap3dData = () => S.cmp;
-(function(){ const fr=document.getElementById('l3d'); let last=null, pop=null;
-  document.getElementById('l3dOpen').addEventListener('click',()=>{ if(fr.style.display==='none'){ fr.style.display='block'; if(!fr.src) fr.src='/incident?lap=1'; document.getElementById('l3dOpen').textContent='3D 접기'; } else { fr.style.display='none'; document.getElementById('l3dOpen').textContent='3D 로 보기'; } });
-  document.getElementById('l3dPop').addEventListener('click',()=>{ pop=window.open('/incident?lap=1','tr3dlap','popup=yes,width=1600,height=920'); if(pop) pop.focus(); });
-  setInterval(()=>{ if(S.cmp===last) return; last=S.cmp; for(const w of [fr.contentWindow, pop&&!pop.closed?pop:null]) { try{ if(w&&w.lapLoad) w.lapLoad(); }catch(e){} } if(window.renderProgress) renderProgress(); },700); })();
+// AI 제안(coach.js 카드가 계산한 것)을 3D 에도 넘긴다. 제안 랩을 A 로 놓고 보는 중에는 A 가 곧 제안이므로 넘기지 않는다
+window.lap3dCoach = () => { const el=$('coach'), c=S.cmp; if(!c||c.org) return {st:'no'}; if(el.__for!==c) return {st:'wait'}; if(el.__r) return el.__r3||(el.__r3={st:'ok',src:c,r:{lap:el.__r.r.lap,L:el.__r.L}}); return {st:el.__bad?'bad':'wait'}; };
+(function(){ const fr=document.getElementById('l3d'), bt=document.getElementById('l3dOpen'); let last=null, pop=null;
+  const wins=()=>[fr.contentWindow, pop&&!pop.closed?pop:null].filter(Boolean), each=(f,...a)=>{ for(const w of wins()) try{ if(w[f]) w[f](...a); }catch(e){} };
+  const show=on=>{ fr.style.display=on?'block':'none'; if(on&&!fr.src) fr.src='/incident?lap=1'; bt.textContent=on?'3D 접기':'3D 로 보기'; if(on) window.lap3dNeed(); };
+  window.lap3dNeed=()=>{ const el=$('coach'); if((fr.style.display!=='none'||pop&&!pop.closed)&&el.__go) setTimeout(()=>{ if(el.__go) el.__go(); },600); };
+  window.lap3dCoachDone=()=>each('lapCoach'); window.lap3dSeek=m=>each('lapSeek',m);
+  bt.addEventListener('click',()=>{ const on=fr.style.display==='none'; try{ localStorage.setItem('tr.l3dOpen',on?'1':'0'); }catch(e){} show(on); });
+  document.getElementById('l3dPop').addEventListener('click',()=>{ pop=window.open('/incident?lap=1','tr3dlap','popup=yes,width=1600,height=920'); if(pop) pop.focus(); window.lap3dNeed(); });
+  // 두 랩을 고르면 바로 3D 로 보여 준다. 접어 두면 다음에도 접힌 채로 둔다
+  window.lap3dAuto=()=>{ if(fr.style.display==='none'&&localStorage.getItem('tr.l3dOpen')!=='0') show(true); else window.lap3dNeed(); };
+  setInterval(()=>{ if(S.cmp===last) return; last=S.cmp; for(const w of [fr.contentWindow, pop&&!pop.closed?pop:null]) { try{ if(w&&w.lapLoad) w.lapLoad(); }catch(e){} } if(S.cmp) window.lap3dAuto(); if(window.renderProgress) renderProgress(); },700); })();
 </script>
 </body>
 </html>

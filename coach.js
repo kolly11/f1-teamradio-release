@@ -158,14 +158,15 @@ function coachTips(r, c, s) {
 }
 // el = 카드 속 빈 칸, c0 = compare() 결과 (lapA 기준 · lapB 분석할 랩). o = { col: 내 랩 색, track, flip(), use(제안 랩) }
 function coachMount(el, c0, o) {
-  if (!el || !c0) return; o = o || {}; const my = el.__job = {}, gone = () => el.__job !== my || !el.isConnected; el.className = 'coach';
+  if (!el || !c0) return; o = o || {}; const my = el.__job = {}, gone = () => el.__job !== my || !el.isConnected; el.className = 'coach'; el.__r = el.__r3 = el.__go = null; el.__bad = false; const fail = t => { el.__bad = true; say(t); if (o.done) o.done(null); };
   const say = t => { el.innerHTML = `<div class="cnote" style="margin:0">${t}</div>`; }, tr = c0.lapB.meta.track || o.track;
   say('카드가 화면에 보이면 계산을 시작합니다.');
-  const go = async () => { if (gone()) return; say('최적 주행을 계산하는 중… (2초쯤 걸립니다)');
-    try { const sc = await sceneFetch(tr); if (gone()) return; if (!sc) return say('이 트랙은 실제 트랙 폭 자료가 없어 제안을 계산할 수 없습니다.');
+  let begun = false; const go = async () => { if (gone() || begun) return; begun = true; el.__go = null; say('최적 주행을 계산하는 중… (2초쯤 걸립니다)');
+    try { const sc = await sceneFetch(tr); if (gone()) return; if (!sc) return fail('이 트랙은 실제 트랙 폭 자료가 없어 제안을 계산할 수 없습니다.');
       const r = await COACH.solve(sc, c0.A, c0.B, Object.assign({ track: tr }, c0.lapA.meta), Object.assign({}, c0.lapB.meta, { track: tr }), { stop: gone }); if (!r || gone()) return;
-      if (r.err) return say(r.err === 'cut' ? '코너를 가로질러 달린 랩이라 제안을 계산할 수 없습니다. 정상으로 달린 랩을 골라 주세요.' : '트랙을 크게 벗어났거나 피트로 들어간 랩(또는 데모 랩)이라 제안을 계산할 수 없습니다. 정상으로 달린 랩을 골라 주세요.');
-      const c = compare(r.lap, c0.lapB); show(r, c); } catch (e) { console.error(e); if (!gone()) say('제안을 계산하지 못했습니다.'); } };
+      if (r.err) return fail(r.err === 'cut' ? '코너를 가로질러 달린 랩이라 제안을 계산할 수 없습니다. 정상으로 달린 랩을 골라 주세요.' : '트랙을 크게 벗어났거나 피트로 들어간 랩(또는 데모 랩)이라 제안을 계산할 수 없습니다. 정상으로 달린 랩을 골라 주세요.');
+      const c = compare(r.lap, c0.lapB); show(r, c); } catch (e) { console.error(e); if (!gone()) fail('제안을 계산하지 못했습니다.'); } };
+  el.__go = go;
   if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (gone()) return io.disconnect(); if (es.some(x => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '200px' }); io.observe(el); } else go();
 
   function show(r, c) {
