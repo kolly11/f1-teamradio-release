@@ -33,6 +33,7 @@
   #stage { flex: 1; min-height: 200px; position: relative; border-radius: 6px; overflow: hidden; background: #0d0f12; }
   /* 입력 표시 칸 위 드라이버 고르기 (화면에 나온 차 누구든) */
   #info .nowT { font-size: 13px; } #info .nowT th, #info .nowT td { padding-left: 3px; padding-right: 3px; } #info .nowT td:first-child { white-space: normal; }
+  #gpuMsg { flex: none; margin-bottom: 8px; padding: 9px 12px; border: 1px solid #c99a3a; border-radius: 6px; background: #2a2210; color: #f3ead2; font-size: 14px; line-height: 1.55; display: flex; gap: 12px; align-items: flex-start; } #gpuMsg[hidden] { display: none; } #gpuMsg > div { flex: 1; min-width: 0; } #gpuMsg code { user-select: all; background: rgba(0,0,0,.45); padding: 1px 6px; border-radius: 4px; } #gpuMsg button { flex: none; }
   .hudSel { position: absolute; bottom: 206px; font-size: 12px; padding: 2px 22px 2px 6px; max-width: 290px; z-index: 3; } #stage.low .hudSel { bottom: 136px; } #hud0 { left: 10px; } #hud1 { right: 10px; } .hudSel[hidden] { display: none; }
   #gl, #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #cv { cursor: grab; touch-action: none; }
@@ -108,6 +109,7 @@
     </div>
   </div>
   <div class="card" id="mid">
+    <div id="gpuMsg" hidden></div>
     <div id="stage"><canvas id="gl"></canvas><canvas id="cv"></canvas><select id="hud0" class="hudSel" title="이 칸에 입력(쓰로틀 · 브레이크 · 핸들 · 배터리)을 볼 드라이버"></select><select id="hud1" class="hudSel" title="이 칸에 입력(쓰로틀 · 브레이크 · 핸들 · 배터리)을 볼 드라이버"></select></div>
     <div class="row" id="playRow">
       <button id="play">▶ 재생</button>
@@ -615,8 +617,18 @@ function buildWheel(r, hw) {   // 바퀴 가운데가 원점, 축은 y. 타이�
   return new Float32Array(m.v);
 }
 const GLX = { ok: null, trkFor: null };
-function glInit() {
-  if (GLX.ok !== null) return GLX.ok;
+// 4.40 브라우저의 그래픽 가속이 꺼져 있으면 CPU 로 그려 아주 느리다. 그 까닭과 켜는 방법을 3D 화면 위에 알린다
+const SOFT_GL = /swiftshader|basic render|llvmpipe|softpipe|\bwarp\b|software/i;
+function gpuCheck() {
+  let soft = GLX.ok === false && GLX.err === '0';   // WebGL2 자체를 못 얻은 경우
+  try { if (GLX.gl) { const gl = GLX.gl, e = gl.getExtension('WEBGL_debug_renderer_info'); soft = SOFT_GL.test(String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } } catch (e) { }
+  let off = false; try { off = sessionStorage.getItem('tr.gpuMsg') === '0'; } catch (e) { } if (!soft || off) return;
+  const ua = navigator.userAgent, url = /Edg\//.test(ua) ? 'edge://settings/system' : /Chrome\//.test(ua) ? 'chrome://settings/system' : '', el = $('gpuMsg');
+  el.innerHTML = '<div><b>3D 화면이 느린 까닭: 브라우저의 그래픽 가속이 꺼져 있습니다.</b><br><span>그래픽카드 대신 CPU 로 그리고 있어 화면이 끊겨 보입니다. 기록에는 문제가 없습니다.</span><br>' + (url ? '<span>켜는 방법: 주소창에</span> <code>' + url + '</code> <span>을 넣고 「그래픽 가속 사용」을 켠 뒤 브라우저를 다시 시작하세요.</span>' : '<span>브라우저 설정에서 「그래픽 가속」 또는 「하드웨어 가속」을 켠 뒤 브라우저를 다시 시작하세요.</span>') + '</div><button type="button">닫기</button>';
+  el.hidden = false; el.querySelector('button').onclick = () => { el.hidden = true; try { sessionStorage.setItem('tr.gpuMsg', '0'); } catch (e) { } SZ.r = null; schedule(); }; SZ.r = null; schedule();
+}
+function glInit() { if (GLX.ok !== null) return GLX.ok; glMake(); gpuCheck(); return GLX.ok; }
+function glMake() {
   try { const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, stencil: true, alpha: false, preserveDrawingBuffer: true }); if (!gl) throw 0;
     const mk = (vs, fs) => { const p = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + GL_COMMON + (/shadow\(vW\)|hides\(/.test(src) ? SGL.common : '') + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, nm); } return { p, u }; };
     const vao = (data, sizes, dyn) => { const a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); if (data) gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); const st = sizes.reduce((x, y) => x + y, 0) * 4; let off = 0; sizes.forEach((sz, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, sz, gl.FLOAT, false, st, off); off += sz * 4; }); gl.bindVertexArray(null); return { a, b, n: data ? data.length / (st / 4) : 0, st: st / 4 }; };

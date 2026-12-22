@@ -4706,5 +4706,14 @@ window.TR_EN = {
 ": 노란 막대가 남은 배터리입니다. 쓰고 있으면 「사용 중」, 채우고 있으면 「충전 중」이 붙습니다. 사고 분석은 4.39부터 남긴 기록에서 나옵니다.": ": the yellow bar is the charge left. It shows \"using\" while draining and \"charging\" while filling. In incident analysis it appears for records saved since 4.39.",
 ": 화면 아래 두 칸에서 A · B 의 쓰로틀 · 브레이크 게이지(25 · 50 · 75 % 눈금), 배터리 잔량, 핸들, 최근 5초 그래프를 볼 수 있습니다. 칸 위 드롭다운으로 화면에 나온 다른 드라이버로 바꿀 수 있습니다.": ": the two boxes at the bottom show the throttle · brake gauges (ticks at 25 · 50 · 75 %), battery charge, steering and a graph of the last 5 seconds for A · B. Use the dropdown above each box to switch to any other driver on screen.",
 "글자 크기 2 · 3에서는 숫자를 먼저 크게 놓고 남는 자리에 차 그림을 맞춥니다. 창을 키우면 숫자도 함께 커집니다. 게임 화면이 비쳐 숫자가 안 보이면 오버레이 설정에서 배경 %를 올리세요(기본 88%).": "With text size 2 or 3, the numbers are placed first at a large size and the car drawing fits the remaining space. A larger window makes the numbers larger too. If the game shows through and hides the numbers, raise the background % in the overlay settings (default 88%).",
-"— 지금 이 순간 두 차의 핸들 각도, 쓰로틀(초록), 브레이크(빨강), 배터리 잔량(노랑).": "— Steering angle, throttle (green), brake (red) and battery charge (yellow) of both cars at this moment."
+"— 지금 이 순간 두 차의 핸들 각도, 쓰로틀(초록), 브레이크(빨강), 배터리 잔량(노랑).": "— Steering angle, throttle (green), brake (red) and battery charge (yellow) of both cars at this moment.",
+"3D 화면이 느린 까닭: 브라우저의 그래픽 가속이 꺼져 있습니다.": "Why the 3D view is slow: graphics acceleration is turned off in this browser.",
+"그래픽카드 대신 CPU 로 그리고 있어 화면이 끊겨 보입니다. 기록에는 문제가 없습니다.": "The CPU is drawing instead of the graphics card, so the picture stutters. Your recordings are fine.",
+"켜는 방법: 주소창에": "To turn it on: enter",
+"을 넣고 「그래픽 가속 사용」을 켠 뒤 브라우저를 다시 시작하세요.": "in the address bar, turn on \"Use graphics acceleration\" and restart the browser.",
+"브라우저 설정에서 「그래픽 가속」 또는 「하드웨어 가속」을 켠 뒤 브라우저를 다시 시작하세요.": "Turn on \"graphics acceleration\" or \"hardware acceleration\" in the browser settings and restart the browser.",
+"화면이 끊겨 보이면": "If the picture stutters",
+": 브라우저의 그래픽 가속이 꺼져 있을 수 있습니다. 3D 화면 위에 안내가 나오면 Edge 는": ": graphics acceleration may be off in your browser. If a notice appears above the 3D view, open",
+"에서, Chrome 은": "in Edge or",
+"에서 「그래픽 가속 사용」을 켜고 브라우저를 다시 시작하세요.": "in Chrome, turn on \"Use graphics acceleration\" and restart the browser."
 };
