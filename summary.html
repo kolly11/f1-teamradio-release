@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TeamRadio — 세션 요약</title>
 <style>
-  :root { --us: #4cc9f0; --them: #fb923c; }
+  :root { --us: #4cc9f0; --them: #fb923c; --h2: var(--band); }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 "Segoe UI", "Malgun Gothic", sans-serif; }
   header { position: sticky; top: 0; z-index: 5; }
@@ -25,7 +25,7 @@
   .it { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
   .it:hover { background: var(--panel2); } .it.on { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
   .it b { font-size: 15px; } .it small { color: var(--dim); font-size: 13px; }
-  .tagk { font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--dim); align-self: center; white-space: nowrap; }
+  .tagk { font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--dim); align-self: center; justify-self: end; text-align: center; white-space: nowrap; }
   .tagk.r { color: var(--red); border-color: var(--red); } .tagk.q { color: var(--purple); border-color: var(--purple); } .tagk.live { color: #111; background: var(--green); border-color: var(--green); font-weight: 700; }
   main { display: grid; gap: 14px; min-width: 0; }
   .card { overflow: hidden; }
@@ -425,7 +425,7 @@ function chart(id, o) {
   const cv = $(id); if (!cv) return;
   const paint = hover => {
     const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const W = r.width, H = r.height, P = { l: o.padL || 64, r: 18, t: 14, b: 34 };
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const W = r.width, H = r.height, P = { l: o.padL || 64, r: 18, t: 14, b: 44 };
     g.font = '13px "Segoe UI","Malgun Gothic",sans-serif';
     const xs = o.series.flatMap(s => s.pts.map(p => p[0])), ys = o.series.flatMap(s => s.pts.map(p => p[1]));
     if (!xs.length) { g.fillStyle = C.dim; g.fillText('표시할 기록이 없습니다.', P.l, H / 2); return; }
@@ -436,7 +436,7 @@ function chart(id, o) {
     const ticks = o.yTicks || [0, 1, 2, 3, 4].map(i => y0 + (y1 - y0) * i / 4);
     for (const v of ticks) { const y = Y(v); g.strokeStyle = C.line; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(P.l, y); g.lineTo(W - P.r, y); g.stroke(); g.setLineDash([]); g.fillStyle = C.dim; g.fillText(o.yFmt ? o.yFmt(v) : String(Math.round(v)), P.l - 8, y); }
     g.textAlign = 'center'; g.textBaseline = 'top'; const st = Math.max(1, Math.ceil((x1 - x0) / 16)); for (let v = Math.ceil(x0); v <= x1; v += st) g.fillText(String(v), X(v), H - P.b + 8);
-    g.fillText(o.xLabel || '랩', (P.l + W - P.r) / 2, H - 16);
+    g.fillText(o.xLabel || '랩', (P.l + W - P.r) / 2, H - 17);
     for (const hl of o.hlines || []) { g.strokeStyle = hl.color; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(P.l, Y(hl.y)); g.lineTo(W - P.r, Y(hl.y)); g.stroke(); g.setLineDash([]); }
     for (const s of o.series) { if (!s.pts.length) continue; g.strokeStyle = g.fillStyle = s.color; g.lineWidth = s.w || 2; g.globalAlpha = s.a || 1; g.beginPath();
       s.pts.forEach((p, i) => { const x = X(p[0]), y = Y(p[1]); if (!i) g.moveTo(x, y); else if (o.step) { g.lineTo(x, Y(s.pts[i - 1][1])); g.lineTo(x, y); } else g.lineTo(x, y); }); g.stroke();

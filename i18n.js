@@ -29,7 +29,7 @@
     else if ((v = dict.get(key)) !== undefined) { var i = 0; out = v.replace(/#/g, function () { return i < nums.length ? nums[i++] : '#'; }); }
     else { (window.__trP || (window.__trP = {}))[key] = 1; out = core;
       for (var p = 0; p < parts.length && KO.test(out); p++) { var k = parts[p][0], at = out.indexOf(k);
-        while (at >= 0) { var end = at + k.length, ok = k.length > 2 || ((at === 0 || !isKo(out[at - 1])) && (end >= out.length || !isKo(out[end])));
+        while (at >= 0) { var end = at + k.length, ok = k.length > 2 || ((at === 0 || !isKo(out[at - 1])) && (end >= out.length || !isKo(out[end]))); if (ok && at > 0 && /[0-9]/.test(k[0]) && /[0-9.,:]/.test(out[at - 1])) ok = false;   // 「0.51랩」 속의 「1랩」은 다른 숫자의 일부
           if (ok) { var ins = parts[p][1]; if (at > 0 && isW(out[at - 1]) && ins && isW(ins[0])) ins = ' ' + ins; if (end < out.length && (isW(out[end]) || isKo(out[end])) && ins && isW(ins[ins.length - 1])) ins += ' ';
             out = out.slice(0, at) + ins + out.slice(end); at = out.indexOf(k, at + ins.length); }
           else at = out.indexOf(k, at + 1); } } }

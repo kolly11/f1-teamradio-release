@@ -34,7 +34,7 @@
   .left { display: flex; flex-direction: column; gap: 14px; min-width: 0; align-self: stretch; }
   .left > .card:first-child { flex: 1 1 auto; }   /* 순위표 카드가 오른쪽 칸 높이까지 늘어나 아래 선이 맞는다 */
   #tbody tr { cursor: pointer; }
-  #focusSel { font-size: 15px; padding: 3px 8px; margin: 0 10px; width: 180px; }
+  #focusSel { font-size: 15px; padding: 3px 8px; margin: 0 10px; width: 186px; }
   #topRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 12px 16px 0; align-items: stretch; }
   @media (max-width: 1100px) { #topRow { grid-template-columns: 1fr; } }
   #wxCard { margin: 0; }
@@ -45,12 +45,12 @@
   .ppstrip { display: flex; gap: 4px; margin: 4px 0 6px; }
   .ppstrip .pplap { flex: 1; min-width: 0; padding: 3px 0; display: flex; flex-direction: column; align-items: center; line-height: 1.15; cursor: pointer; }
   .ppstrip .pplap small { font-size: 10px; color: var(--dim, #8b9099); } .ppstrip .pplap b { font-size: 13px; }
-  .ppstrip .pplap.on { border-color: #e0b93b; background: rgba(224,185,59,.16); }
+  .ppstrip .pplap.on { border-color: var(--accent) !important; background: var(--row); }
   .drvpick { display: inline-flex; gap: 0; margin-left: 10px; vertical-align: middle; }
   .drvpick button { border-radius: 0; margin: 0; padding: 3px 10px; font-size: 12px; cursor: pointer; }
   .drvpick button:first-child { border-radius: 6px 0 0 6px; } .drvpick button:last-child { border-radius: 0 6px 6px 0; }
   .drvpick button + button { border-left: 0; }
-  .drvpick button.on { background: #fff; color: #000; border-color: #fff; font-weight: 700; }
+  .drvpick button { white-space: nowrap; }
   .wxplot { position: relative; height: 150px; margin: 2px 12px 8px; }
   .wxplot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .wxplot span { position: absolute; transform: translate(-50%, -50%); font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -111,6 +111,20 @@
   aside { display: grid; gap: 14px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .card h2 { margin: 0; padding: 10px 12px; font-size: 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  :root { --h2: var(--band); }
+  @media (max-width: 1899px) { body.fit div.mate h3 .nm { font-size: 13.5px; letter-spacing: -.2px; } body.fit div.mate h3 .rf { display: none; } body.fit .eng, body.fit .eng :is(.w, .lo) { font-size: 13px; } }   /* 좁은 카드: 바탕색으로 이미 구분되는 「기준」 꼬리표를 빼서 이름이 잘리지 않게 */
+  .kv :is(.st.fly, .st.lane, .st.lastlap) { color: #111 !important; } .kv .pitb { color: #241803 !important; }
+  @media (max-width: 1699px) { body.fit #qTrap .kv { font-size: 12px !important; letter-spacing: -.2px; } }
+  @media (max-width: 1899px) { html body.fit .wxcol b { font-size: 11.5px; letter-spacing: -.4px; } body.fit .wxv .wxcol { letter-spacing: -.2px; } }
+  @media (max-width: 1699px) { body.fit .nrc .st { min-width: 0; padding: 2px 6px; font-size: 12px; } body.fit .nrc { font-size: 13px; gap: 0 7px; } body.fit .nrc .nrn { flex: none; } body.fit .nrc .dn { display: none; } body.fit .eng, body.fit .eng :is(.w, .lo) { font-size: 12.5px; letter-spacing: -.1px; } }   /* 둘째 줄의 이름은 첫 줄과 같은 차라 좁을 때는 뺀다 */
+  body.fit #wearCard:is([data-d="0"],[data-d="1"],:not([data-d])) #wearBody :is(.qmsg, .qsub) { white-space: normal; }
+  @media (min-height: 1150px) { body.fit #wearCard:is([data-d="0"],[data-d="1"],[data-d="2"],:not([data-d])) #wearBody :is(.qmsg, .qsub), body.fit #ppCard #lossSrc { white-space: normal; } }
+  html[lang=en] body.fit #wxSel { width: 176px; } html[lang=en] body.fit .wxcol { padding: 2px 1px; } html[lang=en] body.fit .wxcol small { display: block; margin: 0; } html[lang=en] body.fit .wxcol i { margin: 0; } html[lang=en] body.fit .wxcol b { display: block; font-size: 11px; line-height: 12px; letter-spacing: -.2px; white-space: normal; }
+  @media (max-width: 2199px) { html[lang=en] body.fit #wearCard h2 { flex-wrap: wrap; gap: 0 8px; } html[lang=en] body.fit table .wear { margin-left: 2px; } html[lang=en] body.fit div.mate h3 .rf { display: none; } html[lang=en] body.fit .wxv .wxcol { font-size: 10.5px; letter-spacing: -.2px; } }
+  @media (max-width: 1899px) { html[lang=en] body.fit .nrc { font-size: 12px; gap: 0 6px; } html[lang=en] body.fit .nrc .nrn { flex: none; max-width: 120px; } html[lang=en] body.fit .nrc .dv { min-width: 0; } html[lang=en] body.fit .nrc b { font-size: inherit; }
+    html[lang=en] body.fit .eng { font-size: 12.5px; } html[lang=en] body.fit .eng :is(.w, .lo) { font-size: 12px; } html[lang=en] body.fit div.mate .kv { font-size: 11px; } html[lang=en] body.fit #wearCard h2 { flex-wrap: wrap; gap: 0 8px; } }
+  #rankH { flex-wrap: wrap; gap: 6px 8px; } #rankH > * { flex: none; white-space: nowrap; margin-left: 0 !important; margin-right: 0 !important; }
+  #rankH .lgw { flex: 1 1 0; min-width: 0; height: 20px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end; } #rankH .lgw::before { content: ''; width: 1px; height: 20px; }   /* 색 설명: 자리가 모자라면 잘리지 않고 통째로 숨는다 */
   .legend { color: var(--dim); font-weight: 400; font-size: 13px; }
   #drvCard > h2 { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; } #teamInfo { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 엔지니어 이름이 길어도 한 줄 (전체는 마우스를 올리면) */
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 8px; }
@@ -119,13 +133,13 @@
   table.tight th, table.tight td { padding-left: 5px; padding-right: 5px; } table.tight .ers { width: 46px; } table.tight .st { min-width: 84px; padding: 2px 5px; } table.tight .wear { grid-template-columns: 33px 33px; gap: 0 4px; }
   table { border-collapse: collapse; width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
   th { text-align: left; color: var(--dim); font-weight: 600; font-size: 13px; padding: 8px 9px; border-bottom: 1px solid var(--line); background: var(--panel); }
-  td { padding: 6px 9px; border-bottom: 1px solid #1d2532; }
+  td { padding: 6px 9px; border-bottom: 1px solid var(--line); }
   .left .scroll > table tbody tr { height: var(--rh, auto); } .left .scroll > table td.clip { overflow: hidden; text-overflow: ellipsis; }
   tbody tr { cursor: default; }
   .pp + .pp { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
   .pp h4 { margin: 0 0 4px; font-size: 15px; color: var(--accent); }
   tbody tr:hover { background: var(--panel2); }
-  tr.ref { background: #14283a; }
+  tr.ref { background: var(--row); }
   tr.mate { box-shadow: inset 3px 0 0 var(--accent); }
   tr.out { opacity: .45; }
   .pos { font-weight: 700; font-size: 19px; }
@@ -136,10 +150,10 @@
   .tag { font-size: 12px; font-weight: 400; padding: 1px 5px; border-radius: 3px; background: var(--line); color: var(--dim); margin-left: 5px; }
   .tag.me, .tag.tm { color: var(--accent); }
   .tyre { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; border: 3px solid; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; margin-right: 5px; }
-  .ers { width: 64px; height: 8px; background: #0a0e14; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 5px; }
+  .ers { width: 64px; height: 8px; background: #0a0708; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 5px; }
   .ers i { display: block; height: 100%; background: var(--yellow); }
   /* 2단 막대: 위 6px 배터리, 아래 4px 이번 랩 회수량 / 한도 (칸 폭은 그대로) */
-  .ers { position: relative; } .ers.h2 { height: 11px; border-radius: 0; background: linear-gradient(#0a0e14, #0a0e14) top / 100% 6px no-repeat, linear-gradient(#0a0e14, #0a0e14) bottom / 100% 4px no-repeat; }
+  .ers { position: relative; } .ers.h2 { height: 11px; border-radius: 0; background: linear-gradient(#0a0708, #0a0708) top / 100% 6px no-repeat, linear-gradient(#0a0708, #0a0708) bottom / 100% 4px no-repeat; }
   .ers.h2 > i { height: 6px; border-radius: 2px; } .ers > b { position: absolute; left: 0; bottom: 0; height: 4px; border-radius: 2px; background: #35b8c9; } .ers.hw > b { background: var(--orange); } .ers.hl > b { background: var(--red); }
   .ers.hp > b { background: repeating-linear-gradient(90deg, #35b8c9 0 3px, transparent 3px 5px); } .hvg.warn i { background: var(--orange); }
   .ers.ot i { background: #3b9dff; }   /* 이번 랩 오버테이크 모드 보유: 게임처럼 배터리가 파랑 */
@@ -161,7 +175,7 @@
       body.fit > header { gap: 6px 8px; } body.fit > header .hitem:has(#hWx), body.fit > header .hitem:has(#hTemp) { display: none; }   /* 날씨 · 온도는 아래 날씨 카드에 그대로 있음 */ }
     /* 1900px 미만: 탭이 7개가 되면서 오른쪽 끝(사용법 · 팝업)이 잘리던 것을 막는다. 두 버튼은 그림만 남기고(설명은 마우스를 올리면 나옴) 탭 글자를 조금 줄인다 */
     @media (max-width: 1899px) { body.fit > header a.nav { font-size: 12.5px; padding: 4px 5px; } body.fit > header .mainnav { gap: 3px; } body.fit > header { gap: 6px; }
-      body.fit > header .status a.nav, body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } body.fit > header .status a.nav::before { content: '❓'; font-size: 13px; } body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
+      body.fit > header .status a.nav, body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } body.fit > header .status a.nav::before { content: '?'; font-weight: 700; font-size: 13px; } body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
       body.fit > header .status button { padding: 4px 6px; } body.fit > header .seg button { padding: 4px 6px; } }
     @media (max-width: 1599px) { body.fit > header a.nav { font-size: 12px; padding: 4px 4px; } body.fit > header #reloadBtn { font-size: 0; } body.fit > header #reloadBtn::before { content: '↻'; font-size: 14px; } }
 
@@ -170,7 +184,7 @@
       html[lang=en] body.fit > header .seg small, html[lang=en] body.fit > header #conn, html[lang=en] body.fit > header #hCode { display: none; } html[lang=en] body.fit > header .status button { padding: 4px 8px; } html[lang=en] body.fit > header .seg button { padding: 4px 8px; }
       html[lang=en] body.fit > header { gap: 6px 8px; } html[lang=en] body.fit > header .hitem:has(#hWx), html[lang=en] body.fit > header .hitem:has(#hTemp) { display: none; }   /* 날씨 · 온도는 아래 날씨 카드에 그대로 있음 */ }
     @media (max-width: 2249px) { html[lang=en] body.fit > header a.nav { font-size: 12.5px; padding: 4px 5px; } html[lang=en] body.fit > header .mainnav { gap: 3px; } html[lang=en] body.fit > header { gap: 6px; }
-      html[lang=en] body.fit > header .status a.nav, html[lang=en] body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } html[lang=en] body.fit > header .status a.nav::before { content: '❓'; font-size: 13px; } html[lang=en] body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
+      html[lang=en] body.fit > header .status a.nav, html[lang=en] body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } html[lang=en] body.fit > header .status a.nav::before { content: '?'; font-weight: 700; font-size: 13px; } html[lang=en] body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
       html[lang=en] body.fit > header .status button { padding: 4px 6px; } html[lang=en] body.fit > header .seg button { padding: 4px 6px; } }
     @media (max-width: 1949px) { html[lang=en] body.fit > header a.nav { font-size: 12px; padding: 4px 4px; } html[lang=en] body.fit > header #reloadBtn { font-size: 0; } html[lang=en] body.fit > header #reloadBtn::before { content: '↻'; font-size: 14px; } }
     body.fit > header #hFlag { text-overflow: ellipsis; }
@@ -188,7 +202,7 @@
     body.fit.finalOn .left > .card:first-child, body.fit.qresOn .left > .card:first-child { display: none; }
     body.fit #qresCard { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } body.fit #qresCard .scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
     body.fit #engCard { grid-column: 1 / 4; margin: 0; display: flex; align-items: center; }
-    body.fit #engCard h2 { border: 0; white-space: nowrap; flex: none; } body.fit #engCard h2 .legend + .legend { display: none; }
+    body.fit #engCard h2 { border: 0; white-space: nowrap; flex: none; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 12px; background: none; } body.fit #engCard h2 .legend + .legend { display: none; }
     body.fit #engBody { flex: 1; min-width: 0; height: 60px; overflow: hidden; padding: 3px 6px; }
     body.fit .left { grid-column: 1; grid-row: 5 / 9; gap: 8px; min-height: 0; }
     body.fit .left > .card { display: flex; flex-direction: column; } body.fit .left > .card:first-child { flex: 1 1 0; }
@@ -269,9 +283,9 @@
   #engCard { margin: 12px 16px 0; }
   #engBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 8px 10px; height: 74px; overflow: hidden; }
   .engcol { min-width: 0; display: flex; gap: 8px; align-items: flex-start; border-left: 1px solid var(--line); padding-left: 10px; } .engcol:first-child { border-left: 0; padding-left: 0; }
-  .engh { flex: none; width: 50px; font-size: 13px; font-weight: 700; color: var(--dim); line-height: 1.5; white-space: nowrap; } .engh small { display: block; font-weight: 400; font-size: 12px; }
+  .engh { flex: none; min-width: 50px; font-size: 13px; font-weight: 700; color: var(--dim); line-height: 1.5; white-space: nowrap; } .engh small { display: block; font-weight: 400; font-size: 12px; }
   .engl { flex: 1; min-width: 0; display: grid; gap: 4px; } .engnone { color: var(--dim); font-size: 13px; padding: 3px 2px; }
-  .eng { display: block; padding: 2px 9px; border-radius: 5px; border: 1px solid var(--line); border-left: 5px solid #8b9099; background: #14181f; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eng { display: block; padding: 2px 9px; border-radius: 5px; border: 1px solid var(--line); border-left: 5px solid #8b9099; background: rgba(0, 0, 0, .34); font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .eng .w { color: #c3c8d0; font-size: 13px; } .eng .sep { color: var(--dim); } .eng .lo { color: #aab0bb; font-size: 13px; } .eng .k { margin-right: 6px; }
   .eng .k { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 3px; background: #8b9099; color: #111; }
   .eng.s3 { border-color: var(--red); background: rgba(248,113,113,.16); } .eng.s3 .k { background: var(--red); }
@@ -281,14 +295,14 @@
   .purple { color: var(--purple); font-weight: 700; } .green { color: var(--green); } .yellow { color: var(--yellow); }
   .red { color: var(--red); } .orange { color: var(--orange); } .dim { color: var(--dim); }
   .inv { color: var(--dim); text-decoration: line-through; }
-  .pitb { background: var(--accent); color: #062033; font-weight: 700; padding: 1px 6px; border-radius: 3px; font-size: 13px; }
+  .pitb { background: var(--accent); color: #241803; font-weight: 700; padding: 1px 6px; border-radius: 3px; font-size: 13px; }
   .otb { border: 1px solid var(--line); color: var(--dim); padding: 0 5px; border-radius: 3px; font-size: 13px; font-weight: 700; }
   .otb.av { border-color: var(--orange); color: var(--orange); }
   .otb.on { background: var(--orange); border-color: var(--orange); color: #111; }
   .empty { padding: 34px 20px; text-align: center; color: var(--dim); line-height: 1.9; }
   .empty b { color: var(--text); }
   .body { padding: 10px 12px; }
-  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid #1d2532; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
   .kv:last-child { border: 0; }
   .kv span:first-child { color: var(--dim); } .kv > span:first-child { flex: none; white-space: nowrap; } .kv > span:last-child { min-width: 0; text-align: right; }
   .big { font-size: 30px; font-weight: 700; line-height: 1.1; }
@@ -297,7 +311,7 @@
   .note { color: var(--dim); font-size: 13px; padding: 8px 12px; }
   div.mate { border-bottom: 1px solid var(--line); padding: 10px 12px; }
   .mate:last-child { border: 0; }
-  div.mate.viewing { background: #14283a; }
+  div.mate.viewing { background: var(--row); }
   .mate h3 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
   .mate h3 button { margin-left: auto; }
   .mate h3 .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mate h3 .tag, .mate h3 button, .mate h3 .dot { flex: none; white-space: nowrap; } .mate h3 .tag { margin-left: 0; }
@@ -332,7 +346,7 @@
   .nrc .nrg { font-weight: 700; font-size: 1.12em; white-space: nowrap; } .nrc .nri { white-space: nowrap; } .nrc .nri small { color: var(--dim); margin-right: 4px; } .nrc .tyre { margin-right: 3px; }
   @media (max-width: 1100px) { #nearBody { grid-template-columns: 1fr; gap: 6px; } .nrc:first-child { justify-content: flex-start; } .nrref { flex-direction: row; gap: 6px; justify-self: start; } }
   #qresCard table td, #qresCard table th { text-align: left; }
-  input.num { width: 64px; background: #0a0e14; color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font: inherit; }
+  input.num { width: 64px; background: #0a0708; color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font: inherit; }
   /* 셋업 비교 창 (화면 위에 떠서 레이아웃에는 영향 없음) */
   #setupOv { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow: auto; }
   #setupOv.on { display: flex; }
@@ -377,7 +391,7 @@
     <button id="reloadBtn" title="게임 데이터를 지금 다시 읽어 화면 전체를 새로 그립니다">↻ 새로고침</button>
     <button id="fitBtn" title="누를 때마다 바뀝니다. 한눈에 보기 = 스크롤 없이 모든 정보를 한 화면에 맞춤 · 크게 보기 = 글자와 카드를 크게, 아래로 스크롤">화면</button>
     <button id="colBtn">열 설정</button>
-    <a class="nav" href="/guide" target="_blank" title="처음 쓰는 분을 위한 사용법 (새 탭)" style="font-size:14px;padding:3px 10px">❓ 사용법</a>
+    <a class="nav" href="/guide" target="_blank" title="처음 쓰는 분을 위한 사용법 (새 탭)" style="font-size:14px;padding:3px 10px">? 사용법</a>
     <button class="popcur" title="지금 보고 있는 화면(탭)을 별도 창(팝업)으로 띄웁니다. 탭을 바꾼 뒤 누르면 그 탭이 팝업으로 뜹니다">⧉ 팝업</button>
   </div>
 </header>
@@ -410,10 +424,10 @@
 <main>
   <div class="left">
   <section class="card">
-    <h2>전체 순위 <span id="count" class="legend"></span>
+    <h2 id="rankH"><span>전체 순위</span> <span id="count" class="legend"></span>
       <button class="sm" id="qresBtn" title="저장해 둔 퀄리파잉 · 레이스 결과(최종 순위 · 페널티 · 출발 그리드)를 순위표 아래에 엽니다" style="margin-left:10px">결과</button><button class="sm" id="scBtn" style="display:none" title="세이프티카나 버추얼 세이프티카가 나오기 바로 전의 순위 · 간격 · 타이어를 보고, 지금 순위와 견줍니다">SC 직전 순위</button>
       <span class="legend" style="margin-left:14px">기준 드라이버</span><select id="focusSel" title="고른 드라이버 기준으로 시간 차 · 타이어 마모 예측 · 피트 예측 · 트랙 맵을 봅니다. 순위표의 행을 눌러도 됩니다."></select><span id="spec2Box" style="display:none"><span class="legend" style="margin-left:10px">비교 드라이버</span><select id="spec2Sel" title="D2 자리에 둘 드라이버. 관전 중인데 두 번째 드라이버가 없거나, D2 가 리타이어했을 때 나옵니다"></select></span><span class="drvpick" id="drvPick" style="display:none" title="드라이버가 2명일 때: 드라이버 카드 · 엔지니어 알림 · 타이어 마모 · 피트 예측에 누구를 보일지 고릅니다"></span>
-      <span class="legend"><i style="background:var(--purple)"></i>전체 최고<i style="background:var(--green)"></i>개인 최고<i style="background:var(--yellow)"></i>개인 최고보다 느림</span>
+      <span class="lgw"><span class="legend"><i style="background:var(--purple)"></i>전체 최고<i style="background:var(--green)"></i>개인 최고<i style="background:var(--yellow)"></i>개인 최고보다 느림</span></span>
     </h2>
     <div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
     <div id="empty" class="empty"></div>
@@ -425,7 +439,7 @@
     <div class="scroll"><table><thead id="fHead"></thead><tbody id="fBody"></tbody></table></div>
   </section>
   <section class="card" id="qresCard" style="display:none">
-    <h2>세션 결과 <select id="qresSel" title="저장된 퀄리파잉 · 레이스 결과"></select> <span class="legend" id="qresNote"></span><button class="sm" id="qresClose" style="margin-left:auto">닫기</button></h2>
+    <h2><span style="white-space:nowrap">세션 결과</span> <select id="qresSel" title="저장된 퀄리파잉 · 레이스 결과"></select> <span class="legend" id="qresNote"></span><button class="sm" id="qresClose" style="margin-left:auto">닫기</button></h2>
     <div class="scroll"><table data-nofit="1"><thead id="qrHead"></thead><tbody id="qrBody"></tbody></table></div>
   </section>
   </div>
@@ -1275,7 +1289,7 @@ function drawWx(s, groups) {
   let lo = 1e9, hi = -1e9; for (const f of list) { lo = Math.min(lo, f[2], f[3]); hi = Math.max(hi, f[2], f[3]); } if (hi - lo < 4) { hi += 2; lo -= 2; }
   const X = k => (k + 0.5) / N * 100, YT = v => 10 + (1 - (v - lo) / (hi - lo)) * 36, RB = 92, RH = 32, YR = p => RB - p / 100 * RH;   // 온도는 위쪽, 강수 확률 꺾은선은 아래쪽
   const rcol = p => p >= 50 ? '#e5484d' : p >= 20 ? '#e0b93b' : '#39c5cf';
-  let h = '<div class="wxg" style="grid-template-columns:repeat(' + N + ',1fr)">' + list.map(f => '<div class="wxcol"><small>' + (f[0] ? '+' + f[0] + '분' : (cur ? '지금' : '시작')) + '</small><i>' + (WXI[f[1]] || '') + '</i><b>' + (WX[f[1]] || '—') + '</b></div>').join('') + '</div>';
+  let h = '<div class="wxg" style="grid-template-columns:repeat(' + N + ',minmax(0,1fr))">' + list.map(f => '<div class="wxcol"><small>' + (f[0] ? '+' + f[0] + '분' : (cur ? '지금' : '시작')) + '</small><i>' + (WXI[f[1]] || '') + '</i><b>' + (WX[f[1]] || '—') + '</b></div>').join('') + '</div>';
   h += '<div class="wxplot"><svg viewBox="0 0 100 100" preserveAspectRatio="none">';
   h += '<line x1="0" x2="100" y1="' + RB + '" y2="' + RB + '" stroke="rgba(255,255,255,.15)" vector-effect="non-scaling-stroke"/>';
   // 좌우 축: 왼쪽 = 온도(°C, 위쪽 선), 오른쪽 = 비 올 확률(%, 아래쪽 영역). 눈금마다 옅은 가로선
@@ -1296,7 +1310,7 @@ function drawWx(s, groups) {
     h += '<span class="dot" style="left:' + X(k) + '%;top:' + YR(f[4]) + '%;background:' + rcol(f[4]) + '"></span>';
   });
   // 숫자는 그래프 위에 띄우지 않고, 시간 칸에 맞춘 고정 줄로 표시 (값이 비슷하면 글자끼리 겹치던 문제 해결)
-  h += '</div><div class="wxg wxv" style="grid-template-columns:repeat(' + N + ',1fr)">' + list.map(f => '<div class="wxcol"><span style="color:#ff9f43" title="노면 온도">' + f[2] + '°</span> <span class="dim">/</span> <span style="color:#5ab0ff" title="기온">' + f[3] + '°</span><br><span style="color:' + rcol(f[4]) + '" title="강수 확률">비 ' + f[4] + '%</span></div>').join('');
+  h += '</div><div class="wxg wxv" style="grid-template-columns:repeat(' + N + ',minmax(0,1fr))">' + list.map(f => '<div class="wxcol"><span style="color:#ff9f43" title="노면 온도">' + f[2] + '°</span> <span class="dim">/</span> <span style="color:#5ab0ff" title="기온">' + f[3] + '°</span><br><span style="color:' + rcol(f[4]) + '" title="강수 확률">비 ' + f[4] + '%</span></div>').join('');
   $('fc').innerHTML = h + '</div>';
   if (window.hoverPts) hoverPts($('fc').querySelector('.wxplot'), list.flatMap((f, k) => [{ xp: X(k), h: (f[0] ? '+' + f[0] + '분' : (cur ? '지금' : '시작')) + ' · ' + (WX[f[1]] || ''), t: hvDot('#ff9f43', '노면', f[2] + '°C') }, { xp: X(k), t: hvDot('#5ab0ff', '기온', f[3] + '°C') }, { xp: X(k), t: hvDot(rcol(f[4]), '비 확률', f[4] + '%') }]));
 }
@@ -1766,7 +1780,7 @@ function teamPanel(resp, cars, s, x) {
     const row = c && cars.find(k => k.mateId === t.id);
     let h = '<div class="mate' + (t.id === resp.viewId ? ' viewing' : '') + '"><h3><span class="dot' + (on ? ' on' : '') + '"></span><span class="nm" title="' + esc(nm) + (t.id === resp.self ? ' (이 PC)' : '') + '">' + esc(nm) + '</span>' +
       '<span class="tag tm">' + t.slot + '</span>' + (t.id === resp.self ? '<span class="tag me">이 PC</span>' : '') + '<span class="sp"></span>' +
-      (t.id === resp.viewId ? '<span class="tag tm" title="지금 이 드라이버 기준으로 화면을 보고 있습니다">기준</span>' : '<button class="sm" data-view="' + esc(t.id) + '" title="이 드라이버 기준으로 화면 보기">선택</button>') + '</h3>';
+      (t.id === resp.viewId ? '<span class="tag tm rf" title="지금 이 드라이버 기준으로 화면을 보고 있습니다">기준</span>' : '<button class="sm" data-view="' + esc(t.id) + '" title="이 드라이버 기준으로 화면 보기">선택</button>') + '</h3>';
     if (x && x.p1 && x.d1 && s && t === x.t1) return x.r1 ? specH(x.d1, 'D1', TO(t), '대신') : specH(x.d1, 'D1', T1);
     if (x && x.p2 && x.d2 && s && t === x.t2) return x.r2 ? specH(x.d2, 'D2', TO(t), '대신') : specH(x.d2, 'D2', T2);
     if (!t.online) h += '<div class="dim">연결 끊김</div>';

@@ -19,12 +19,8 @@
   html, body { height: 100%; margin: 0; }
   body { background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", "Malgun Gothic", sans-serif; display: flex; flex-direction: column; }
   header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--grid); flex-wrap: wrap; }
-  .brand { font-weight: 800; letter-spacing: 2px; }
-  .mainnav { display: flex; gap: 6px; flex-wrap: wrap; }
-  a.nav { color: var(--text); text-decoration: none; padding: 4px 11px; border: 1px solid var(--grid); border-radius: 6px; background: var(--surface); }
-  a.nav.on { border-color: #fff; }
   button, select { font: inherit; color: var(--text); background: var(--surface2); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 11px; cursor: pointer; }
-  button:hover { border-color: #8a8f99; } button.on { border-color: #fff; background: #3a3e47; }
+  button:hover { border-color: #8a8f99; } button.on { border-color: #fff; background: var(--surface2); }
   select { padding: 4px 8px; }
   .sub { color: var(--text2); font-size: 13px; }
   #wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0,1fr) 360px; gap: 10px; padding: 10px; }
@@ -33,7 +29,7 @@
   #mid { display: flex; flex-direction: column; min-height: 0; padding: 8px; }
   #stage { flex: 1; min-height: 200px; position: relative; border-radius: 6px; overflow: hidden; background: #0d0f12; }
   /* 입력 표시 칸 위 드라이버 고르기 (화면에 나온 차 누구든) */
-  #info .nowT { font-size: 13px; } #info .nowT th, #info .nowT td { padding-left: 3px; padding-right: 3px; } #info .nowT td:first-child { white-space: normal; }
+  #info .nowT { font-size: 13px; } #info .nowT th, #info .nowT td { padding-left: 3px; padding-right: 3px; } html[lang=en] #info .nowT th { font-size: 12px; } #info .nowT td:first-child { white-space: normal; }
   #gpuMsg { flex: none; margin-bottom: 8px; padding: 9px 12px; border: 1px solid #c99a3a; border-radius: 6px; background: #2a2210; color: #f3ead2; font-size: 14px; line-height: 1.55; display: flex; gap: 12px; align-items: flex-start; } #gpuMsg[hidden] { display: none; } #gpuMsg > div { flex: 1; min-width: 0; } #gpuMsg code { user-select: all; background: rgba(0,0,0,.45); padding: 1px 6px; border-radius: 4px; } #gpuMsg button { flex: none; }
   .hudSel { position: absolute; bottom: 206px; font-size: 12px; padding: 2px 22px 2px 6px; max-width: 290px; z-index: 3; } #stage.low .hudSel { bottom: 136px; } #hud0 { left: 10px; } #hud1 { right: 10px; } .hudSel[hidden] { display: none; }
   #gl, #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
@@ -59,11 +55,11 @@
   .hitb { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13.5px; color: inherit; background: var(--surface2); border: 1px solid transparent; border-radius: 6px; padding: 6px 9px; margin: 3px 0; cursor: pointer; } .hitb:hover { border-color: #555b66; } .hitb.on { border-color: var(--accent, #d6b36a); } .hitb .hv { color: #ff8a80; white-space: nowrap; } .hitb .hv.y { color: #ffd60a; }
   .vbox[hidden] { display: none; }
   /* 영어는 문구가 길어 오른쪽 칸 · 목록이 넘쳤다: 이름표는 줄을 바꾸고, 목록의 꼬리표는 아래 줄로 내린다 */
-  html[lang="en"] #info td:first-child, html[lang="en"] #info th { white-space: normal; } html[lang="en"] #info td:first-child { min-width: 92px; } html[lang="en"] #info td, html[lang="en"] #info th { overflow-wrap: anywhere; }
+  html[lang="en"] #info td:first-child, html[lang="en"] #info th { white-space: normal; } html[lang="en"] #info td:first-child { min-width: 92px; } html[lang="en"] #info td { overflow-wrap: anywhere; } html[lang="en"] #info .nowT td:first-child { min-width: 0; }
   html[lang="en"] .it .t { flex-wrap: wrap; row-gap: 3px; } html[lang="en"] .it .t > span { margin-left: 0; } html[lang="en"] #fSess { flex: 1 1 100% !important; }
   .jtabs { display: flex; gap: 4px; margin-top: 12px; }
   .jtabs button { flex: 1; font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid #3a3f49; background: transparent; color: inherit; cursor: pointer; }
-  .jtabs button.on { background: var(--surface2); border-color: #f2a600; font-weight: 700; }
+  .jtabs button.on { font-weight: 700; }
   .jtabs button[data-j="rb"].on { border-color: #7aa7ff; }
   #tWrap { flex: 1; min-width: 120px; position: relative; display: flex; align-items: center; } #tT { width: 100%; margin: 0; }
   /* 재생 바 위 사고 표시 (블랙박스처럼): 빨강 = 두 차가 실제로 맞닿은 구간, 노랑 = 게임이 준 페널티 */
@@ -843,7 +839,7 @@ function draw() {
   D.cars.map((c, k) => ({ c, s: st[k], p: st[k] ? P(st[k].x, st[k].y, st[k].z) : null })).filter(o => o.p && !o.c.hide).sort((a, b) => b.p[2] - a.p[2]).forEach(o => GLon ? carLabel(g, o.c, o.s) : drawCar(g, o.c, o.s, 1));
   if (D.meta.lapMode) lapDraw(g, W, H, D, st, bd);
   if (bd && bd.G && $('oMap').checked) { const G = bd.G, mw = Math.min(210, W * 0.3), mh = mw * 0.72, mx = W - mw - 10, my = 10, pad = 12, [x0, x1, z0, z1] = G.box, sc = Math.min((mw - pad * 2) / Math.max(1, x1 - x0), (mh - pad * 2) / Math.max(1, z1 - z0)), ox = mx + mw / 2 - (x0 + x1) / 2 * sc, oz = my + mh / 2 + (z0 + z1) / 2 * sc, M = (x, z) => [ox + x * sc, oz - z * sc];
-    g.fillStyle = 'rgba(12,13,16,.82)'; g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.roundRect(mx, my, mw, mh, 8); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(12,13,16,.82)'; g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.roundRect(mx, my, mw, mh + 14, 8); g.fill(); g.stroke();
     g.strokeStyle = '#8b919b'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); G.cl.forEach((q, k) => { const p = M(q[0], q[1]); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); if (G.closed) g.closePath(); g.stroke();
     { const p = M(G.cl[0][0], G.cl[0][1]); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(p[0] - G.nx[0] * 6, p[1] + G.nz[0] * 6); g.lineTo(p[0] + G.nx[0] * 6, p[1] - G.nz[0] * 6); g.stroke(); }
     g.font = '9px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.6)'; for (const cn of G.corners) { const sd = G.kin[cn.i] ? -G.kin[cn.i] : -1, p = M(G.cl[cn.i][0] + G.nx[cn.i] * sd * 9 / sc, G.cl[cn.i][1] + G.nz[cn.i] * sd * 9 / sc); g.fillText(cn.name.slice(1), p[0], p[1]); }
@@ -852,7 +848,7 @@ function draw() {
       if (dirI) { const ah = (b.i - dirI.i + G.n) % G.n * 3; if (ah > 420 || seen.includes(b.txt)) continue; seen.push(b.txt); const tx = p[0] + ox2 * 15, ty = p[1] + oz2 * 15; if (seen.pos && seen.pos.some(e => Math.hypot(e[0] - tx, e[1] - ty) < 11)) continue; (seen.pos = seen.pos || []).push([tx, ty]); g.fillStyle = '#8cc4ff'; g.font = 'bold 9px ' + F; g.fillText(b.txt, tx, ty); } } }
     if (!D.meta.live) for (const e of D.ev) { if (e.type !== 'COLL') continue; const c = D.cars.find(x => x.i === e.a); const s2 = c && carAt(c, frameAt(D, e.t)); if (!s2) continue; const p = M(s2.x, s2.z); g.strokeStyle = '#ffd60a'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 7, 0, 7); g.stroke(); }
     for (let k = Math.min(1, st.length - 1); k >= 0; k--) { const s2 = st[k]; if (!s2) continue; const p = M(s2.x, s2.z); g.fillStyle = D.cars[k].col; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.stroke(); }
-    g.fillStyle = '#c9ccd3'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText((D.meta.track || '') + ' · 트랙 전체', mx + 8, my + mh - 7); }
+    g.fillStyle = '#c9ccd3'; g.font = '11px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText((D.meta.track || '') + ' · 트랙 전체', mx + 8, my + mh + 7); }
   // 입력 표시: A · B 의 쓰로틀 · 브레이크 · 배터리 게이지와 핸들
   hudSync(D, $('oHud').checked); $('stage').classList.toggle('low', H < 460);
   if ($('oHud').checked) { const pw = Math.min(290, (W - 30) / 2), ph = H < 460 ? 108 : 178;   // 화면이 낮으면 그래프는 뺀다
@@ -1454,7 +1450,7 @@ function evHtml(D) {
   return h;
 }
 function liveInfo(D, st) {   // 오른쪽 칸: 실시간일 때는 지금 수치, 사고 재생일 때는 지금 순간의 입력
-  const rows = D.cars.map((c, k) => { const s = st[k]; if (!s) return ''; return `<tr><td><span class="sw" style="background:${c.col}"></span>${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${c.me ? ' ★' : ''}${tnm(c) ? ' <span class="sub">' + esc(tnm(c)) + '</span>' : ''}</td><td>${Math.round(s.v)}</td><td>${c.tel ? Math.round(s.thr * 100) : '–'}</td><td>${c.tel ? Math.round(s.brk * 100) : '–'}</td><td>${c.tel ? (Math.abs(s.str) < 0.04 ? '0' : (s.str > 0 ? '→' : '←') + Math.round(Math.abs(s.str) * 100)) : '–'}</td><td>${s.bat == null ? '–' : Math.round(s.bat * 100) + '%'}</td></tr>`; }).join('');
+  const rows = D.cars.map((c, k) => { const s = st[k]; if (!s) return ''; return `<tr><td><span class="sw" style="background:${c.col}"></span>${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${c.me ? ' ★' : ''}${tnm(c) ? ' <span class="sub" style="display:block;white-space:nowrap">' + esc(tnm(c)) + '</span>' : ''}</td><td>${Math.round(s.v)}</td><td>${c.tel ? Math.round(s.thr * 100) : '–'}</td><td>${c.tel ? Math.round(s.brk * 100) : '–'}</td><td>${c.tel ? (Math.abs(s.str) < 0.04 ? '0' : (s.str > 0 ? '→' : '←') + Math.round(Math.abs(s.str) * 100)) : '–'}</td><td>${s.bat == null ? '–' : Math.round(s.bat * 100) + '%'}</td></tr>`; }).join('');
   const tbl = `<div class="secn">${D.meta.live ? '지금' : '이 순간'}</div><table class="nowT"><thead><tr><th>차량</th><th>km/h</th><th>쓰로틀</th><th>브레이크</th><th>핸들</th><th>배터리</th></tr></thead><tbody>${rows}</tbody></table>`;
   if (D.meta.live) { $('iTitle').textContent = '실시간 · ' + (D.meta.track || '') + ' ' + (D.meta.sessionType || '').replace(/_/g, ' '); $('iBody').className = ''; $('iBody').innerHTML = tbl + '<p class="sub">가까운 차가 150 m 안에 들어오면 함께 나타납니다.</p>'; }
   else { const el = $('nowTbl'); if (el) el.innerHTML = tbl; }

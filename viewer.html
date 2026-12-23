@@ -64,14 +64,14 @@
   #telNote{margin-bottom:12px;border:1px solid #f2a600}
   #map{width:100%;height:380px;display:block}
   /* F1 중계식 구간 막대 · 레이싱 라인 */
-  #f1bar{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap;background:#101216;border:1px solid var(--axis);border-radius:8px;padding:10px 14px}
+  #f1bar{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap;background:#0d0a0b;border:1px solid var(--axis);border-radius:8px;padding:10px 14px}
   .f1t{min-width:150px} .f1big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
   #f1Secs{flex:1;min-width:420px;display:grid;gap:10px;align-items:end}
   .f1sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px} .f1sv{font-weight:700;font-variant-numeric:tabular-nums}
   .f1ps{display:flex;gap:3px;height:16px} .f1p{background:#2b2f37;border-radius:3px;overflow:hidden;cursor:pointer;min-width:3px} .f1p>i{display:block;height:100%;width:0}
   .f1p.hot{outline:2px solid #fff;outline-offset:1px}
   .rlgrid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;margin-top:10px}
-  #rl{width:100%;height:480px;display:block;background:#101216;border-radius:6px}
+  #rl{width:100%;height:480px;display:block;background:#0d0a0b;border-radius:6px}
   #rlList{max-height:560px;overflow:auto;padding-right:4px}
   .rlrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;margin-bottom:4px;border-radius:6px;cursor:pointer;border:1px solid transparent}
   .rlrow b{font-variant-numeric:tabular-nums;white-space:nowrap} .rlrow:hover{border-color:var(--axis)} .rlrow.hot{border-color:#fff} .rlrow.all{background:var(--surface2)}
@@ -82,7 +82,7 @@
   #corners th,#corners td{border:1px solid rgba(255,255,255,.1);padding:5px 9px} #corners th{background:rgba(255,255,255,.045)}
   #corners tbody tr:nth-child(even) td{background:rgba(255,255,255,.028)} #corners tbody tr:hover td{background:var(--surface2)}
   #corners td.diag{text-align:left;white-space:normal;color:var(--text);min-width:260px}
-  .barcell{position:relative;min-width:110px}
+  .barcell{position:relative;min-width:150px;text-align:left!important}
   .bar{position:absolute;top:50%;height:12px;margin-top:-6px;border-radius:2px;opacity:.6}
   @media (max-width:1250px){ .mid{grid-template-columns:1fr} #app{grid-template-columns:var(--side,400px) minmax(0,1fr)} .mid>.rsz,.histgrid>.rsz{display:none} }
   .barval{position:relative}
@@ -96,7 +96,7 @@
   #empty{padding:60px 20px;text-align:center;color:var(--text2)}
   /* 내 랩 일관성 표 */
   #coBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:6px 0} #coBar label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--text2)}
-  #coPick{margin:8px 0;padding:8px 10px;border:1px solid var(--line,#2c2f36);border-radius:8px} .cpl{display:flex;flex-wrap:wrap;gap:5px;max-height:170px;overflow:auto;scrollbar-width:thin} .cpl button{font-size:13px;padding:3px 9px;opacity:.65} .cpl button.on{opacity:1;border-color:#5ab0ff;background:rgba(90,176,255,.16)}
+  #coPick{margin:8px 0;padding:8px 10px;border:1px solid var(--line,#2c2f36);border-radius:8px} .cpl{display:flex;flex-wrap:wrap;gap:5px;max-height:170px;overflow:auto;scrollbar-width:thin} .cpl button{font-size:13px;padding:3px 9px;opacity:.65} .cpl button.on{opacity:1}
   .mx{width:auto;min-width:60%;margin:4px 0 6px} .mx th,.mx td{font-size:14px;padding:6px 12px;text-align:center;border:1px solid rgba(255,255,255,.09)} .mx th.l,.mx td.l{text-align:left}
   .mx thead th{background:rgba(255,255,255,.05);color:var(--text)} .mx th.sg{font-size:13px;letter-spacing:.06em;border-bottom:2px solid} .mx .se{border-left:2px solid rgba(255,255,255,.28)}
   .mx td.tm{text-align:left;font-weight:600} .mx tr.fastRow td.l,.mx tr.fastRow td.tm{background:rgba(22,163,74,.16)} .mx td.cb{background:rgba(22,163,74,.13)}
@@ -120,7 +120,7 @@
   .chartwrap{margin-top:8px}
   /* 지금 이 순간: 아래로 내려가면 위에 붙어 따라오는 요약 띠 */
   #hudMini{position:sticky;top:0;height:0;z-index:30;margin-bottom:-12px}
-  #hudMiniIn{position:absolute;left:0;right:0;top:0;background:#15171c;border:1px solid var(--axis);border-top:0;border-radius:0 0 8px 8px;padding:6px 12px 8px;box-shadow:0 8px 18px rgba(0,0,0,.65);overflow-x:auto}
+  #hudMiniIn{position:absolute;left:0;right:0;top:0;background:#171112;border:1px solid var(--axis);border-top:0;border-radius:0 0 8px 8px;padding:6px 12px 8px;box-shadow:0 8px 18px rgba(0,0,0,.65);overflow-x:auto}
   .hmtop{font-size:14px;margin-bottom:2px}
   table.hm{width:100%} table.hm td,table.hm th{padding:2px 8px;border-bottom:0;font-size:14px;text-align:left} table.hm th{font-size:12.5px}
   .hmb{display:inline-flex;align-items:center;gap:6px} .hmb .nbar{flex:0 0 72px;width:72px;height:12px;min-width:0} .hmb b{min-width:42px;text-align:right}
@@ -131,7 +131,7 @@
   input[type=text],#hFilter{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--axis);border-radius:4px;padding:4px 6px}
   .hrow{padding:5px 8px;border-radius:4px;cursor:pointer;border-bottom:1px solid var(--grid)}
   .hrow:hover{background:var(--surface2)} .hrow.on{background:var(--surface2);outline:1px solid var(--axis)}
-  .sess table tr.pl td{background:#20262e} .sess table tbody tr{cursor:pointer} .sess table tbody tr.sel td{outline:1px solid var(--axis)}
+  .sess table tr.pl td{background:var(--row)} .sess table tbody tr{cursor:pointer} .sess table tbody tr.sel td{box-shadow:inset 0 1px 0 var(--axis),inset 0 -1px 0 var(--axis)}
   .pb{color:#53c556} .sb{color:#b39bf5;font-weight:600} .inv{color:#777;text-decoration:line-through}
   .ty{display:inline-block;min-width:18px;text-align:center;border-radius:9px;border:1.5px solid var(--text2);font-size:13px;line-height:15px;padding:0 3px}
   .ty.S{border-color:#eb6263}.ty.M{border-color:#f2a600}.ty.H{border-color:#efefef}.ty.I{border-color:#0aac23}.ty.W{border-color:#338ced}
@@ -153,7 +153,7 @@
   .livet{font-size:14px} .livet th{padding:7px 7px;font-size:14px} .livet td{padding:6px 7px}
   .livet tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
   .livet tbody.wres tr{visibility:collapse} .livet tbody.wres td{padding-top:0!important;padding-bottom:0!important}   /* 열 너비 예약용 (보이지 않음) */
-  .livet tbody tr.pl td{background:#1f2a38}
+  .livet tbody tr.pl td{background:var(--row)} .livet.livet tbody tr.sel td{outline:0;box-shadow:inset 0 1px 0 var(--axis),inset 0 -1px 0 var(--axis)}
   .livet tbody tr:hover td{background:var(--surface2)}
   .livet td.dmg{white-space:normal;text-align:left;min-width:110px;max-width:190px;font-size:14px;line-height:1.3}
   .livet td.pen{font-size:14px}
@@ -203,7 +203,7 @@
     <button id="reloadAll" title="지금 보고 있는 화면의 데이터를 다시 읽습니다">↻ 새로고침</button><button class="popcur" title="지금 보고 있는 화면(탭)을 별도 창(팝업)으로 띄웁니다. 탭을 바꾼 뒤 누르면 그 탭이 팝업으로 뜹니다">⧉ 팝업</button>
     <span id="shareBox" style="display:none"></span>
     <button id="fitBtn" title="누를 때마다 바뀝니다. 한눈에 보기 = 라이브 타이밍을 스크롤 없이 한 화면에 맞춤 · 크게 보기 = 글자와 카드를 크게, 아래로 스크롤">화면</button>
-    <a class="nav" href="/guide" target="_blank" title="처음 쓰는 분을 위한 사용법 (새 탭)" style="font-size:14px;padding:3px 10px">❓ 사용법</a>
+    <a class="nav" href="/guide" target="_blank" title="처음 쓰는 분을 위한 사용법 (새 탭)" style="font-size:14px;padding:3px 10px">? 사용법</a>
     <button id="helpBtn"title="과거 기록 파일이 어디에 있고 어떻게 불러오는지">기록 파일 경로 안내</button>
     <label class="sub" style="cursor:pointer" id="dirLbl" title="레코더가 꺼져 있을 때: Pits n' Giggles 의 data 폴더나 TeamRadio 의 laps 폴더를 선택"><input type="file" id="dir" webkitdirectory multiple style="display:none"><span class="pill">📁 기록 폴더 열기</span></label>
     <label class="sub" style="cursor:pointer"><input type="file" id="imp" accept=".json,.zip,.gz" multiple style="display:none"><span class="pill">받은 파일 불러오기</span></label>
@@ -693,7 +693,7 @@ function drawChart(c){
   else { const xs=niceStep(x1-x0,8); for(let v=Math.ceil(x0/xs)*xs; v<=x1; v+=xs) g.fillText(Math.round(v)+'m', X(v), H-10); }
   chartTitle(g,W,c);
   if(c.key==='delta'){ const FB='bold 12px "Segoe UI","Malgun Gothic",sans-serif';
-    g.textAlign='left'; g.font=FB; g.fillStyle=C.a; g.fillText('▲ 이 위쪽 = A가 앞서 있음',PAD.l+6,T0+9); g.fillStyle=C.b; g.fillText('▼ 이 아래쪽 = B가 앞서 있음',PAD.l+6,T0+ph-9);
+    g.textAlign='left'; g.font=FB; g.fillStyle=C.a; if(Y(0)-T0>24) g.fillText('▲ 이 위쪽 = A가 앞서 있음',PAD.l+6,T0+9); g.fillStyle=C.b; if(T0+ph-Y(0)>24) g.fillText('▼ 이 아래쪽 = B가 앞서 있음',PAD.l+6,T0+ph-9);   // 한쪽만 앞선 랩은 그쪽 안내만 (0 선과 겹치지 않게)
     // strip: in each section, who gained and how much (blue = A gained there, orange = B gained there)
     const sy=PAD.t, sh=30; g.textAlign='right'; g.font='11px "Segoe UI","Malgun Gothic",sans-serif'; g.fillStyle='#c4c8cf'; g.fillText('구간별',PAD.l-6,sy+9); g.fillText('이득',PAD.l-6,sy+22);
     g.textAlign='center'; g.font='bold 13px "Segoe UI","Malgun Gothic",sans-serif';
@@ -991,7 +991,7 @@ function renderCompare(){
   const maxAbs=Math.max(0.05,...cmp.segs.map(s=>Math.abs(s.loss)));
   const dm=(v)=> v==null?'–':(Math.abs(v)<1?'0':sgn0(v))+' m';
   $('corners').querySelector('tbody').innerHTML = cmp.segs.map((s,i)=>{
-    const wPct=Math.abs(s.loss)/maxAbs*50, bar = s.loss>=0 ? `left:50%;width:${wPct}%;background:${C.loss}` : `right:50%;width:${wPct}%;background:${C.gain}`;
+    const wf=Math.abs(s.loss)/maxAbs/2, q=v=>`calc((100% - 72px) * ${v.toFixed(3)}`, bar = s.loss>=0 ? `left:${q(.5)} + 64px);width:${q(wf)});background:${C.loss}` : `right:${q(.5)} + 8px);width:${q(wf)});background:${C.gain}`;   // 숫자는 왼쪽, 막대는 그 오른쪽 (서로 가리지 않게)
     const c = s.apex!=null;
     return `<tr data-i="${i}"><td><b>${s.name}</b> <span class="sub">${s.start}–${s.end}m</span></td><td class="barcell"><span class="bar" style="${bar}"></span><span class="barval">${sgn(s.loss)}</span></td>`+
       `<td>${c?dm(s.dBrake):'–'}</td><td title="${c?esc(turnTitle(s)):''}">${c?turnCell(s):'–'}</td><td>${c?Math.round(s.mA.vmin)+' → '+Math.round(s.mB.vmin)+' ('+sgn0(s.dV)+')':'–'}</td><td>${c?dm(s.dThr):'–'}</td><td>${sgn0(s.vendB-s.vendA)} km/h</td><td>${cmp.bothTel?Math.round(s.uA.full)+' → '+Math.round(s.uB.full):'–'}</td><td>${cmp.bothTel?s.uA.brkDist+' → '+s.uB.brkDist:'–'}</td><td>${s.uA.dep!=null||s.uB.dep!=null?(s.uA.dep!=null?s.uA.dep.toFixed(2):'–')+' → '+(s.uB.dep!=null?s.uB.dep.toFixed(2):'–'):'–'}</td><td class="diag">${esc(s.diag)}</td></tr>`; }).join('');
@@ -1906,8 +1906,8 @@ function drawWeather(j){
   // 세로 배치: 시간 · 아이콘 · 날씨 이름 | 온도 꺾은선(노면 · 기온) | 강수 확률 꺾은선
   const top=62, free=Hh-top-8, tH=Math.max(30,free*0.36), t0=top+14, t1=t0+tH-28, r0=top+tH+22, r1=Hh-8;
   fc.forEach((f,i)=>{ const x=X(i); if(i){ g.strokeStyle='rgba(255,255,255,.06)'; g.lineWidth=1; g.beginPath(); g.moveTo(Math.round(x-cw/2)+.5,4); g.lineTo(Math.round(x-cw/2)+.5,Hh-4); g.stroke(); }
-    g.fillStyle=f.min?C.text2:C.text; g.font='bold 12px '+F; g.fillText(f.min?'+'+f.min+'분':'지금', x, 10);
-    g.font='22px '+F; g.fillStyle='#fff'; g.fillText(WX[f.weather]||'?', x, 33); g.font='11px '+F; g.fillStyle=C.text; g.fillText(WXK[f.weather]||f.weather, x, 53); });
+    g.fillStyle=f.min?C.text2:C.text; { const tm=f.min?'+'+f.min+'분':'지금'; let tf=12; g.font='bold 12px '+F; while(tf>8.5&&g.measureText(tm).width>cw-3) g.font='bold '+(tf-=.5)+'px '+F; g.fillText(tm, x, 10); }
+    g.font='22px '+F; g.fillStyle='#fff'; g.fillText(WX[f.weather]||'?', x, 33); const wn=WXK[f.weather]||f.weather; let wf=11; g.font=wf+'px '+F; while(wf>9&&g.measureText(wn).width>cw-4) g.font=(wf-=.5)+'px '+F; g.fillStyle=C.text; if(g.measureText(wn).width<=cw-1||!i||f.weather!==fc[i-1].weather) g.fillText(wn, x, 53); });
   g.font='11px '+F; g.textAlign='right'; g.fillStyle=TC; g.fillText('노면',P.l-8,(t0+t1)/2-7); g.fillStyle=AC; g.fillText('기온',P.l-8,(t0+t1)/2+7); g.fillStyle=RC; g.fillText('강수',P.l-8,(r0+r1)/2); g.textAlign='center';
   // 온도
   let lo=1e9, hi=-1e9; for(const f of fc){ lo=Math.min(lo,f.track,f.air); hi=Math.max(hi,f.track,f.air); } if(hi-lo<4){ hi+=2; lo-=2; }
