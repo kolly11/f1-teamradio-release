@@ -344,12 +344,20 @@
   #setupOv thead th { color: var(--text); font-size: 14px; vertical-align: bottom; } #setupOv thead small { display: block; color: var(--dim); font-weight: 400; font-size: 12px; }
   #setupOv tr.grp td { color: var(--text); font-weight: 700; padding-top: 10px; border-bottom-color: transparent; }
   #setupOv td.df { color: var(--yellow); font-weight: 700; }
+  #scOv { position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow: auto; } #scOv.on { display: flex; }
+  #scOv .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 14px; min-width: 520px; max-width: 96vw; } #scOv h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 18px; } #scOv h3 .sp { flex: 1; }
+  #scTabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  #scOv table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; } #scOv th, #scOv td { padding: 2px 11px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; } #scOv th { color: var(--dim); font-weight: 500; font-size: 14px; } #scOv th:nth-child(2), #scOv td:nth-child(2) { text-align: left; }
+  #scOv td:first-child b { font-size: 16px; } #scOv tr.me td { background: rgba(250,204,21,.12); } #scOv tr.out td { opacity: .5; } #scOv i.tm { display: inline-block; width: 4px; height: 15px; border-radius: 2px; margin-right: 8px; vertical-align: -2px; } #scOv .note2 { margin: 10px 0 0; font-size: 13px; color: var(--dim); max-width: 640px; line-height: 1.5; }
+  #qresBtn, #scBtn, #qresClose { white-space: nowrap; flex: none; }
+  #scBtn.live { border-color: var(--yellow); color: var(--yellow); }
   #setupOv .note2 { margin-top: 10px; font-size: 12.5px; color: var(--dim); max-width: 640px; }
 </style>
 <script src="/i18n.js"></script>
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
+<div id="scOv"><div class="box"><h3><span>세이프티카 · VSC 직전 순위</span><span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="scTabs"></div><div id="scBody"></div></div></div>
 <div id="setupOv"><div class="box"><h3>차량 셋업<span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="setupBody"></div>
   <div class="note2">방에 있는 드라이버마다 그 PC의 게임에서 받은 자기 차 셋업입니다(드라이버들 사이에 값이 다르면 노란색). 게임은 다른 사람의 셋업을 가리므로, 드라이버 PC의 TeamRadio 가 게임 데이터를 받고 있어야 보입니다. 셋업을 바꾸면 차고에서 나온 뒤 곧 반영됩니다.</div></div></div>
 <header>
@@ -403,7 +411,7 @@
   <div class="left">
   <section class="card">
     <h2>전체 순위 <span id="count" class="legend"></span>
-      <button class="sm" id="qresBtn" title="저장해 둔 퀄리파잉 · 레이스 결과(최종 순위 · 페널티 · 출발 그리드)를 순위표 아래에 엽니다" style="margin-left:10px">결과</button>
+      <button class="sm" id="qresBtn" title="저장해 둔 퀄리파잉 · 레이스 결과(최종 순위 · 페널티 · 출발 그리드)를 순위표 아래에 엽니다" style="margin-left:10px">결과</button><button class="sm" id="scBtn" style="display:none" title="세이프티카나 버추얼 세이프티카가 나오기 바로 전의 순위 · 간격 · 타이어를 보고, 지금 순위와 견줍니다">SC 직전 순위</button>
       <span class="legend" style="margin-left:14px">기준 드라이버</span><select id="focusSel" title="고른 드라이버 기준으로 시간 차 · 타이어 마모 예측 · 피트 예측 · 트랙 맵을 봅니다. 순위표의 행을 눌러도 됩니다."></select><span id="spec2Box" style="display:none"><span class="legend" style="margin-left:10px">비교 드라이버</span><select id="spec2Sel" title="D2 자리에 둘 드라이버. 관전 중인데 두 번째 드라이버가 없거나, D2 가 리타이어했을 때 나옵니다"></select></span><span class="drvpick" id="drvPick" style="display:none" title="드라이버가 2명일 때: 드라이버 카드 · 엔지니어 알림 · 타이어 마모 · 피트 예측에 누구를 보일지 고릅니다"></span>
       <span class="legend"><i style="background:var(--purple)"></i>전체 최고<i style="background:var(--green)"></i>개인 최고<i style="background:var(--yellow)"></i>개인 최고보다 느림</span>
     </h2>
@@ -729,6 +737,27 @@ let mode = localStorage.getItem('tr.mode') || 'a';
 $('focusSel').addEventListener('change', e => { focus = e.target.value === '' ? null : +e.target.value; e.target.blur(); if (last) render(last); });
 // ---- 셋업 비교 창
 let setupOpen = false;
+// ---- 4.42 세이프티카 · VSC 직전 순위: 드라이버 PC가 발령 순간에 남긴 순위표(st.scs)를 보여 준다
+let scOpen = false, scPick = -1, scSeen = '';
+function scShow(on) { scOpen = on; $('scOv').classList.toggle('on', on); if (on) { scPick = -1; if (last) drawSc(last); } }
+$('scBtn').addEventListener('click', () => scShow(true));
+$('scOv').addEventListener('mousedown', e => { if (e.target.id === 'scOv' || e.target.closest('[data-close]')) scShow(false); });
+$('scTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && last) { scPick = +b.dataset.k; drawSc(last); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && scOpen) scShow(false); });
+function drawSc(resp) {
+  const st = resp.view || {}, l = st.scs, set = (id, h) => { const el = $(id); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } };
+  if (!l || !l.length) { set('scTabs', ''); set('scBody', '<div class="note2" style="font-size:15px">' + (l ? '이번 레이스에는 아직 세이프티카나 VSC 가 나오지 않았습니다. 나오면 그 직전 순위가 여기에 자동으로 남습니다.' : '이 드라이버의 PC 에서 직전 순위를 보내지 않고 있습니다. 그 PC 의 TeamRadio 를 4.42 이상으로 업데이트해야 합니다.') + '</div>'); return; }
+  const key = st.uid + '|' + l[l.length - 1].at; if (key !== scSeen) { scSeen = key; scPick = -1; }   // 새로 나오면 가장 최근 것을 보여 준다
+  const k = scPick >= 0 && scPick < l.length ? scPick : l.length - 1, r = l[k], now = new Map((st.cars || []).map(c => [c.i, c])), team = resp.team || [];
+  set('scTabs', l.map((q, n) => '<button class="sm' + (n === k ? ' on' : '') + '" data-k="' + n + '">' + (q.sc === 2 ? 'VSC' : '세이프티카') + ' · ' + q.lap + '랩</button>').join(''));
+  const sec = ms => '+' + (ms / 1000).toFixed(3); let pv = 0;
+  set('scBody', '<table><thead><tr><th>직전 순위</th><th>드라이버</th><th>선두와 차이</th><th>앞차와 차이</th><th>타이어</th><th>피트</th><th>지금 순위</th></tr></thead><tbody>' + r.cars.map(a => {
+    const [i, name, tm, pos, gap, dn, pit, ty, age, stops, rs] = a, c = now.get(i), out = rs !== 2 && rs !== 3, T = TYRES[ty], d = c ? pos - c.pos : 0, me = i === st.player || team.some(t => t.sum && t.sum.car && c && t.sum.car.num === c.num && t.sum.car.team === c.team);
+    const iv = gap - pv; if (!out) pv = gap; const outNow = c && (c.rs === 4 || c.rs === 5 || c.rs === 7);
+    return '<tr class="' + (me ? 'me' : '') + (out ? ' out' : '') + '"><td><b>' + pos + '</b></td><td><i class="tm" style="background:' + ((TEAMS[tm] || ['', '#94a3b8'])[1]) + '"></i>' + esc(name || 'Car ' + (i + 1)) + '</td><td>' + (out ? 'DNF' : pos === 1 ? '<span class="dim">리더</span>' : dn > 0 ? '+' + dn + '랩' : gap > 0 ? sec(gap) : '—') + '</td><td>' + (out || pos === 1 || iv <= 0 ? '—' : sec(iv)) + '</td><td>' +
+      (T ? '<span class="tyre" style="border-color:' + T[1] + ';color:' + T[1] + '">' + T[0] + '</span>' + age + '랩' : '—') + '</td><td>' + (pit ? '<span class="yellow">피트 중</span>' : stops + '회') + '</td><td>' + (!c ? '—' : outNow ? 'DNF' : '<b>' + c.pos + '</b> ' + (d ? '<span class="' + (d > 0 ? 'green">▲' : 'red">▼') + Math.abs(d) + '</span>' : '<span class="dim">＝</span>')) + '</td></tr>'; }).join('') +
+    '</tbody></table><div class="note2">발령되기 바로 전에 게임이 보낸 순위입니다. 노란 줄은 우리 드라이버이고, 화살표는 직전 순위와 견준 지금 순위입니다.</div>');
+}
 $('setupBtn').addEventListener('click', () => { setupOpen = true; $('setupOv').classList.add('on'); if (last) drawSetup(last); });
 $('setupOv').addEventListener('mousedown', e => { if (e.target.id === 'setupOv' || e.target.closest('[data-close]')) { setupOpen = false; $('setupOv').classList.remove('on'); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && setupOpen) { setupOpen = false; $('setupOv').classList.remove('on'); } });
@@ -1762,6 +1791,7 @@ function teamPanel(resp, cars, s, x) {
 function render(resp) {
   last = resp;
   if (setupOpen) drawSetup(resp);
+  if (scOpen) drawSc(resp);
   const st = resp.view || {};
   const s = st.session, cars = (st.cars || []).slice().sort((a, b) => a.pos - b.pos);
   const team = resp.team || [];
@@ -1776,6 +1806,7 @@ function render(resp) {
   // 내 게임에 아직 세션이 없을 때(방에 막 들어옴 · 메뉴): 팀원이 보낸 같은 주말 예보를 바로 보여 준다
   if (!s) { const sm = team.map(t => t.sum || {}).find(x => x.fc && x.fc.length); if (sm) { const ps = { type: sm.type, track: sm.fcTrack }; const g = wxGroups([], sm.type, sm.fcTrack, team); window.__lastWx = [ps, g]; drawWx(ps, g); } }
   const race = !!s && s.type >= 15 && s.type <= 17;
+  { const b = $('scBtn'); b.style.display = race ? '' : 'none'; b.classList.toggle('live', race && (s.sc === 1 || s.sc === 2)); if (!race && scOpen) scShow(false); }
   const qm = mode === 'q' || (mode === 'a' && !!s && !race);   // 퀄리파잉 화면으로 볼지
   $('mA').className = mode === 'a' ? 'on' : ''; $('mQ').className = mode === 'q' ? 'on' : ''; $('mR').className = mode === 'r' ? 'on' : '';
   $('mA').textContent = '자동' + (mode === 'a' && s ? (race ? ' (레이스)' : ' (퀄리)') : '');
