@@ -11,6 +11,7 @@
 <script src="/i18n.js"></script>
 <script src="/trackmaps.js"></script>
 <script src="/scene3d.js"></script>
+<script src="/mate.js"></script>
 <link rel="stylesheet" href="theme.css">
 <style>
   :root { --a:#338ced; --b:#e76624; --loss:#eb6263; --gain:#0aac23; }
@@ -71,7 +72,7 @@
   #tMarks i.h { background: rgba(255, 45, 45, .28); box-shadow: none; border-radius: 3px; }   /* 맞닿기 앞뒤 0.7초: 접촉으로 이어지는 구간 */
   #tMarks i.p { min-width: 3px; width: 3px; background: #ffd60a; box-shadow: 0 0 5px rgba(255, 214, 10, .7); top: -3px; bottom: -3px; }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
-  body.lap > header, body.lap #liveBox, body.lap #recBox, body.lap #modeRow, body.lap #toHit { display: none !important; } body:not(.lap) #lapBox { display: none; }
+  body.lap > header, body.lap #liveBox, body.lap #recBox, body.lap #modeRow, body.lap #mateBox, body.lap #toHit { display: none !important; } body:not(.lap) #lapBox { display: none; }
   body.lap #wrap { grid-template-columns: 210px minmax(0,1fr) 320px; padding: 6px; gap: 8px; }
   #lapBox .it { padding: 4px 8px; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 6px; font-size: 13.5px; } #lapBox .it b { font-variant-numeric: tabular-nums; }
   .gainT { color: #4ade80; } .lossT { color: #ff7a70; }
@@ -88,6 +89,7 @@
 <div id="wrap">
   <div class="card" id="side">
     <div class="row" style="margin-top:0" id="modeRow"><button id="mLive" class="on" title="지금 달리는 차들의 이동 경로를 실시간으로 봅니다">● 실시간</button><button id="mRec" title="저장된 사고를 골라 다시 봅니다">사고 기록</button><button id="reload" title="사고 목록을 다시 읽습니다">↻</button></div>
+    <div id="mateBox"><div class="secn">팀메이트 사고</div><select id="fMate" style="width:100%" title="같은 팀 드라이버가 얽힌 사고만 모았습니다. 고르면 바로 그 충돌을 엽니다"></select></div>
     <div id="liveBox">
       <div class="secn">기준 차량</div>
       <select id="refCar" style="width:100%"></select>
@@ -212,6 +214,35 @@ function carAt(c, fr) {   // 보간한 위치 · 방향
 const PX = (c, q) => S.flip ? -c.d.x[q] : c.d.x[q];
 // 4.37 화면에 그릴 때만 쓰는 부드러운 경로. 기록은 초당 20번이고 온라인 차의 위치는 조금씩 튀므로, 앞뒤 0.2초를 곡선으로 맞춰 자리와 속도를 구하고 그 사이를 곡선으로 잇는다.
 // 기록에서 0.35 m 넘게 벗어나지 않으며, 과실 판단은 언제나 기록값(carAt)으로 한다
+// 4.41 저배속에서도 매끄럽게: 기록된 자리 전체를 지나는 가장 매끄러운 곡선을 구한다(위치 오차와 가속도 변화를 함께 줄이는 3차 벌점 방식 + 이어지는 스플라인).
+// 기록에서 20 cm 넘게 벗어나려는 곳(충돌 · 스핀)은 기록 쪽으로 다시 당기고, 35 cm 를 넘지 않는다
+// 기록된 시각은 게임 화면 한 장(1/60초)만큼 앞뒤로 어긋난 칸이 섞여 있고, 그 어긋남은 모든 차가 같다. 「움직인 거리 ÷ 속도」의 가운데 값으로 칸 사이의 실제 시간을 다시 잰다 (그릴 때만 쓴다)
+function visTime(D) {
+  if (D.vt) return D.vt; const n = D.n, t = D.t; if (D.meta.live || D.meta.lapMode || n < 30) return D.vt = t; const T = new Float64Array(n), e = new Float32Array(n);
+  for (let i = 1; i < n; i++) { const g = t[i] - t[i - 1], a = []; for (const c of D.cars) { const d = c.d; if (d.x[i] == null || d.x[i - 1] == null || !(d.spd[i] > 80) || !(d.spd[i - 1] > 80)) continue; const q = Math.hypot(d.x[i] - d.x[i - 1], d.z[i] - d.z[i - 1]) / ((d.spd[i] + d.spd[i - 1]) / 7.2); if (Math.abs(q - g) < 0.04) a.push(q); } a.sort((p, q) => p - q); T[i] = T[i - 1] + (a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : g); }
+  for (let i = 0; i < n; i++) e[i] = t[i] - t[0] - T[i]; const s = smoothArr(smoothArr(e, 20), 20), o = new Array(n); for (let i = 0; i < n; i++) o[i] = Math.max(i ? o[i - 1] + 0.008 : -1e9, Math.min(t[i] + 0.03, Math.max(t[i] - 0.03, t[0] + T[i] + s[i]))); return D.vt = o;
+}
+function bandFit(t, Y, w, mu) {   // (W + mu·D'D) v = W·y 를 띠 행렬로 푼다. D = 세 번 나눈 차
+  const m = t.length, A = [0, 1, 2, 3].map(() => new Float64Array(m)); for (let i = 0; i < m; i++) A[0][i] = w[i];
+  for (let k = 0; k + 3 < m; k++) { const c = [0, 0, 0, 0]; for (let j = 0; j < 4; j++) { let p = 1; for (let i = 0; i < 4; i++) if (i !== j) p *= t[k + j] - t[k + i]; c[j] = 6 / p; } for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) A[i - j][k + i] += mu * c[i] * c[j]; }
+  for (let i = 0; i < m; i++) for (let b = Math.min(3, i); b >= 0; b--) { const j = i - b; let s = A[b][i]; for (let q = Math.max(0, i - 3); q < j; q++) s -= A[i - q][i] * A[j - q][j]; A[b][i] = b ? s / A[0][j] : Math.sqrt(Math.max(1e-12, s)); }
+  return Y.map(y => { const v = new Float64Array(m); for (let i = 0; i < m; i++) { let s = w[i] * y[i]; for (let b = 1; b <= 3 && b <= i; b++) s -= A[b][i] * v[i - b]; v[i] = s / A[0][i]; } for (let i = m - 1; i >= 0; i--) { let s = v[i]; for (let b = 1; b <= 3 && i + b < m; b++) s -= A[b][i + b] * v[i + b]; v[i] = s / A[0][i]; } return v; });
+}
+function splSlope(t, v) {   // 이어지는 곳에서 가속도까지 같은 곡선의 기울기
+  const m = t.length, cp = new Float64Array(m), o = new Float64Array(m); let h0 = t[1] - t[0]; cp[0] = 0.5; o[0] = 1.5 * (v[1] - v[0]) / h0;
+  for (let i = 1; i < m; i++) { const l = 1 / h0; if (i === m - 1) { const de = 2 - cp[i - 1]; o[i] = (3 * (v[i] - v[i - 1]) * l - o[i - 1]) / de; break; } const h1 = t[i + 1] - t[i], u = 1 / h1, de = 2 * (l + u) - l * cp[i - 1]; cp[i] = u / de; o[i] = (3 * ((v[i] - v[i - 1]) * l * l + (v[i + 1] - v[i]) * u * u) - l * o[i - 1]) / de; h0 = h1; }
+  for (let i = m - 2; i >= 0; i--) o[i] -= cp[i] * o[i + 1]; return o;
+}
+function visSpline(D, d, r, jump) {
+  const n = D.n, MU = Math.pow(1 / (2 * Math.PI * 1.5), 6); let a = 0;
+  while (a < n) { if (d.x[a] == null) { a++; continue; } let b = a; while (b < n - 1 && d.x[b + 1] != null && !jump(b, b + 1) && D.t[b + 1] - D.t[b] < 0.4) b++;
+    const m = b - a + 1; if (m >= 8) { const vt = visTime(D), t = Float64Array.from(vt.slice(a, b + 1)), base = vt[a]; for (let i = 0; i < m; i++) t[i] -= base;
+      const run = (keys, thr, lim) => { const Y = keys.map(k => Float64Array.from(d[k].slice(a, b + 1))), y0 = Y.map(y => y[0]); Y.forEach((y, q) => { for (let i = 0; i < m; i++) y[i] -= y0[q]; }); const w = new Float64Array(m).fill(1); let V;
+        for (let it = 0; it < 5; it++) { V = bandFit(t, Y, w, MU); let bad = false; for (let i = 0; i < m; i++) { let e = 0; for (let q = 0; q < Y.length; q++) e += (V[q][i] - Y[q][i]) ** 2; e = Math.sqrt(e) / thr; if (e > 1) { bad = true; w[i] = Math.min(1e5, w[i] * (1 + 3 * e * e)); } } if (!bad) break; }
+        keys.forEach((k, q) => { for (let i = 0; i < m; i++) { const o = V[q][i] - Y[q][i]; V[q][i] = Y[q][i] + o * lim / Math.max(lim, Math.abs(o)); } const s = splSlope(t, V[q]); for (let i = 0; i < m; i++) { r[k][a + i] = V[q][i] + y0[q]; r['d' + k][a + i] = s[i]; } }); };
+      run(['x', 'z'], 0.2, 0.35); run(['y'], 0.08, 0.12); run(['fx', 'fz'], 0.05, 0.12); }
+    a = b + 1; }
+}
 function visTrack(D, c) {
   const d = c.d; if (c.r && c.r.src === d.y) return c.r; const n = D.n, t = D.t, K = ['x', 'y', 'z', 'fx', 'fz'], lim = [0.35, 0.12, 0.35, 0.12, 0.12], r = { src: d.y, brk: d.brk, dist: d.dist }; for (const k of K) { r[k] = new Array(n).fill(null); r['d' + k] = new Float32Array(n); }
   const jump = (a, b) => Math.hypot(d.x[b] - d.x[a], d.z[b] - d.z[a]) > 6 + (t[b] - t[a]) * 110;   // 순간 이동한 곳은 잇지 않는다
@@ -222,9 +253,11 @@ function visTrack(D, c) {
         let o; if (quad) { o = (b0 * (s2 * s4 - s3 * s3) - s1 * (b1 * s4 - s3 * b2) + s2 * (b1 * s3 - s2 * b2)) / det; dv = (s0 * (b1 * s4 - b2 * s3) - b0 * (s1 * s4 - s3 * s2) + s2 * (s1 * b2 - b1 * s2)) / det; } else { o = 0; dv = (s0 * b1 - s1 * b0) / det; }
         const L = lim[k]; v += o * L / Math.max(L, Math.abs(o)); }
       r[K[k]][q] = v; r['d' + K[k]][q] = dv / 0.25; } }
+  if (!D.meta.live) visSpline(D, d, r, jump);   // 실시간은 기록이 계속 뒤에 붙으므로 짧은 구간만 보는 위의 방식을 그대로 쓴다
   return c.r = r; }
 function carVis(D, c, fr) {
-  const r = visTrack(D, c), i = fr.i, j = Math.min(D.n - 1, i + 1), f = fr.f, d = c.d; if (r.x[i] == null) return null; const k = r.x[j] == null || Math.hypot(d.x[j] - d.x[i], d.z[j] - d.z[i]) > 6 + (D.t[j] - D.t[i]) * 110 ? i : j, h = D.t[j] - D.t[i], f2 = f * f, f3 = f2 * f;
+  const vt = visTime(D); if (vt !== D.t && D.n > 1) { const i0 = fr.i, j0 = Math.min(D.n - 1, i0 + 1), tm = D.t[i0] + (D.t[j0] - D.t[i0]) * fr.f; let q = Math.min(i0, D.n - 2); while (q > 0 && vt[q] > tm) q--; while (q < D.n - 2 && vt[q + 1] <= tm) q++; fr = { i: q, f: Math.max(0, Math.min(1, (tm - vt[q]) / (vt[q + 1] - vt[q]))) }; }
+  const r = visTrack(D, c), i = fr.i, j = Math.min(D.n - 1, i + 1), f = fr.f, d = c.d; if (r.x[i] == null) return null; const k = r.x[j] == null || Math.hypot(d.x[j] - d.x[i], d.z[j] - d.z[i]) > 6 + (D.t[j] - D.t[i]) * 110 ? i : j, h = vt[j] - vt[i], f2 = f * f, f3 = f2 * f;
   const H = a => k === i ? r[a][i] : (2 * f3 - 3 * f2 + 1) * r[a][i] + (f3 - 2 * f2 + f) * h * r['d' + a][i] + (3 * f2 - 2 * f3) * r[a][k] + (f3 - f2) * h * r['d' + a][k], L = a => a[i] + (a[k] - a[i]) * f;
   let fx = H('fx'), fz = H('fz'); const l = Math.hypot(fx, fz); if (l > 1e-3) { fx /= l; fz /= l; } else { fx = 1; fz = 0; } const x = H('x');
   return { x: S.flip ? -x : x, y: H('y'), z: H('z'), fx: S.flip ? -fx : fx, fz, v: L(c.v), thr: L(d.thr) || 0, brk: L(d.brk) || 0, str: (S.flip ? -1 : 1) * (L(d.str) || 0), bat: c.bat && d.bat[i] != null ? L(d.bat) : null };
@@ -606,8 +639,8 @@ function buildCarBody() {
   m.tube([[1.05, 0, 0.545], [1.05, 0, 0.64]], 0.006, 8);   // 속도 측정 관
   return new Float32Array(m.v);
 }
-function buildWheel(r, hw) {   // 바퀴 가운데가 원점, 축은 y. 타이어는 어깨가 둥글고 옆면에 색 띠, 가운데는 매끈한 휠 커버
-  const m = meshBuilder(), N = 40, prof = [[-1, 0.87], [-0.985, 0.93], [-0.90, 0.975], [-0.70, 1.0], [0.70, 1.0], [0.90, 0.975], [0.985, 0.93], [1, 0.87]];
+function buildWheel(r, hw, seg) {   // 바퀴 가운데가 원점, 축은 y. 타이어는 어깨가 둥글고 옆면에 색 띠, 가운데는 매끈한 휠 커버
+  const m = meshBuilder(), N = seg || 40, prof = [[-1, 0.87], [-0.985, 0.93], [-0.90, 0.975], [-0.70, 1.0], [0.70, 1.0], [0.90, 0.975], [0.985, 0.93], [1, 0.87]];
   const pt = (k, j) => { const a = j / N * Math.PI * 2; return [Math.cos(a) * r * prof[k][1], hw * prof[k][0], Math.sin(a) * r * prof[k][1]]; };
   const nm = (k, j) => { const a = j / N * Math.PI * 2, p0 = prof[Math.max(0, k - 1)], p1 = prof[Math.min(prof.length - 1, k + 1)], dy = (p1[0] - p0[0]) * hw, dr = (p1[1] - p0[1]) * r; return m.norm([Math.cos(a) * dy, -dr, Math.sin(a) * dy]); };
   for (let k = 0; k + 1 < prof.length; k++) for (let j = 0; j < N; j++) m.quadN(pt(k, j), pt(k, j + 1), pt(k + 1, j + 1), pt(k + 1, j), nm(k, j), nm(k, j + 1), nm(k + 1, j + 1), nm(k + 1, j), 7);
@@ -624,17 +657,20 @@ function gpuCheck() {
   try { if (GLX.gl) { const gl = GLX.gl, e = gl.getExtension('WEBGL_debug_renderer_info'); soft = SOFT_GL.test(String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } } catch (e) { }
   let off = false; try { off = sessionStorage.getItem('tr.gpuMsg') === '0'; } catch (e) { } if (!soft || off) return;
   const ua = navigator.userAgent, url = /Edg\//.test(ua) ? 'edge://settings/system' : /Chrome\//.test(ua) ? 'chrome://settings/system' : '', el = $('gpuMsg');
-  el.innerHTML = '<div><b>3D 화면이 느린 까닭: 브라우저의 그래픽 가속이 꺼져 있습니다.</b><br><span>그래픽카드 대신 CPU 로 그리고 있어 화면이 끊겨 보입니다. 기록에는 문제가 없습니다.</span><br>' + (url ? '<span>켜는 방법: 주소창에</span> <code>' + url + '</code> <span>을 넣고 「그래픽 가속 사용」을 켠 뒤 브라우저를 다시 시작하세요.</span>' : '<span>브라우저 설정에서 「그래픽 가속」 또는 「하드웨어 가속」을 켠 뒤 브라우저를 다시 시작하세요.</span>') + '</div><button type="button">닫기</button>';
+  el.innerHTML = '<div><b>브라우저의 그래픽 가속이 꺼져 있어 3D 화질을 낮춰 재생합니다.</b><br><span>그래픽카드 대신 CPU 로 그리고 있습니다. 가속을 켜면 화면이 더 선명하고 부드러워집니다. 기록에는 문제가 없습니다.</span><br>' + (url ? '<span>켜는 방법: 주소창에</span> <code>' + url + '</code> <span>을 넣고 「그래픽 가속 사용」을 켠 뒤 브라우저를 다시 시작하세요.</span>' : '<span>브라우저 설정에서 「그래픽 가속」 또는 「하드웨어 가속」을 켠 뒤 브라우저를 다시 시작하세요.</span>') + '</div><button type="button">닫기</button>';
   el.hidden = false; el.querySelector('button').onclick = () => { el.hidden = true; try { sessionStorage.setItem('tr.gpuMsg', '0'); } catch (e) { } SZ.r = null; schedule(); }; SZ.r = null; schedule();
 }
 function glInit() { if (GLX.ok !== null) return GLX.ok; glMake(); gpuCheck(); return GLX.ok; }
 function glMake() {
-  try { const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, stencil: true, alpha: false, preserveDrawingBuffer: true }); if (!gl) throw 0;
-    const mk = (vs, fs) => { const p = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + GL_COMMON + (/shadow\(vW\)|hides\(/.test(src) ? SGL.common : '') + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, nm); } return { p, u }; };
+  // 4.41 CPU 로 그리는 브라우저에서는 처음부터 가볍게 그린다: 계단 줄이기 · 잡음 무늬 끄기, 바퀴 단순하게, 먼 나무 빼기, 3D 해상도 낮춤
+  try { const p = document.createElement('canvas').getContext('webgl2'); if (p) { const e = p.getExtension('WEBGL_debug_renderer_info'); GLX.lite = SOFT_GL.test(String(p.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : p.RENDERER))); const l = p.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } } catch (e) { }
+  if (GLX.lite) GLX.q = 0.75;
+  try { const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: !GLX.lite, stencil: true, alpha: false, preserveDrawingBuffer: !GLX.lite }); if (!gl) throw 0;
+    const mk = (vs, fs) => { const p = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + (GLX.lite ? GL_COMMON.replace(/float vnoise\(vec2 p\)\{.*\}/, 'float vnoise(vec2 p){ return 0.5; }') : GL_COMMON) + (/shadow\(vW\)|hides\(/.test(src) ? SGL.common : '') + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, nm); } return { p, u }; };
     const vao = (data, sizes, dyn) => { const a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); if (data) gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); const st = sizes.reduce((x, y) => x + y, 0) * 4; let off = 0; sizes.forEach((sz, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, sz, gl.FLOAT, false, st, off); off += sz * 4; }); gl.bindVertexArray(null); return { a, b, n: data ? data.length / (st / 4) : 0, st: st / 4 }; };
     Object.assign(GLX, { mkVao: vao, cv, gl, bg: mk(GL_SRC.bgV, GL_SRC.bgF), trk: mk(GL_SRC.trkV, GL_SRC.trkF), msh: mk(GL_SRC.mshV, GL_SRC.mshF), fla: mk(GL_SRC.flaV, GL_SRC.flaF), ter: mk(SGL.terV, SGL.terF), obj: mk(SGL.objV, SGL.objF), tre: mk(SGL.treV, SGL.treF), tNull: sceneTex(gl, 1, 1, new Uint8Array([0]), gl.NEAREST) });
     GLX.vBg = vao(new Float32Array([-1, -1, 3, -1, -1, 3]), [2]); GLX.vTrk = vao(null, [3, 4, 1], true); GLX.vRib = vao(null, [3, 4, 2], true);
-    GLX.vCar = vao(buildCarBody(), [3, 3, 1]); GLX.vWf = vao(buildWheel(WHEELS[0][2], WHEELS[0][3]), [3, 3, 1]); GLX.vWr = vao(buildWheel(WHEELS[2][2], WHEELS[2][3]), [3, 3, 1]);
+    GLX.vCar = vao(buildCarBody(), [3, 3, 1]); GLX.vWf = vao(buildWheel(WHEELS[0][2], WHEELS[0][3], GLX.lite ? 14 : 40), [3, 3, 1]); GLX.vWr = vao(buildWheel(WHEELS[2][2], WHEELS[2][3], GLX.lite ? 14 : 40), [3, 3, 1]);
     GLX.ok = true; } catch (e) { GLX.ok = false; GLX.err = String(e && e.message || e); console.warn('WebGL 사용 불가:', GLX.err); }
   return GLX.ok;
 }
@@ -668,7 +704,7 @@ function pathGeo(D) {
     if (k < 2) { let lt = -1e9; part('dir', q => { if (r.x[q] == null || D.t[q] - lt < 0.5) return; lt = D.t[q]; const p = at(q); seg(p, [p[0] + sx * r.fx[q] * 3, p[1], p[2] + r.fz[q] * 3], 0.09, [1, 1, 1, 0.8], 0, 0.09); }); } });
   return D.pg = { flip: S.flip, R, parts, data: new Float32Array(v) }; }
 function glDraw(D, st, fr, bd, W, H, scn) {
-  const X = GLX, gl = X.gl, cvs = X.cv, dpr = Math.min(2, window.devicePixelRatio || 1) * (X.q || 1), pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  const X = GLX, gl = X.gl, cvs = X.cv, dpr = Math.min(2, window.devicePixelRatio || 1) * Math.min(X.q || 1, X.lite ? Math.max(0.3, Math.sqrt(260000 / (W * H)) / Math.min(2, window.devicePixelRatio || 1)) : 1), pw = Math.round(W * dpr), ph = Math.round(H * dpr);
   if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
   gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   const real = scn && bd && bd.real ? sceneGpu(bd.real) : null, env = trackEnv(D.meta.track), C = CAMV, A0 = st[0], gy = real ? real.gy : (A0 ? A0.y : 0) - 0.4, foc = S.tgt, plain = scn ? 0 : 1;
@@ -706,10 +742,10 @@ function glDraw(D, st, fr, bd, W, H, scn) {
     gl.uniform3f(u.uO, s.x, y0, s.z); gl.uniform3fv(u.uA, A); gl.uniform3fv(u.uB, B); gl.bindVertexArray(X.vCar.a); gl.drawArrays(gl.TRIANGLES, 0, X.vCar.n);
     for (const w of WHEELS) { const front = w[0] > 0, dl = front ? (s.str || 0) * 0.33 * STEER_SIGN : 0, cd = Math.cos(dl), sd = Math.sin(dl), va = front ? X.vWf : X.vWr;
       gl.uniform3f(u.uO, s.x + A[0] * w[0] + B[0] * w[1], y0 + w[2] + A[1] * w[0] + B[1] * w[1], s.z + A[2] * w[0] + B[2] * w[1]); gl.uniform3f(u.uA, A[0] * cd + B[0] * sd, A[1] * cd + B[1] * sd, A[2] * cd + B[2] * sd); gl.uniform3f(u.uB, -A[0] * sd + B[0] * cd, -A[1] * sd + B[1] * cd, -A[2] * sd + B[2] * cd); gl.bindVertexArray(va.a); gl.drawArrays(gl.TRIANGLES, 0, va.n); } };
-  const list = D.cars.map((c, k) => ({ c, s: st[k] })).filter(o => o.s && !o.c.hide);
+  const list = D.cars.map((c, k) => ({ c, s: st[k] })).filter(o => { if (!o.s || o.c.hide) return false; const q = [o.s.x - C.pos[0], o.s.y - C.pos[1], o.s.z - C.pos[2]], z = q[0] * C.f[0] + q[1] * C.f[1] + q[2] * C.f[2], sx = q[0] * C.r[0] + q[2] * C.r[2]; o.z = z; return z > -8 && Math.abs(sx) < Math.max(z, 0) * W / 2 / C.fl * 1.1 + 12; });   // 화면 밖의 차는 그리지 않는다
   for (const o of list) { o.tl = [0, 0]; if (!real) continue; const s = o.s, y = s.y - 0.33, h = (a, b) => bd.real.surf(s.x + s.fx * a - s.fz * b, s.z + s.fz * a + s.fx * b, y).h; const a = (h(1.6, 0) - h(-1.7, 0)) / 3.3, b = (h(0, 0.8) - h(0, -0.8)) / 1.6; if (Math.abs(h(0, 0) - y) < 0.12 && Math.abs(a) < 0.3 && Math.abs(b) < 0.35) o.tl = [a, b]; }   // 오르막 · 기울어진 길에 맞춰 차를 눕힌다
   gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-  for (const o of list) carDraw(o, true);
+  for (const o of list) if (!GLX.lite || o.z < 70) carDraw(o, true);
   gl.disable(gl.STENCIL_TEST); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true);
   for (const o of list) carDraw(o, false);
   if (real) { gl.enable(gl.BLEND); gl.depthMask(false); sceneObjDraw(real, use, env, foc, 2); gl.depthMask(true); gl.disable(gl.BLEND); }   // 철망은 비쳐 보이게 마지막에
@@ -858,9 +894,9 @@ function hudGraph(g, D, c, x, y, w, h) {
   for (const [a, col] of [[c.d.brk, '#ff453a'], [c.d.thr, '#35c759']]) { g.strokeStyle = col; g.beginPath(); let on = false, last = null; for (let i = 0; i < D.n && t[i] <= t1; i++) { if (t[i] < t1 - T - 0.3) continue; if (c.d.x[i] == null || a[i] == null) { on = false; last = null; continue; } on ? g.lineTo(X(t[i]), Y(a[i])) : g.moveTo(X(t[i]), Y(a[i])); on = true; last = a[i]; } if (last != null) g.lineTo(x + w, Y(last)); g.stroke(); }
   g.restore();
 }
-// 초당 장면 수. 계속 45 아래로 떨어지면 3D 해상도만 한 단계 낮춘다 (글자와 수치는 그대로)
+// 초당 장면 수. 계속 50(가벼운 모드는 56) 아래로 떨어지면 3D 해상도만 한 단계 낮춘다 (글자와 수치는 그대로)
 const FPS = { l: 0, a: [], v: 0, bad: 0 };
-function fpsMark(now) { const e = now - FPS.l; FPS.l = now; if (!(e > 0 && e < 150)) { FPS.a = []; return; } FPS.a.push(e); if (FPS.a.length < 30) return; const av = FPS.a.reduce((p, q) => p + q, 0) / FPS.a.length; FPS.a = []; FPS.v = Math.round(1000 / av); FPS.bad = FPS.v < 45 ? FPS.bad + 1 : 0; if (FPS.bad >= 4 && !document.hidden) { FPS.bad = 0; GLX.q = Math.max(0.55, (GLX.q || 1) * 0.8); } }
+function fpsMark(now) { const e = now - FPS.l; FPS.l = now; if (!(e > 0 && e < 1500)) { FPS.a = []; FPS.s = 0; return; } FPS.a.push(e); FPS.s = (FPS.s || 0) + e; if (FPS.a.length < 30 && !(FPS.a.length >= 5 && FPS.s > 600)) return; const av = FPS.a.reduce((p, q) => p + q, 0) / FPS.a.length; FPS.a = []; FPS.s = 0; FPS.v = Math.round(1000 / av); FPS.bad = FPS.v < (GLX.lite ? 56 : 50) ? FPS.bad + 1 : 0; if (FPS.bad >= (GLX.lite ? 1 : 3) && !document.hidden) { FPS.bad = 0; GLX.q = Math.max(GLX.lite ? 0.34 : 0.5, (GLX.q || 1) * (GLX.lite ? 0.88 : 0.8)); } }
 let raf = 0; function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 
 // ---------------------------------------------------------------- 랩 비교 3D: 랩 비교 화면에서 넘겨받은 두 랩(A = 기준, B = 내 랩)을 트랙 위에 올린다
@@ -872,7 +908,7 @@ window.lapLoad = lapLoad;
 // 4.37 AI 제안: 랩 비교 화면이 계산해 둔 제안 랩을 받아 세 번째 차(주행선)로 올린다
 function lapAi() { const h = lapHost(); let r = null; try { r = h && h.lap3dCoach ? h.lap3dCoach() : null; } catch (e) { } LAP.aiSt = r ? r.st : 'no'; if (r && r.st === 'ok' && r.src === LAP.src) { if (LAP.ai !== r) { LAP.ai = r; return true; } } return false; }
 window.lapCoach = () => { if (lapAi()) lapBuild(true); else { LAP.cur = -2; schedule(); } };
-function lapSeek(m) { if (!LAP.R || !S.data) return; S.tNow = Math.max(0, Math.min(S.data.t1, LAP.R[0].t[Math.max(0, Math.min(LAP.L, Math.round(m)))] / 1000)); S.follow = true; $('oFollow').checked = true; schedule(); }
+function lapSeek(m) { if (!LAP.R || !S.data) return; S.tNow = Math.max(0, Math.min(S.data.t1, LAP.R[0].ts[Math.max(0, Math.min(LAP.L, Math.round(m)))] / 1000)); S.follow = true; $('oFollow').checked = true; schedule(); }
 window.lapSeek = lapSeek;
 const lapGo = k => { const c = LAP.corners[k]; if (c) lapSeek(Math.max(0, (c.mA.brake != null ? c.mA.brake : c.start) - 90)); };
 function lapRes(lap, n) {   // 1 m 격자로 맞춘다. 쓰로틀 · 브레이크 · 핸들은 % 그대로
@@ -882,6 +918,8 @@ function lapRes(lap, n) {   // 1 m 격자로 맞춘다. 쓰로틀 · 브레이�
   let any = false; for (let i = 0; i < n; i += 7) if (out.spd[i] > 1) { any = true; break; }
   if (!any) for (let i = 0; i < n; i++) { const a = Math.max(0, i - 5), b2 = Math.min(n - 1, i + 5), dt = (out.t[b2] - out.t[a]) / 1000; out.spd[i] = dt > 0 ? (b2 - a) / dt * 3.6 : 0; }   // 텔레메트리 비공개: 거리 · 시간으로 속도를 구한다
   if (lap.ers && lap.ers.length === m && lap.ers.some(v => v > 0)) { out.bat = new Float32Array(n); let q = 0; for (let i = 0; i < n; i++) { while (q < m - 2 && d[q + 1] < i) q++; const f = Math.max(0, Math.min(1, (i - d[q]) / Math.max(1e-6, d[q + 1] - d[q]))); out.bat[i] = Math.min(1, (lap.ers[q] + (lap.ers[q + 1] - lap.ers[q]) * f) / 4000); } }   // 배터리 잔량 0~1
+  // 4.41 그릴 때 쓰는 시각: 랩 시계는 한 장면(1/60초)쯤 어긋나 저장되어 천천히 돌리면 차가 빨라졌다 느려졌다 해 보인다. 속도로 시각을 쌓고, 기록된 시각과의 차이는 천천히 맞춘다
+  { const T = new Float64Array(n), e = new Float32Array(n); for (let i = 1; i < n; i++) T[i] = T[i - 1] + 3600 / Math.max(10, (out.spd[i] + out.spd[i - 1]) / 2); for (let i = 0; i < n; i++) e[i] = out.t[i] - T[i]; const s = smoothArr(smoothArr(e, 60), 60), o0 = out.t[0] - T[0] - s[0]; out.ts = new Float64Array(n); for (let i = 0; i < n; i++) out.ts[i] = Math.max(i ? out.ts[i - 1] + 0.5 : -1e9, T[i] + s[i] + o0 * Math.max(0, 1 - i / 120)); }
   out.tel = !!(lap.meta && lap.meta.hasTel !== false) && any; out.ped = false; for (let i = 0; i < n; i += 5) if (out.thr[i] > 0 || out.brk[i] > 0) { out.ped = true; break; }   // 상대 차 랩은 페달 기록이 0 뿐인 경우가 있다
   return out; }
 // 턴 인 (4.38): 그 코너에서 가장 많이 꺾은 자리부터 거꾸로 되짚어, 같은 방향으로 꺾기 시작한 곳(최대 각의 35%)과 꺾는 빠르기(20% → 80% 에 걸린 시간)를 잰다
@@ -909,7 +947,7 @@ function lapBuild(keep) {
   const mk = () => ({ x: new Array(N), y: new Array(N).fill(0), z: new Array(N), fx: new Array(N), fz: new Array(N), spd: new Array(N), thr: new Array(N), brk: new Array(N), str: new Array(N), dist: new Float32Array(N) });
   const dA = mk(), dB = mk(), dC = RC ? mk() : null;
   const put = (o, q, R, pos) => { const i = Math.max(0, Math.min(n - 2, Math.floor(pos))), f = Math.max(0, Math.min(1, pos - i)), v = k => R[k][i] + (R[k][i + 1] - R[k][i]) * f; o.x[q] = v('x'); o.z[q] = v('z'); o.y[q] = v('y'); o.spd[q] = v('spd'); o.thr[q] = v('thr') / 100; o.brk[q] = v('brk') / 100; o.str[q] = v('str') / 100; o.dist[q] = pos; if (R.bat) (o.bat = o.bat || new Array(N).fill(null))[q] = v('bat'); };
-  let ia = 0, ib = 0, ic = 0; const posAt = (R, ms, i) => { while (i < n - 2 && R.t[i + 1] < ms) i++; return [i, i + Math.max(0, Math.min(1, (ms - R.t[i]) / Math.max(1e-6, R.t[i + 1] - R.t[i])))]; };
+  let ia = 0, ib = 0, ic = 0; const posAt = (R, ms, i) => { const s = R.ts; while (i < n - 2 && s[i + 1] < ms) i++; return [i, i + Math.max(0, Math.min(1, (ms - s[i]) / Math.max(1e-6, s[i + 1] - s[i])))]; };
   for (let q = 0; q < N; q++) { t[q] = q * dt; const ms = t[q] * 1000; let pa, pb; [ia, pa] = posAt(RA, ms, ia); put(dA, q, RA, pa); if (LAP.sync === 'dist') pb = pa; else [ib, pb] = posAt(RB, ms, ib); put(dB, q, RB, pb); if (dC) { let pc = pa; if (LAP.sync !== 'dist') [ic, pc] = posAt(RC, ms, ic); put(dC, q, RC, pc); } }
   for (const o of dC ? [dA, dB, dC] : [dA, dB]) for (let q = 0; q < N; q++) { const a = Math.max(0, q - 1), b2 = Math.min(N - 1, q + 1), vx = o.x[b2] - o.x[a], vz = o.z[b2] - o.z[a], l = Math.hypot(vx, vz); if (l > 1e-4) { o.fx[q] = vx / l; o.fz[q] = vz / l; } else { o.fx[q] = q ? o.fx[q - 1] : 1; o.fz[q] = q ? o.fz[q - 1] : 0; } }
   const nm = m => (m.driver || '?') + (m.lap ? ' L' + m.lap : '');
@@ -1363,7 +1401,8 @@ function frJudge(D, E, J) {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.jtabs button'); if (!b) return; const j = b.dataset.j; localStorage.setItem('tr.incJudge', j);
   document.querySelectorAll('.jtabs button').forEach(x => x.classList.toggle('on', x.dataset.j === j)); const f = $('verdict'), r = $('verdictRb'); if (f) f.hidden = j !== 'fia'; if (r) r.hidden = j !== 'rb'; });
 // 한 기록 안의 충돌 고르기
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.hitb'), D = S.data; if (!b || !D || !D.hits) return; pickHit(D, +b.dataset.k); S.hudPick = [null, null]; S.camCar = null; S.off = [0, 0]; S.hd = null; S.playing = false; $('play').textContent = '▶ 재생'; S.tNow = Math.max(D.t0, D.tHit - 3); $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; markBar(D); schedule(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.hitb'), D = S.data; if (b && D && D.hits) hitGo(D, +b.dataset.k); });
+function hitGo(D, k) { pickHit(D, k); S.hudPick = [null, null]; S.camCar = null; S.off = [0, 0]; S.hd = null; S.playing = false; $('play').textContent = '▶ 재생'; S.tNow = Math.max(D.t0, D.tHit - 3); $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; markBar(D); schedule(); }
 const lapNm = n => window.TR_LANG === 'en' ? 'Lap ' + n : n + '랩';   // 몇 번째 랩 (영어 사전의 「#랩」은 개수라 5 laps 로 나왔다)
 function evHtml(D) {
   bandSync(D); D.jc = null; const E = evidence(D), m = D.meta, AJ = allJudge(D);
@@ -1444,10 +1483,28 @@ function liveLoop(now) { const D = S.data; if (S.mode === 'live' && D && D.meta.
 requestAnimationFrame(liveLoop); pollLive(); setInterval(pollLive, 2000);   // 끊겼을 때 다시 시작
 if (window.TR_MATE) for (const a of document.querySelectorAll('header .mainnav a.nav')) { const b = a.getAttribute('href'); if (b === '/') continue; const i = b.indexOf('#'); a.href = (i < 0 ? b : b.slice(0, i)) + '?mate=' + window.TR_MATE + (i < 0 ? '' : b.slice(i)); }
 async function loadList() {
-  S.listErr = ''; $('hStat').textContent = SRC; try { const r = await fetch('/api/incident/list', { cache: 'no-store' }); if (!r.ok) { S.listErr = whyFail(r); throw r; } const txt = await r.text(); const out = []; for (const line of txt.split('\n')) { if (!line.trim()) continue; try { out.push(JSON.parse(line)); } catch (e) { } } S.list = out.filter(m => !onlyCut(m)).reverse(); } catch (e) { S.list = []; }
+  S.listErr = ''; $('hStat').textContent = SRC; try { const r = await fetch('/api/incident/list', { cache: 'no-store' }); if (!r.ok) { S.listErr = whyFail(r); throw r; } const txt = await r.text(); const out = []; for (const line of txt.split('\n')) { if (!line.trim()) continue; try { out.push(JSON.parse(line)); } catch (e) { } } S.list = out.filter(m => !onlyCut(m)).reverse(); S.all = S.list; mateFill(); } catch (e) { S.list = []; }
   const ss = [...new Set(S.list.map(m => m.session))], sel = $('fSess'), pv = sel.value; sel.innerHTML = '<option value="">모든 세션 (' + S.list.length + '건)</option>' + ss.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join(''); if (ss.includes(pv)) sel.value = pv;
   fillFilters(); renderList();
 }
+// ---- 4.41 팀메이트 사고: 나와 같은 팀인 차가 얽힌 사고만 모아 한 번에 연다
+function matesIn(m) {   // 이 사고에 얽힌 팀메이트 차 번호. 예전 기록에 내 팀이 없으면 같은 세션의 다른 기록에서 찾는다
+  const cars = m.cars || []; let t = m.pteam; if (t == null && !cars.some(c => c.i === m.player)) for (const o of S.all || []) if (o.session === m.session && o.player === m.player) { const c = (o.cars || []).find(x => x.i === o.player); t = o.pteam != null ? o.pteam : c && c.team; if (t != null) break; }
+  return MATE.find(cars, m.player, t).map(c => c.i).filter(i => (m.refs || []).includes(i));
+}
+function mateFill() {
+  const el = $('fMate'), l = (S.all || []).filter(m => matesIn(m).length), g = new Map(); for (const m of l) { if (!g.has(m.session)) g.set(m.session, []); g.get(m.session).push(m); }
+  const row = m => { const nm = i => { const c = (m.cars || []).find(x => x.i === i); return c ? c.name : '?'; }, w = matesIn(m), hit = (m.events || []).find(e => e.type === 'COLL' && e.b >= 0 && (w.includes(e.a) || w.includes(e.b))), ot = hit ? (w.includes(hit.a) ? hit.b : hit.a) : -1; return `<option value="${esc(m.file)}">${esc((m.date || '').slice(11, 16))}${m.lap ? ' ' + lapNm(m.lap) : ''} · ${esc(hit ? nm(w.includes(hit.a) ? hit.a : hit.b) + ' ↔ ' + nm(ot) : w.map(nm).join(', '))}</option>`; };
+  const h = `<option value="">${l.length ? '팀메이트 사고 고르기 (' + l.length + '건)' : '팀메이트 사고가 없습니다'}</option>` + [...g.values()].map(a => `<optgroup label="${esc((a[0].date || '').slice(5, 10) + ' · ' + (a[0].track || '').replace(/_/g, ' ') + ' · ' + (a[0].sessionType || '').replace(/_/g, ' '))}">${a.map(row).join('')}</optgroup>`).join('');
+  if (el.__h !== h) { el.__h = h; el.innerHTML = h; } el.disabled = !l.length; mateSync();
+}
+function mateSync() { const el = $('fMate'), v = S.mode === 'rec' && S.sel && [...el.options].some(o => o.value === S.sel) ? S.sel : ''; if (el.value !== v) el.value = v; }
+async function openMate(f) {   // 기록 화면으로 바꾸고, 팀메이트가 맞닿은 충돌을 골라 둔다
+  $('fMine').checked = false; for (const id of ['fSess', 'fLap', 'fDrv']) $(id).value = ''; if (S.mode !== 'rec') await setMode('rec', f); else { fillFilters(); await openInc(f); }
+  const D = S.data, m = (S.all || []).find(x => x.file === f); if (!D || S.sel !== f || !m) return; const w = matesIn(m), k = D.hits.findIndex(h => w.includes(h.a) || w.includes(h.b)); if (k > 0) hitGo(D, k);
+  const it = $('list').querySelector('.it.on'); if (it) it.scrollIntoView({ block: 'nearest' });
+}
+$('fMate').onchange = e => { if (e.target.value) openMate(e.target.value); else mateSync(); };
 const invNames = m => (m.refs || []).map(i => (m.cars || []).find(x => x.i === i)).filter(Boolean).map(c => c.name);
 function fillFilters() {   // 랩 · 드라이버 고르기: 세션 → 랩 → 드라이버 순으로 좁혀진다
   const mine = $('fMine').checked, ses = $('fSess').value, base = S.list.filter(m => (!mine || m.mine) && (!ses || m.session === ses));
@@ -1491,15 +1548,15 @@ function markBar(D) {
   if (tips.length) el.parentNode.title = '빨강 = 충돌 구간 · 노랑 = 페널티\n' + tips.join('\n');
 }
 async function openInc(f) {
-  S.sel = f; renderList(); if (!S.scene) S.scnKey = null;
+  S.sel = f; renderList(); mateSync(); if (!S.scene) S.scnKey = null;
   try { const j = await (await fetch('/api/incident/get?f=' + encodeURIComponent(f))).json(); const D = prep(j); S.data = D; S.tNow = Math.max(D.t0, D.tHit - 3); S.playing = false; $('play').textContent = '▶ 재생';
     const a = D.cars[0], s = a ? carAt(a, frameAt(D, D.tHit)) : null; if (s) S.tgt = [s.x, s.y, s.z]; S.camCar = null; S.off = [0, 0]; if (S.cam === 'free') { S.dist = 70; S.pitch = 0.75; }
     $('iTitle').textContent = '사고 분석'; $('iBody').className = ''; $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; markBar(D); loadTrack(D); schedule();
   } catch (e) { $('iBody').innerHTML = '<p class="sub">사고 파일을 읽을 수 없습니다.</p>'; }
 }
-function setMode(m) { if (REC) recStop(); S.mode = m; $('mLive').classList.toggle('on', m === 'live'); $('mRec').classList.toggle('on', m === 'rec'); $('liveBox').style.display = m === 'live' ? '' : 'none'; $('recBox').style.display = m === 'rec' ? '' : 'none'; $('playRow').style.display = m === 'rec' ? '' : 'none';
-  S.playing = false; if (m === 'rec') { S.data = null; S.sel = null; $('iTitle').textContent = '사고 분석'; $('iBody').className = 'sub'; $('iBody').textContent = '왼쪽에서 사고를 고르세요.'; loadList().then(() => { if (S.list.length) openInc(S.list[0].file); }); } else { S.data = null; $('iTitle').textContent = '실시간'; $('iBody').className = 'sub'; $('iBody').textContent = '게임 데이터를 기다리는 중…'; }
-  location.hash = m; schedule(); }
+async function setMode(m, f) { let ld; if (REC) recStop(); S.mode = m; $('mLive').classList.toggle('on', m === 'live'); $('mRec').classList.toggle('on', m === 'rec'); $('liveBox').style.display = m === 'live' ? '' : 'none'; $('recBox').style.display = m === 'rec' ? '' : 'none'; $('playRow').style.display = m === 'rec' ? '' : 'none';
+  S.playing = false; if (m === 'rec') { S.data = null; S.sel = null; $('iTitle').textContent = '사고 분석'; $('iBody').className = 'sub'; $('iBody').textContent = '왼쪽에서 사고를 고르세요.'; ld = loadList().then(() => { const x = S.list.find(q => q.file === f) || S.list[0]; if (x) return openInc(x.file); }); } else { S.data = null; $('iTitle').textContent = '실시간'; $('iBody').className = 'sub'; $('iBody').textContent = '게임 데이터를 기다리는 중…'; }
+  location.hash = m; schedule(); mateSync(); await ld; }
 
 // ---------------------------------------------------------------- 조작
 $('mLive').onclick = () => setMode('live'); $('mRec').onclick = () => setMode('rec'); $('reload').onclick = () => { if (S.mode === 'rec') loadList(); };
@@ -1542,9 +1599,12 @@ $('recBtn').onclick = () => {
   S.tNow = D.t0; draw(); mr.start(500); S.playing = true; $('play').textContent = '❚❚ 일시정지'; S.last = performance.now(); requestAnimationFrame(tick);
 };
 // 새 사고 알림: 5초마다 목록을 확인해, 실시간 화면에서는 버튼으로 알리고 사고 기록 화면에서는 목록을 새로 읽는다
-{ let base = -1; const nb = $('newInc'); nb.onclick = () => { nb.style.display = 'none'; setMode('rec'); };
-  setInterval(async () => { try { const r = await fetch('/api/incident/list', { cache: 'no-store' }); if (!r.ok) return; const n = (await r.text()).split('\n').filter(x => x.trim()).length; if (base < 0) { base = n; return; }
-      if (S.mode === 'lap') return; if (n > base) { if (S.mode === 'live') { nb.textContent = '새 사고 ' + (n - base) + '건 기록됨 — 보기'; nb.style.display = ''; } else { base = n; nb.style.display = 'none'; loadList(); } } else if (n < base) base = n; } catch (e) { } }, 5000); }
+{ let base = -1; const nb = $('newInc'); nb.onclick = () => { nb.style.display = 'none'; if (nb.__f) openMate(nb.__f); else setMode('rec'); };
+  fetch('/state').then(r => r.json()).then(j => { MATE.fromState(j); if (S.all) mateFill(); }).catch(() => { });
+  const poll = async () => { try { const r = await fetch('/api/incident/list', { cache: 'no-store' }); if (!r.ok) return; const ln = (await r.text()).split('\n').filter(x => x.trim()), n = ln.length;
+      if (S.mode !== 'lap' && n !== base) { S.all = ln.map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(m => m && !onlyCut(m)).reverse(); mateFill(); }
+      if (base < 0) { base = n; return; }
+      if (S.mode === 'lap') return; if (n > base) { if (S.mode === 'live') { const add = new Set(ln.slice(base).map(x => { try { return JSON.parse(x).file; } catch (e) { return ''; } })), mm = S.all.find(m => add.has(m.file) && matesIn(m).length); nb.__f = mm ? mm.file : ''; nb.textContent = mm ? '팀메이트 사고 기록됨 — 바로 보기' : '새 사고 ' + (n - base) + '건 기록됨 — 보기'; nb.style.display = ''; } else { base = n; nb.style.display = 'none'; loadList(); } } else if (n < base) base = n; } catch (e) { } }; setTimeout(poll, 300); setInterval(poll, 5000); }
 $('lsDist').onclick = () => { LAP.sync = 'dist'; localStorage.setItem('tr.lapSync', 'dist'); lapBuild(); }; $('lsTime').onclick = () => { LAP.sync = 'time'; localStorage.setItem('tr.lapSync', 'time'); lapBuild(); };
 $('lapList').onclick = e => { const it = e.target.closest('.it'); if (it) lapGo(+it.dataset.k); };
 $('iBody').addEventListener('click', e => { const b = e.target.closest('[data-lk]'); if (b) lapGo(+b.dataset.lk); });

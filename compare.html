@@ -25,7 +25,7 @@
   .hitem b { font-size: 13px; }
   .bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
   .bar label { color: var(--dim); font-size: 14px; margin-right: 4px; }
-  .bar select { min-width: 150px; } #lapUs, #lapThem { min-width: 190px; } #avgBox > button { margin-right: 4px; } #autoTxt { display: inline-block; min-width: 5.6em; text-align: center; font-variant-numeric: tabular-nums; }
+  .bar select { min-width: 150px; } #refSel { max-width: 300px; } #refBox button.on { border-color: var(--yellow); color: var(--yellow); } #lapUs, #lapThem { min-width: 190px; } #avgBox > button { margin-right: 4px; } #autoTxt { display: inline-block; min-width: 5.6em; text-align: center; font-variant-numeric: tabular-nums; }
   #rngBox { white-space: nowrap; margin-left: 8px; padding-left: 12px; border-left: 1px solid var(--line); }
   #rngBox input { width: 58px; box-sizing: border-box; background: #0c0d10; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; text-align: center; margin-right: 4px; appearance: textfield; } #rngBox input::-webkit-inner-spin-button { display: none; } #rngBox input:focus { outline: none; border-color: var(--accent); }
   select, button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; }
@@ -112,6 +112,7 @@
 <script src="trackmaps.js"></script>
 <script src="scene3d.js"></script>
 <script src="coach.js"></script>
+<script src="mate.js"></script>
 </head>
 <body>
 <header>
@@ -128,6 +129,7 @@
   <span><label>세션</label><button id="kQ">퀄리파잉</button> <button id="kR">레이스</button></span>
   <span><label><i class="sw" style="background:var(--us)"></i>우리 드라이버</label><select id="selUs"></select> <select id="lapUs" title="비교할 우리 랩"></select></span>
   <span><label><i class="sw" style="background:var(--them)"></i>상대 드라이버</label><select id="selThem"></select> <select id="lapThem" title="비교할 상대 랩"></select></span>
+  <span id="refBox"><label>기준 바로 고르기</label><button id="refMate" title="같은 팀 드라이버를 상대로 놓습니다. 켜 두면 다음 세션에서도 팀메이트를 자동으로 고릅니다">팀메이트</button> <select id="refSel" title="팀원에게 받은 랩을 기준으로 놓습니다. 내가 랩을 끝낼 때마다 이 기준과 자동으로 비교합니다"></select> <button id="refFile" title="팀원이 보낸 랩 파일(.json)이나 세션 파일(.zip)을 불러와 바로 기준으로 씁니다">받은 파일 불러오기</button><input type="file" id="refImp" accept=".json,.zip,.gz" multiple style="display:none"></span>
   <span id="avgBox" style="display:none"><label>비교할 랩</label><button data-avg="1" title="한 랩끼리 비교합니다. 랩은 드라이버 옆 목록에서 고릅니다">한 랩</button>
     <button data-avg="auto" title="1랩부터 지금까지 끝난 랩을 모두 평균합니다. 랩이 끝날 때마다 자동으로 늘어납니다 (1랩 · 무효 · 피트/SC 랩은 평균에서 제외)">자동 · <span id="autoTxt">1랩 ~ 현재 랩</span> 평균</button>
     <span id="rngBox" title="두 드라이버가 같은 번호로 달린 이 구간의 랩을 평균합니다 (1랩 · 무효 · 피트/SC 랩은 제외)"><label for="rngA">측정 랩</label><input id="rngA" type="number" min="1" max="200" inputmode="numeric" placeholder="1"> ~ <label for="rngB">종료 랩</label><input id="rngB" type="number" min="1" max="200" inputmode="numeric" placeholder="현재"><button id="rngGo">구간 평균</button></span></span>
@@ -311,6 +313,9 @@ function fillSelects() {
   const tm = teamIdx(), tag = i => { const t = tm.find(x => x.idx === i); return t ? '★' + t.tag + ' ' : ''; };
   if (!cars.some(c => c.idx === S.us) && cars.some(c => c.idx === S.info.playerIdx)) S.us = S.info.playerIdx;   // 기록을 보는 PC의 드라이버
   if (!cars.some(c => c.idx === S.us)) { const first = tm.find(t => cars.some(c => c.idx === t.idx)); S.us = first ? first.idx : (S.info && S.info.playerIdx >= 0 ? S.info.playerIdx : (cars[0] ? cars[0].idx : -1)); }
+  const mt = MATE.find(cars.map(c => ({ i: c.idx, name: c.name, team: c.teamId })), S.us).map(c => c.i); for (const t of tm) if (t.idx !== S.us && tm.some(x => x.idx === S.us) && !mt.includes(t.idx) && cars.some(c => c.idx === t.idx)) mt.push(t.idx); S.mates = mt;
+  if (S.mateOn && mt.length && !mt.includes(S.them)) S.them = mt[0];
+  $('refMate').disabled = !mt.length; $('refMate').classList.toggle('on', !S.refFile && S.mateOn && mt.includes(S.them)); $('refMate').textContent = mt.length === 1 ? '팀메이트 · ' + (cars.find(c => c.idx === mt[0]) || {}).name : '팀메이트';
   if (!cars.some(c => c.idx === S.them) || S.them === S.us) {
     const me = cars.find(c => c.idx === S.us), mate = tm.map(t => t.idx);
     const cand = cars.filter(c => c.idx !== S.us && !mate.includes(c.idx));
@@ -320,12 +325,26 @@ function fillSelects() {
   const opts = cars.map(c => `<option value="${c.idx}">${esc(tag(c.idx) + carName(c))}</option>`).join('');
   for (const [id, v] of [['selUs', S.us], ['selThem', S.them]]) { const el = $(id); if (el.dataset.o !== opts) { el.innerHTML = opts; el.dataset.o = opts; } el.value = v; }
   $('rivals').innerHTML = cars.length ? '<span class="cap">상대 바로 고르기</span>' + cars.map(c =>
-    `<span class="chip ${c.idx === S.them ? 'sel' : ''} ${c.idx === S.us ? 'mine' : ''}" data-i="${c.idx}">${esc(tag(c.idx) + carName(c))}${c.laps.length ? '' : ' ·'}</span>`).join('') : '';
+    `<span class="chip ${c.idx === S.them && !S.refFile ? 'sel' : ''} ${c.idx === S.us ? 'mine' : ''}" data-i="${c.idx}">${esc(tag(c.idx) + carName(c))}${c.laps.length ? '' : ' ·'}</span>`).join('') : '';
 }
+// ---- 4.41 기준 바로 고르기: 팀메이트 · 받은 기록
+S.mateOn = localStorage.getItem('tr.cmp.mate') === '1'; S.refFile = ''; S.refIdx = [];
+function refOff(keep) { S.refFile = ''; if (!keep) { S.mateOn = false; localStorage.setItem('tr.cmp.mate', '0'); } S.key = ''; }
+async function refList() { try { const r = await fetch('/api/index', { cache: 'no-store' }); if (!r.ok) return; const out = []; for (const l of (await r.text()).split('\n')) { if (l.indexOf('"file"') < 0) continue; try { const m = MATE.norm(JSON.parse(l)); if (m.rx) out.push(m); } catch (e) { } } S.refIdx = out.concat([...MATE.mem.values()].map(l => l.meta)); } catch (e) { } }
+function refFill() { const s = $('refSel'), tr = S.info && S.info.track || '', o = MATE.options(S.refIdx, tr, '받은 기록 고르기 (' + tr.replace(/_/g, ' ') + ')'); if (s.dataset.o !== o.html) { s.dataset.o = o.html; s.innerHTML = o.html; } s.disabled = !o.n; if (s.value !== S.refFile) s.value = S.refFile; if (S.refFile && s.value !== S.refFile) { S.refFile = ''; s.value = ''; } }
+// 새 세션에서는 이 트랙에서 마지막에 쓴 받은 기록을 다시 기준으로 놓는다 (레이스는 상대 비교가 먼저라 직접 고를 때만)
+function refAuto() { const f = S.info.race ? '' : MATE.refs()[S.info.track]; S.refFile = f && !S.mateOn && S.refIdx.some(m => m.file === f && m.track === S.info.track) ? f : ''; }
+$('refMate').onclick = () => { const on = !(S.mateOn && !S.refFile); S.mateOn = on; localStorage.setItem('tr.cmp.mate', on ? '1' : '0'); S.refFile = ''; S.key = ''; if (on && S.mates && S.mates.length) S.them = S.mates[0]; else S.them = -1; save(); tick(); };
+$('refSel').onchange = e => { const f = e.target.value; if (!f) { refOff(true); if (S.info) MATE.setRef(S.info.track, ''); } else { S.refFile = f; S.key = ''; MATE.setRef(S.info.track, f); } tick(); };
+$('refFile').onclick = () => $('refImp').click();
+async function refLoad(files) { if (!files.length) return; const b = $('refFile'), old = b.textContent; b.disabled = true; b.textContent = '불러오는 중…'; const r = await MATE.load(files); b.disabled = false; b.textContent = old; await refList();
+  const here = r.laps.filter(m => S.info && m.track === S.info.track), top = MATE.best(here.length ? here : r.laps); if (top) MATE.setRef(top.track, top.file); if (here.length && S.info.cars) { S.refFile = top.file; S.key = ''; }
+  const msg = r.err.slice(); if (top && !here.length) msg.push(top.driver + ' · ' + top.track.replace(/_/g, ' ') + ' 랩을 저장했습니다. 이 트랙에서 연습이나 퀄리파잉을 달리면 자동으로 기준이 됩니다.'); if (msg.length) alert(msg.map(x => window.trT ? trT(x) : x).join('\n')); tick(); }
+$('refImp').onchange = e => { const f = [...e.target.files]; e.target.value = ''; refLoad(f); }; MATE.drop(refLoad); refList(); setInterval(refList, 60000);
 if ((localStorage.getItem('tr.cmp.who') || '') !== (window.TR_MATE || '')) { localStorage.setItem('tr.cmp.who', window.TR_MATE || ''); S.us = S.them = -1; localStorage.removeItem('tr.cmp.us'); localStorage.removeItem('tr.cmp.them'); }   // 기록 보기 드라이버를 바꿨으면 「우리 드라이버」도 그 사람으로 다시 고른다
-$('rivals').onclick = e => { const el = e.target.closest('.chip'); if (!el || el.classList.contains('mine')) return; S.them = +el.dataset.i; save(); tick(); };
+$('rivals').onclick = e => { const el = e.target.closest('.chip'); if (!el || el.classList.contains('mine')) return; refOff(); S.them = +el.dataset.i; save(); tick(); };
 $('selUs').onchange = e => { S.us = +e.target.value; save(); tick(); };
-$('selThem').onchange = e => { S.them = +e.target.value; save(); tick(); };
+$('selThem').onchange = e => { refOff(); S.them = +e.target.value; save(); tick(); };
 $('kQ').onclick = () => { S.kind = 'q'; S.lapU = S.lapT = 'auto'; tick(); };
 $('kR').onclick = () => { S.kind = 'r'; S.lapU = S.lapT = 'auto'; tick(); };
 $('lapUs').onchange = e => { S.lapU = e.target.value; tick(); };
@@ -462,15 +481,16 @@ async function tick() {
     if (rs && rs.ok) { try { S.team = (await rs.json()).team || []; } catch (e) { } }
     $('kQ').className = S.info.kind === 'q' ? 'on' : ''; $('kR').className = S.info.kind === 'r' ? 'on' : '';
     $('kQ').disabled = !S.info.hasQ; $('kR').disabled = !S.info.hasR;
-    if (S.info.uid !== S.seenUid) { S.seenUid = S.info.uid; S.lapU = S.lapT = 'auto'; resetRange(); }
+    if (S.info.uid !== S.seenUid) { S.seenUid = S.info.uid; S.lapU = S.lapT = 'auto'; resetRange(); if (S.info.cars) { if (!S.refIdx.length) await refList(); refAuto(); } }
     if (!S.info.cars) { $('hStat').textContent = window.TR_MATE_ERR ? '기록을 불러올 수 없음' : '게임 데이터 대기 중'; S.busy = false; return; }
     $('hTrack').textContent = (S.info.track || '—').replace(/_/g, ' '); $('hType').textContent = (S.info.sessionType || '—').replace(/_/g, ' ');
-    fillSelects();
+    MATE.fromState({ team: S.team }); refFill(); fillSelects();
     loadResult();
-    $('avgBox').style.display = S.info.race ? '' : 'none';
-    const avgOn = S.info.race && S.avg !== 1; for (const b of document.querySelectorAll('#avgBox [data-avg]')) b.classList.toggle('on', b.dataset.avg === String(S.avg)); $('rngGo').classList.toggle('on', S.avg === 'range');
+    $('avgBox').style.display = S.info.race && !S.refFile ? '' : 'none'; $('selThem').style.opacity = S.refFile ? 0.45 : ''; 
+    const avgOn = S.info.race && S.avg !== 1 && !S.refFile; for (const b of document.querySelectorAll('#avgBox [data-avg]')) b.classList.toggle('on', b.dataset.avg === String(S.avg)); $('rngGo').classList.toggle('on', S.avg === 'range');
     if (S.info.race) rangeOf(S.info.cars.find(c => c.idx === S.us), S.info.cars.find(c => c.idx === S.them));
-    $('lapUs').disabled = $('lapThem').disabled = avgOn;
+    $('lapUs').disabled = avgOn; $('lapThem').disabled = avgOn || !!S.refFile;
+    if (S.refFile) { await refTick(); S.busy = false; return; }
     if (avgOn) {
       const u = S.info.cars.find(c => c.idx === S.us), t = S.info.cars.find(c => c.idx === S.them);
       if (u && t) { S.lapU = fillLaps('lapUs', u, S.lapU); S.lapT = fillLaps('lapThem', t, S.lapT); }
@@ -513,6 +533,18 @@ async function tick() {
     $('lapHint').textContent = S.info.kind === 'p' ? '' : (S.info.race ? '레이스: 한쪽 랩만 고르면 상대도 같은 번호의 랩으로 맞춥니다.' : '퀄리파잉: 드라이버마다 랩 번호가 다르니 각각 고르세요. ★ = 베스트 랩');
   } catch (e) { $('hStat').textContent = '프로그램과 연결 안 됨'; }
   S.busy = false;
+}
+// 받은 랩(A)과 내 랩(B): 내가 랩을 끝낼 때마다 다시 비교한다
+async function refTick() {
+  const u = S.info.cars.find(c => c.idx === S.us), m = S.refIdx.find(x => x.file === S.refFile); if (!u || !m) return; S.lapU = fillLaps('lapUs', u, S.lapU);
+  const n = S.lapU === 'best' ? u.best : S.lapU === 'auto' ? (u.laps.length ? u.laps[u.laps.length - 1].n : 0) : +S.lapU, l = u.laps.find(x => x.n === n);
+  $('lapHint').textContent = '기준: ' + m.driver + ' ' + fmtT(m.lapTimeMs) + ' (받은 기록). 상대를 고르면 이 세션의 드라이버와 비교합니다.';
+  if (!l) { $('hStat').textContent = '내 랩을 기다리는 중'; if (!S.cmp || S.uid !== S.info.uid || !S.cmp.ref) wait('받은 기록 <b>' + esc(m.driver) + ' ' + fmtT(m.lapTimeMs) + '</b> 을 기준으로 잡았습니다.<br>한 랩을 처음부터 끝까지 달리면 바로 비교가 나타나고, 랩이 끝날 때마다 새로 바뀝니다.'); S.key = ''; return; }
+  const key = ['ref', S.info.uid, S.us, S.refFile, n, l.ms].join('|');
+  if (key !== S.key) { let A = S.refLap && S.refLap.f === S.refFile ? S.refLap.l : null;
+    if (!A) { if (MATE.mem.has(S.refFile)) A = MATE.mem.get(S.refFile); else { const r = await fetch('/api/lap?f=' + encodeURIComponent(S.refFile)); if (!r.ok) { $('hStat').textContent = '받은 랩 파일을 읽을 수 없습니다'; return; } A = await r.json(); } fixT(A); S.refLap = { f: S.refFile, l: A }; }
+    const B = await getLive(S.us, n); if (!B) return; S.cmp = compare(A, B); S.cmp.ref = true; S.key = key; S.uid = S.info.uid; S.cursor = null; S.hot = -1; render(true); }
+  $('hStat').textContent = S.info.live ? (S.lapU === 'auto' ? '랩이 끝날 때마다 자동 갱신' : '고른 랩으로 고정') : '끝난 세션의 기록';
 }
 function wait(html) { S.cmp = null; $('main').innerHTML = '<div id="wait">' + html + '</div>'; }
 
