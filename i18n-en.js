@@ -4794,5 +4794,9 @@ window.TR_EN = {
 "퀄리파잉이 끝난 뒤 순위 보는 법": "How to see the order after qualifying",
 "세이프티카 · VSC 직전 순위 보기": "See the order before a Safety Car or VSC",
 "레이스에서 「SC 직전 순위」를 누르면 가장 최근 세이프티카나 VSC 가 나오기 바로 전의 순위가 열립니다. 「직전 순위」는 그때 순위, 「지금 순위」의 화살표는 그 뒤로 오르내린 계단입니다.": "In a race, click \"Before SC\" to open the order right before the latest Safety Car or VSC. \"Before\" is the order at that moment, and the arrows under \"Now\" show places gained or lost since.",
-"세이프티카 · VSC 직전 순위 보는 법": "How to see the order before a Safety Car or VSC"
+"세이프티카 · VSC 직전 순위 보는 법": "How to see the order before a Safety Car or VSC",
+"배터리 모드": "Battery mode",
+". NONE = 논(회색 테두리), MEDIUM = 미디움(초록), HOTLAP = 핫랩(노랑), BOOST = 부스트(보라). 비공개 차는 비어 있습니다.": ". NONE (gray outline), MEDIUM (green), HOTLAP (yellow), BOOST (purple). Blank for cars with restricted telemetry.",
+"내 앞뒤 차와의 간격, 타이어와 랩 수, 배터리와 모드, OT, 경고 · 페널티. 몇 대씩 볼지(#~#) 고를 수 있습니다.": "Gap to the cars ahead and behind, tires and laps, battery and its mode, OT, warnings · penalties. You can choose how many cars (#~#) to show.",
+"앞뒤 차와의 간격, 타이어와 랩 수, 배터리와 모드, OT, 경고 · 페널티.": "Gaps to the cars ahead and behind, tyres and lap count, battery and its mode, OT, warnings · penalties."
 };
