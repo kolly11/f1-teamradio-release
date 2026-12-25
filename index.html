@@ -369,6 +369,16 @@
   #setupOv thead th { color: var(--text); font-size: 14px; vertical-align: bottom; } #setupOv thead small { display: block; color: var(--dim); font-weight: 400; font-size: 12px; }
   #setupOv tr.grp td { color: var(--text); font-weight: 700; padding-top: 10px; border-bottom-color: transparent; }
   #setupOv td.df { color: var(--yellow); font-weight: 700; }
+  #stBtn { margin-left: auto; flex: none; padding: 0 9px; line-height: 1.55; } #ppCard > h2 { display: flex; align-items: baseline; gap: 8px; }
+  #stOv { position: fixed; inset: 0; z-index: 94; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow: auto; } #stOv.on { display: flex; }
+  #stOv .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px 16px; width: 1040px; max-width: 96vw; } #stOv h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 18px; } #stOv h3 .sp { flex: 1; } #stOv h3 small { font-size: 14px; font-weight: 400; }
+  #stOv h4 { margin: 16px 0 6px; font-size: 16px; color: var(--accent); } #stOv h4 small { color: var(--dim); font-weight: 400; font-size: 14px; margin-left: 8px; }
+  .stHead { padding: 9px 13px; border-radius: 7px; border: 1px solid var(--green); background: var(--panel2); font-size: 16px; line-height: 1.55; } .stHead.y { border-color: var(--yellow); } .stHead small { display: block; color: var(--dim); font-size: 14px; }
+  #stOv .sw { overflow-x: auto; } #stOv table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; margin-top: 8px; } #stOv th, #stOv td { padding: 6px 9px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; } #stOv th { color: var(--dim); font-weight: 500; font-size: 13.5px; } #stOv th:nth-child(-n+2), #stOv td:nth-child(-n+2) { text-align: left; } #stOv tr.top td { background: rgba(250,204,21,.09); }
+  #stOv table.pl { table-layout: fixed; min-width: 960px; } #stOv .pl th:nth-child(1) { width: 74px; } #stOv .pl th:nth-child(2) { width: 336px; } #stOv .pl th:nth-child(3) { width: 104px; } #stOv .pl th:nth-child(6) { width: 104px; } #stOv .pl th:nth-child(8) { width: 182px; } #stOv .pl td:last-child { padding-left: 0; }
+  .stBar { display: flex; gap: 2px; width: 316px; } .stBar span { min-width: 26px; height: 24px; line-height: 24px; border-radius: 3px; color: #111; font-weight: 700; font-size: 13px; text-align: center; overflow: hidden; white-space: nowrap; }
+  .stOpt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 14px; font-size: 14px; color: var(--dim); } .stOpt label { white-space: nowrap; } .stOpt input { width: 58px; } #stOv .note2 { margin-top: 10px; font-size: 13px; color: var(--dim); line-height: 1.55; }
+  .stAct { display: inline-flex; gap: 5px; } .stTip { margin-top: 8px; font-size: 15px; line-height: 1.6; }
   #scOv { position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow: auto; } #scOv.on { display: flex; }
   #scOv .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 14px; min-width: 520px; max-width: 96vw; } #scOv h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 18px; } #scOv h3 .sp { flex: 1; }
   #scTabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -382,6 +392,9 @@
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
+<div id="stOv"><div class="box"><h3><span>레이스 전략</span><small class="dim" id="stSub"></small><span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="stBody"></div>
+  <div class="stOpt"><span>타이어 차이 (초/랩, 90초 랩 기준)</span><label>소프트 → 미디엄 <input class="num" id="stSm" type="number" step="0.1" min="0" max="3"></label><label>미디엄 → 하드 <input class="num" id="stMh" type="number" step="0.1" min="0" max="3"></label><button class="sm" id="stDef">기본값</button></div>
+  <div class="note2">마모 · 페이스 · 피트 손실로 계산한 예상입니다. 앞차에 막히는 시간, 트랙 리밋, 사고는 들어 있지 않습니다. 비 예보가 있으면 마른 노면이 이어질 때의 값으로 보세요.</div></div></div>
 <div id="scOv"><div class="box"><h3><span>세이프티카 · VSC 직전 순위</span><span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="scTabs"></div><div id="scBody"></div></div></div>
 <div id="cmdBox"><h3>드라이버에게 지시 <span class="sp"></span><button class="sm" id="cmdX">닫기</button></h3><div id="cmdTo"></div><div id="cmdBody"></div><div id="cmdLog"></div></div>
 <div id="sndBox"><h3>알림 소리 <span class="sp"></span><button class="sm" id="sndX">닫기</button></h3>
@@ -484,7 +497,7 @@
       <div class="body" id="wearBody"><div class="dim">레이스 세션에서 표시됩니다.</div></div>
     </section>
     <section class="card" id="ppCard">
-      <h2>피트 예측 <span class="legend" id="ppWho"></span></h2>
+      <h2>피트 예측 <span class="legend" id="ppWho"></span><button class="sm" id="stBtn" style="display:none" title="남은 랩 전체를 놓고 1스톱과 2스톱, 피트할 랩, 타이어를 비교합니다. 두 드라이버가 있으면 누가 먼저 피트할지도 계산합니다">레이스 전략</button></h2>
       <div class="body" id="ppBody"><div class="dim">레이스 세션에서 표시됩니다.</div></div>
       <div class="body" style="border-top:1px solid var(--line)">
         <div class="kv"><span>피트할 랩</span><span><input class="num" id="ppLap" type="number" step="1" min="1" max="200" placeholder="지금"> 랩 끝 <button class="sm" id="ppLapClr">지금</button></span></div>
@@ -497,6 +510,7 @@
   </aside>
 </main>
 <script src="trackmaps.js"></script>
+<script src="strat.js"></script>
 <script>
 const TEAMS = { 0:['Mercedes','#27F4D2'], 1:['Ferrari','#E8002D'], 2:['Red Bull','#3671C6'], 3:['Williams','#64C4FF'], 4:['Aston Martin','#229971'],
   5:['Alpine','#FF87BC'], 6:['Racing Bulls','#6692FF'], 7:['Haas','#B6BABD'], 8:['McLaren','#FF8000'], 9:['Sauber','#52E252'],
@@ -789,6 +803,88 @@ function drawSc(resp) {
       (T ? '<span class="tyre" style="border-color:' + T[1] + ';color:' + T[1] + '">' + T[0] + '</span>' + age + '랩' : '—') + '</td><td>' + (pit ? '<span class="yellow">피트 중</span>' : stops + '회') + '</td><td>' + (!c ? '—' : outNow ? 'DNF' : '<b>' + c.pos + '</b> ' + (d ? '<span class="' + (d > 0 ? 'green">▲' : 'red">▼') + Math.abs(d) + '</span>' : '<span class="dim">＝</span>')) + '</td></tr>'; }).join('') +
     '</tbody></table><div class="note2">발령되기 바로 전에 게임이 보낸 순위입니다. 노란 줄은 우리 드라이버이고, 화살표는 직전 순위와 견준 지금 순위입니다.</div>');
 }
+// ---- 레이스 전략 (4.46): 계산은 strat.js. 열려 있을 때만, 3초마다 또는 랩이 바뀔 때 다시 계산한다
+const STU = { open: false, key: '', at: 0, off: (() => { try { const o = JSON.parse(localStorage.getItem('tr.stOff')); if (o && o.sm >= 0 && o.mh >= 0) return o; } catch (e) { } return Object.assign({}, STRAT.OFF0); })() };
+const T1L = { 16: 'S', 17: 'M', 18: 'H', 7: 'I', 8: 'W' };
+function stShow(on) { STU.open = on; STU.key = ''; $('stOv').classList.toggle('on', on); if (on) { $('stSm').value = STU.off.sm; $('stMh').value = STU.off.mh; if (last) render(last); } }
+$('stBtn').addEventListener('click', () => stShow(true));
+$('stOv').addEventListener('mousedown', e => { if (e.target.id === 'stOv' || e.target.closest('[data-close]')) stShow(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && STU.open) stShow(false); });
+function stOff(sm, mh) { STU.off = { sm, mh }; localStorage.setItem('tr.stOff', JSON.stringify(STU.off)); STU.key = ''; if (last) render(last); }
+for (const id of ['stSm', 'stMh']) $(id).addEventListener('input', () => { const a = parseFloat($('stSm').value), b = parseFloat($('stMh').value); if (a >= 0 && a <= 3 && b >= 0 && b <= 3) stOff(a, b); });
+$('stDef').addEventListener('click', () => { $('stSm').value = STRAT.OFF0.sm; $('stMh').value = STRAT.OFF0.mh; stOff(STRAT.OFF0.sm, STRAT.OFF0.mh); });
+$('stBody').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault();
+  if (b.dataset.lap) { setPpLap(+b.dataset.lap); stShow(false); }
+  else if (b.dataset.to !== undefined) { if (b.dataset.to) CMDU.to = b.dataset.to; CMDU.tyre = b.dataset.ty || ''; stShow(false); cmdShow(true); } });
+// 이 스틴트의 랩당 마모 (네 바퀴 평균)와 가장 닳는 바퀴의 비율: 「타이어 마모 예측」 카드와 같은 실측값을 쓴다
+function wearRate(c, s) { if (!(c.age >= 1)) return null; const m = wearModel(c, s); if (!m) return null; const a = m.rate.reduce((p, v) => p + v, 0) / 4; return a > 0 ? { r: a, q: Math.max(1, Math.min(1.6, Math.max(...m.rate) / a)) } : null; }
+// 이 차의 계산 재료. 마모를 모르는(비공개) 차는 랩 수로 어림한다
+function stInput(c, s, x, li, rt, fast) {
+  const len = s.trackLength || 1, prog = Math.max(0, c.lap - 1 + Math.max(0, Math.min(1, (c.ld || 0) / len))), ty = STRAT.DRY.includes(c.tyre) ? c.tyre : hidden(c) || !c.tyre ? 17 : 0; if (!ty || !(s.totalLaps > 0)) return null;
+  const w0 = tyreW(c), age = (c.age || 0) + prog % 1, wr = wearRate(c, s), own = wr ? Math.max(0.6, Math.min(1.6, wr.r / rt.r[ty])) : 1, rate = {}; for (const k of STRAT.DRY) rate[k] = rt.r[k] * own;
+  const w = w0 != null ? w0 : (c.age != null ? age : prog) * rate[ty], q = wr ? wr.q : 1.27, pace = paceNow(c); if (!(pace > 0)) return null;
+  const cu = c.cu, rain = cu && (cu.includes(7) || cu.includes(8)), must = s.totalLaps >= 10 && !rain && (cu ? cu.length === 1 && (!c.stops || c.cuf <= 1) : !c.stops);
+  let sets = null; if (c.tsN && !fast) { sets = {}; for (const k of STRAT.DRY) { const i = STRAT.IX[k], us = c.tsU[i] - (k === c.tyre ? 1 : 0), l = []; if (c.tsN[i] > 0) l.push({ w: 0, n: c.tsN[i] }); if (us > 0) l.push({ w: c.tsW ? Math.min(60, c.tsW[i]) : 20, n: us }); sets[k] = l; } if (!STRAT.DRY.some(k => sets[k].length && (!must || k !== ty))) sets = null; }
+  return { lap: c.lap, prog, total: s.totalLaps, tyre: ty, w, q, pace, must, sets, rate, off: STU.off, loss: li.loss, lossNow: li.sc ? li.sc.loss : null, maxStops: fast && s.totalLaps < 30 ? 1 : 2, kMul: x.fgk };
+}
+// 결승선까지 걸리는 시간 = 새 타이어 페이스 × 남은 랩 + 전략의 손해. 페이스 차이는 앞차에 막히는 것을 생각해 80%만 반영한다
+function stFinish(o, t, m) { const sc = o.pace / 90, off = o.tyre === 17 ? o.off.sm : o.tyre === 18 ? o.off.sm + o.off.mh : 0, b = o.pace - STRAT.K * o.w * sc * (o.kMul || 1) - off * sc; return (o.total - o.prog) * (m ? m + (b - m) * 0.8 : b) + t; }
+function drawStrat(st, s, cars, x, race, li) {
+  const b = $('stBtn'); b.style.display = race && s.totalLaps > 1 ? '' : 'none'; if (!STU.open) return; if (!race || !s) { stShow(false); return; }
+  const ds = [[x.kl1, x.k1], ['D2', x.k2]].filter(d => d[1] && d[1].rs === 2), key = ds.map(d => d[1].i + ':' + d[1].lap + ':' + d[1].tyre + ':' + d[1].stops + ':' + (d[1]._in ? 1 : 0)).join('|') + '|' + (s.sc || 0) + '|' + st.uid + '|' + li.loss;
+  if (key === STU.key && Date.now() - STU.at < 3000) return; STU.key = key; STU.at = Date.now();
+  putH('stSub', (TRACKS[s.track] || '') + ' · ' + s.totalLaps + '랩' + (li.sc ? ' · ' + li.sc.name + ' 중 (지금 피트하면 손실 ' + li.sc.loss.toFixed(1) + '초)' : ' · 피트 손실 ' + li.loss.toFixed(1) + '초'));
+  if (!ds.length) { putH('stBody', '<div class="stTip dim">달리고 있는 우리 드라이버가 없습니다.</div>'); return; }
+  const act = cars.filter(c => c.rs === 2), rt = STRAT.rates(act, st.wearL, x.wrate, c => { const q = wearRate(c, s); return q ? q.r : 0; }), F = new Map(), field = [];
+  for (const c of act) { const o = stInput(c, s, x, li, rt, true); if (o) field.push([c, o, STRAT.plans(o)[0]]); }
+  const m = (() => { const v = field.map(f => stFinish(f[1], 0) / (f[1].total - f[1].prog || 1)).filter(v => v > 0 && isFinite(v)).sort((p, q) => p - q); return v[v.length >> 1] || 0; })();
+  for (const [c, o, p] of field) if (p) F.set(c.i, stFinish(o, p.t, m) + (c._rem || 0) / 1000);
+  const tag = (k, t) => { const T = TYRES[k] || ['?', '#94a3b8']; return '<span class="tyre" style="border-color:' + T[1] + ';color:' + T[1] + '">' + (t || T[0]) + '</span>'; };
+  const own = [], dName = (d, c) => d + ' · ' + esc((c === x.k1 ? (x.foc || x.p1 ? '' : x.t1 && x.t1.name) : x.t2 && x.t2.name) || nameOf(c));
+  let h = '';
+  for (const [lb, c] of ds) {
+    const o = stInput(c, s, x, li, rt), hd = '<h4>' + dName(lb, c) + '<small>P' + c.pos + ' · ' + c.lap + '랩 · ' + (TYRES[c.tyre] ? tag(c.tyre) : '') + (c.age != null ? c.age + '랩' : '') + '</small></h4>'; h += hd;
+    if (!o) { h += '<div class="stTip dim">' + (c.tyre === 7 || c.tyre === 8 ? '젖은 노면 타이어를 쓰고 있어 마른 노면 전략은 계산하지 않습니다.' : '랩 기록과 마모 값이 쌓이면 계산합니다 (한 랩쯤).') + '</div>'; continue; }
+    if (c._in) { h += '<div class="stTip dim">피트 중입니다. 나오면 새 타이어로 다시 계산합니다.</div>'; continue; }
+    const all = STRAT.plans(o); if (!all.length) { h += '<div class="stTip dim">남은 랩이 없습니다.</div>'; continue; }
+    // 스톱 수마다 가장 빠른 것은 꼭 보이고, 나머지는 빠른 순서로. 순서만 바뀐 같은 타이어 조합은 하나만
+    const seen = new Set(), uniq = all.filter(e => { const q = e.st.slice(1).map(z => z.k).sort().join(); if (seen.has(q)) return false; seen.add(q); return true; });
+    const must = [0, 1, 2].map(n => uniq.find(e => e.stops === n)).filter(Boolean), l = [...new Set(must.concat(uniq.slice(0, 4)))].sort((p, q) => p.t - q.t), top = l[0], alt = l.find(e => e.stops !== top.stops);
+    own.push([lb, c, o, all]);
+    const say = e => !e.stops ? '피트 없이 완주' : e.stops + '스톱 · ' + e.st.slice(0, -1).map((z, i) => z.to + '랩 끝 ' + tag(e.st[i + 1].k)).join(' → ');
+    const fast = STRAT.plans(Object.assign({}, o, { rate: Object.fromEntries(STRAT.DRY.map(k => [k, o.rate[k] * 1.15])) }))[0], slow = STRAT.plans(Object.assign({}, o, { rate: Object.fromEntries(STRAT.DRY.map(k => [k, o.rate[k] * 0.85])) }))[0];
+    const nS = n => n ? n + '스톱' : '노스톱', sure = fast.stops === top.stops && slow.stops === top.stops ? '마모가 15% 빠르거나 느려도 ' + nS(top.stops) + '이 가장 빠릅니다' : fast.stops !== top.stops ? '마모가 15% 더 빠르면 ' + nS(fast.stops) + '이 나아집니다' : '마모가 15% 더 느리면 ' + nS(slow.stops) + '이 나아집니다';
+    const close = alt && alt.d < 3;
+    h += '<div class="stHead' + (close ? ' y' : '') + '"><b>' + say(top) + '</b>' + (alt ? (close ? ' — ' + nS(alt.stops) + '과 ' + alt.d.toFixed(1) + '초 차이라 비슷합니다' : ' — ' + nS(alt.stops) + '보다 약 ' + alt.d.toFixed(0) + '초 빠름') : '') + '<small><span>' + sure + '</span>' + (o.must ? ' · <span>다른 종류의 타이어를 한 번은 써야 합니다</span>' : '') + '</small></div>';
+    h += '<div class="sw"><table class="pl"><thead><tr><th>전략</th><th>스틴트</th><th title="가장 빠른 전략보다 늦게 끝나는 시간">차이</th><th title="첫 피트를 이 사이에 하면 1초 안쪽 차이">첫 피트</th><th title="가장 많이 닳은 바퀴의 마지막 마모">최대 마모</th><th title="첫 피트에서 나온 직후">복귀</th><th title="모든 차가 자기에게 가장 빠른 전략을 쓴다고 볼 때의 대략적인 값">예상 결승</th><th></th></tr></thead><tbody>' + l.map((e, i) => {
+      const p = e.stops ? e.st[0].to : 0, re = p && x.ppc ? ppAt(c, x, p) : null, f = stFinish(o, e.t, m), fp = 1 + [...F].filter(q => q[0] !== c.i && q[1] < f).length;
+      return '<tr class="' + (i ? '' : 'top') + '"><td><b>' + (e.stops ? e.stops + '스톱' : '노스톱') + '</b></td><td><div class="stBar">' + e.st.map(z => '<span style="flex:' + Math.max(0.6, z.to - z.from + 1) + ' 1 0;background:' + TYRES[z.k][1] + '" title="' + z.from + '~' + z.to + '랩 · 마지막 마모 ' + z.end.toFixed(0) + '%">' + T1L[z.k] + ' ' + z.to + '</span>').join('') + '</div></td><td>' + (e.d < 0.05 ? '<b class="green">가장 빠름</b>' : '+' + e.d.toFixed(1) + '초') + '</td><td>' + (e.win ? (e.win[0] === e.win[1] ? e.win[0] : e.win[0] + '~' + e.win[1]) + '랩' : '—') + '</td><td class="' + (e.mx > 75 ? 'red' : e.mx > 60 ? 'yellow' : '') + '">' + e.mx.toFixed(0) + '%</td><td>' + (re ? 'P' + re.pos + (re.ahead && re.ahead.d < 1500 ? ' <span class="orange" title="' + esc(re.ahead.name) + ' 바로 뒤로 복귀">막힘</span>' : '') : '—') + '</td><td>P' + fp + '</td><td>' + (e.stops ? '<span class="stAct"><button class="sm" data-lap="' + p + '" title="이 랩을 피트 예측 카드에 넣습니다">피트 예측</button><button class="sm" data-to="' + esc(c.mateId || '') + '" data-ty="' + T1L[e.st[1].k] + '" title="지시 창을 이 타이어로 엽니다">지시</button></span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  if (own.length === 2) h += stPair(own, st, x, li, dName);
+  const src = STRAT.DRY.map(k => T1L[k] + ' ' + rt.r[k].toFixed(1) + '%' + (rt.src[k] === 'meas' ? '(실측)' : rt.src[k] === 'learn' ? '(누적)' : '(추정)')).join(' · ');
+  h += '<div class="stTip dim" style="font-size:14px">랩당 평균 마모: ' + src + '</div>';
+  putH('stBody', h);
+}
+// 두 드라이버 조율: 같은 랩에 겹쳐 들어가면 뒤차가 기다린다. 나눠 들어가는 것과 어느 쪽이 빠른지, 자리를 바꿀 만한지
+function stPair(own, st, x, li, dName) {
+  const [A, B] = own, a = A[1], b = B[1], gap = Math.abs(a._g - b._g) / 1000, stop = st.pitStop > 0 ? st.pitStop : st.stopSaved > 0 ? st.stopSaved : 2.6, box = stop + 2, r = STRAT.pair(A[3], B[3], gap, box);
+  let h = '<h4>두 드라이버 조율<small>지금 두 차의 간격 ' + (gap > 90 ? '1랩쯤' : gap.toFixed(1) + '초') + '</small></h4>';
+  if (!A[3][0].stops || !B[3][0].stops) h += '<div class="stTip dim">' + (!A[3][0].stops && !B[3][0].stops ? '두 드라이버 모두' : (!A[3][0].stops ? A[0] : B[0]) + ' 은(는)') + ' 더 피트하지 않는 것이 가장 빨라, 순서를 나눌 필요가 없습니다.</div>';
+  else if (r && r.length > 1) {
+    const nm = { same: '같은 랩에 함께', a: A[0] + ' 먼저', b: B[0] + ' 먼저' }, top = r[0], ab = r.filter(e => e.k !== 'same'), same = r.find(e => e.k === 'same');
+    // 차이가 0.5초도 안 되면, 바로 뒤에 다른 팀 차가 붙어 있는 쪽을 먼저 (언더컷 방지)
+    const near = c => { const q = x.ppc.act.filter(o => o !== c && o !== a && o !== b && o._g > c._g).map(o => (o._g - c._g) / 1000); return q.length ? Math.min(...q) : 99; }, na = near(a), nb = near(b), tie = ab.length > 1 && Math.abs(ab[0].t - ab[1].t) < 0.5 && Math.abs(na - nb) > 0.5 && Math.min(na, nb) < 3;
+    const first = tie ? (na < nb ? 'a' : 'b') : ab[0].k; let pick = top.k === 'same' ? top : r.find(e => e.k === first);
+    const kp = r.find(e => e.k === STU.pick); if (kp && kp.d < pick.d + 0.6 && !tie) pick = kp; STU.pick = pick.k;   // 0.6초 안쪽 차이로 추천이 왔다 갔다 하지 않게
+    h += '<div class="stHead"><b>' + nm[pick.k] + '</b> — ' + (pick.k === 'same' ? pick.pa + '랩 끝에 함께' + (pick.wait > 0.05 ? ' (뒤차가 약 ' + pick.wait.toFixed(1) + '초 기다림)' : ' (간격이 넉넉해 기다리지 않음)') : A[0] + ' ' + pick.pa + '랩 · ' + B[0] + ' ' + pick.pb + '랩') +
+      '<small>' + (tie && pick.k !== 'same' ? '두 순서의 차이가 0.5초 안쪽이라, 바로 뒤에 다른 차가 ' + Math.min(na, nb).toFixed(1) + '초로 붙은 쪽을 먼저 넣습니다' : '두 차가 결승선까지 쓰는 시간을 더해 가장 짧은 순서입니다') + '</small></div>';
+    h += '<div class="sw"><table><thead><tr><th>방법</th><th>피트할 랩</th><th>두 차 합계 차이</th><th>뒤차 대기</th></tr></thead><tbody>' + r.map(e => '<tr class="' + (e === pick ? 'top' : '') + '"><td><b>' + nm[e.k] + '</b></td><td>' + A[0] + ' ' + e.pa + '랩 · ' + B[0] + ' ' + e.pb + '랩</td><td>' + (e.d < 0.05 ? '<b class="green">가장 빠름</b>' : '+' + e.d.toFixed(1) + '초') + '</td><td>' + (e.k === 'same' ? (e.wait > 0.05 ? '<span class="orange">약 ' + e.wait.toFixed(1) + '초</span>' : '없음') : '없음') + '</td></tr>').join('') + '</tbody></table></div>';
+    if (same && gap < box) h += '<div class="stTip dim" style="font-size:14px">정지 ' + stop.toFixed(1) + '초에 자리를 비우는 2초를 더해, 간격이 ' + box.toFixed(1) + '초보다 좁으면 뒤차가 기다린다고 봅니다.</div>';
+  } else h += '<div class="stTip dim">둘 중 한 드라이버가 더 피트하지 않아 순서를 나눌 필요가 없습니다.</div>';
+  const F0 = a._g <= b._g ? A : B, R0 = F0 === A ? B : A, f = F0[1], q = R0[1], dv = paceNow(f) - paceNow(q);
+  h += '<div class="stTip"><b>자리 바꾸기</b> — ' + (gap < 2.5 && dv > 0.3 ? '<span class="yellow">' + R0[0] + ' 이(가) ' + gap.toFixed(1) + '초 뒤에서 랩당 약 ' + dv.toFixed(1) + '초 빠릅니다. 바꾸는 것을 생각해 보세요.</span> <button class="sm" data-to="' + esc(f.mateId || '') + '">' + F0[0] + '에게 지시</button>' : '<span class="dim">지금은 필요 없습니다 (' + (gap >= 2.5 ? '두 차가 떨어져 있음' : '뒤에 있는 드라이버가 뚜렷하게 빠르지 않음') + ').</span>') + '</div>';
+  return h;
+}
 // ---- 드라이버에게 지시 (4.45): 문구 이름만 보낸다. 방장 PC가 비밀번호 방인지 · 드라이버가 받기를 켰는지 다시 확인한다
 const CMDS = [['box', '이번 랩 피트', 'r'], ['box1', '다음 랩 피트', 'r'], ['stay', '피트하지 마', 'b'], ['push', '푸시', 'g'], ['attack', '앞차 공격', 'g'], ['defend', '뒷차 방어', 'r'], ['ers', '배터리 아껴', 'y'], ['tyre', '타이어 아껴', 'y'], ['fuel', '연료 아껴', 'y'], ['swap', '팀메이트 양보', 'b'], ['hold', '순위 지켜', 'b'], ['care', '앞쪽 사고 조심', 'r'], ['limit', '트랙 리밋 조심', 'y'], ['good', '잘하고 있어', 'g'], ['cancel', '앞 지시 취소', 'b']];
 const CMD_ERR = { pw: '비밀번호가 있는 방에서만 보낼 수 있습니다. 방을 만들 때 비밀번호를 넣어 주세요', off: '드라이버가 「엔지니어 지시」 오버레이를 켜지 않았습니다', old: '드라이버나 방장의 TeamRadio 가 4.45 보다 옛 버전입니다', gone: '그 드라이버가 방에 없습니다', fast: '1초에 한 번만 보낼 수 있습니다', net: '방장 PC에 연결하지 못했습니다. 다시 눌러 주세요' };
@@ -1020,7 +1116,7 @@ function pitModel(st, cars, s, li) {
 //  타이어 손해(초/랩) = 새 타이어보다 느린 정도. 마모 %로 추정하고, 이번 레이스에서 피트한 차들의 실제 전후 페이스로 보정(FG)
 const FG = [], OUT_WARM = 0.5;   // 새 타이어 첫 랩의 예열 손해(초)
 const tyreW = c => c.wear && c.wear.some(v => v > 0) ? c.wear.reduce((a, v) => a + v, 0) / c.wear.length : null;
-const tyreLossRaw = (c, x, extra) => { const w0 = tyreW(c), w = w0 == null ? (c.age || 0) * x.wrate : w0, r = w0 != null && c.age >= 3 ? w0 / c.age : x.wrate, v = Math.min(100, w + (extra || 0) * r); return 0.010 * v + 0.00018 * v * v; };
+const tyreLossRaw = (c, x, extra) => { const w0 = tyreW(c), w = w0 == null ? (c.age || 0) * x.wrate : w0, r = w0 != null && c.age >= 3 ? w0 / c.age : x.wrate, v = Math.min(100, w + (extra || 0) * r); return STRAT.K * v * (c.best > 0 ? c.best / 90000 : 1); };   // 4.46: 실제 레이스 기록에서 구한 값 (마모 1% = 90초 랩에서 0.047초). 전에는 새 타이어의 이득을 너무 작게 봤다
 const tyreLoss = (c, x, extra) => tyreLossRaw(c, x, extra) * x.fgk;
 function duelCtx(x, act) {
   const r = act.filter(c => c.age >= 3 && tyreW(c) != null).map(c => tyreW(c) / c.age).sort((a, b) => a - b), f = FG.slice().sort((a, b) => a - b);
@@ -1154,7 +1250,7 @@ function engPanel(st, s, cars, x, li) {
       // 바로 앞차를 언더컷할 기회
       if (!eR.inPit && li && c.stops === R.stops && Math.abs(g) <= 4) { const u = duel(R, c, x, li);
         if (u && g < 0 && u.now > 0.3) add(1, '언더컷 기회', '언더컷 가능 (이번 랩 피트 시 ' + duelTxt(u.now) + (R.pp ? ', 복귀 P' + R.pp.pos : '') + ')', 'g');
-        else if (u && g > 0 && u.first < -0.3 && tyreLoss(c, x) > 0.6) add(1, '언더컷 위험', '상대가 먼저 피트하면 ' + duelTxt(u.first)); }
+        else if (u && g > 0 && u.first < -0.3 && tyreLoss(c, x) > 1) add(1, '언더컷 위험', '상대가 먼저 피트하면 ' + duelTxt(u.first)); }
       if ((c.pen || c.dt || c.sg) && Math.abs(g) <= win) { const p = (c.pen ? '+' + c.pen + '초 페널티' : '') + (c.dt ? ' DT×' + c.dt : '') + (c.sg ? ' SG×' + c.sg : '');
         if (g < 0 && c.pen > -g) add(2, '상대 페널티', fresh(e.penAt) + p + ' → 실질적으로 내가 앞 (갭 ' + c.pen + '초 안 유지)', 'g');
         else add(1, '상대 페널티', fresh(e.penAt) + p); }
@@ -2051,7 +2147,7 @@ function render(resp) {
 
   $('ppWho').textContent = s ? (TRACKS[s.track] || '') : '';
   { const inp = $('ppLap'); if (document.activeElement !== inp) { inp.value = ppLap || ''; if (s && s.totalLaps) inp.max = s.totalLaps; } }
-  putH('ppBody', ppPanel(x, race));
+  putH('ppBody', ppPanel(x, race)); drawStrat(st, s, cars, x, race, li);
   if (li) {
     if (document.activeElement !== $('lossIn')) $('lossIn').value = li.loss;
     $('lossSrc').textContent = $('lossSrc').title = (li.sc ? li.sc.name + ' 중 손실 ' + li.sc.loss + '초 (평소보다 ' + li.sc.gain + '초 이득) · ' : '') + li.src;
