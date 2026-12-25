@@ -5242,5 +5242,22 @@ window.TR_EN = {
 "UDP 형식": "UDP Format",
 "26시즌은 2026, F1 25 시즌은 2025": "2026 for the 2026 season, 2025 for the F1 25 season",
 "가운데는 속도, 부스트, 오버테이크, 배터리, 왼쪽은 앞차와 내 이름, 오른쪽은 OT(F1 25 는 DRS), 기어, RPM 입니다. OT 는 OFF = 쓸 수 없음, READY = 쓸 수 있음, ON = 쓰는 중입니다. RECHARGE 와 DEPLOY 는 지금 충전하고 쓰는 세기입니다.": "Centre: speed, boost, overtake and battery. Left: the car ahead and your name. Right: OT (DRS in F1 25), gears and RPM. OT shows OFF = not available, READY = available, ON = in use. RECHARGE and DEPLOY show how hard the battery is charging or deploying right now.",
-"TV pod 시점: 원형 계기의 바깥은 RPM(청록), 왼쪽 안은 브레이크(빨강), 오른쪽 안은 쓰로틀(초록)입니다.": "TV pod view: the outer ring of the dial is RPM (teal), the inner left is brake (red) and the inner right is throttle (green)."
+"TV pod 시점: 원형 계기의 바깥은 RPM(청록), 왼쪽 안은 브레이크(빨강), 오른쪽 안은 쓰로틀(초록)입니다.": "TV pod view: the outer ring of the dial is RPM (teal), the inner left is brake (red) and the inner right is throttle (green).",
+"로열 글라스": "Royal Glass",
+"클래식": "Classic",
+"디자인": "Design",
+"전략 카드": "Strategy cards",
+"전략 카드 넘기기": "Next strategy card",
+"시점과 카드": "Views and cards",
+"그리드 · 언더컷 · 추격 · 타이어 · 전략 · 잃은 시간. 때가 되면 나타남": "Grid, undercut, forecast, tyres, strategy, time lost",
+"디자인은 로열 글라스(검은 유리와 금색 선)와 클래식 중에 고릅니다. 최고 랩은 두 디자인 모두 보라색입니다.": "Choose the design: Royal Glass (black glass with gold lines) or Classic. The fastest lap is purple in both.",
+"레이스에서는 때가 되면 전략 카드가 나옵니다. 스타팅 그리드, 언더컷 위협, 추격 예측, 타이어 수명, 타이어 전략, 잃은 시간을 한 장씩 보여 줍니다. 「전략 카드 넘기기」에 키나 핸들 버튼을 정하면 직접 부를 수 있습니다.": "In a race a strategy card appears when it matters: starting grid, undercut threat, battle forecast, tyre life, tyre strategy and time lost, one at a time. Give \"Next strategy card\" a key or a wheel button to call them yourself.",
+"레이스 중 때에 맞는 카드 한 장이 타워 옆에 나옵니다. 「전략 카드 넘기기」에 키나 핸들 버튼을 정하면 직접 부를 수 있습니다.": "During a race, the card that fits the moment appears beside the tower. Give \"Next strategy card\" a key or a wheel button to call it yourself.",
+". 출발 전에 출발 순서를 6대씩 보여 줍니다.": ". The starting order before the start, six cars at a time.",
+". 뒤차가 이번 랩에 먼저 피트하면 앞설 수 있는지입니다. HIGH 면 앞설 것으로 봅니다.": ". Whether the car behind would get ahead by pitting first this lap. HIGH means it should come out ahead.",
+". 지금 빠르기로 몇 랩 뒤에 1초 안에 들어가는지입니다.": ". How many laps until the car behind is within 1 second at the current rate.",
+". 마모 75% 까지 남은 수명의 추정값입니다. 비공개 차는 「—」로 나옵니다.": ". Estimated tyre life left before 75% wear. Cars with private telemetry show \"—\".",
+". 주변 4대가 쓴 타이어와 랩 수입니다.": ". The tyres and laps used by the four cars around the one on view.",
+". 짧은 거리에서 0.5초 넘게 잃으면 어느 코너에서 얼마나 잃었는지 보여 줍니다.": ". When more than 0.5 seconds is lost over a short distance, it shows how much was lost and in which corner.",
+". 로열 글라스와 클래식 중에 고릅니다. 최고 랩은 둘 다 보라색입니다.": ". Choose Royal Glass or Classic. The fastest lap is purple in both."
 };
