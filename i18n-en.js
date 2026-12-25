@@ -5046,5 +5046,14 @@ window.TR_EN = {
 "중계 시점: 타이밍 타워, 알림 띠, 드라이버 자막, 배틀 박스, 랩 시계.": "Feed view: timing tower, banner, driver caption, battle box and lap clock.",
 "TV pod 시점: 원형 계기의 바깥은 RPM, 왼쪽 안은 브레이크, 오른쪽 안은 쓰로틀입니다.": "TV pod view: on the dial, the outside is RPM, inner left is brake and inner right is throttle.",
 "헤일로의 휜 면을 따라 RPM, 쓰로틀과 브레이크, 속도, 기어, 내 베스트와의 차이, 배터리, 미니 섹터가 나옵니다.": "Along the curved face of the halo: RPM, throttle and brake, speed, gear, delta to your best, battery and mini sectors.",
-"카메라 설정에 따라 헤일로의 자리가 다릅니다. 「위치 · 크기 편집」으로 옮기고 「헤일로 휨」으로 곡선을 맞추세요.": "The halo position depends on your camera settings. Move the HUD with \"Edit position · size\" and match the curve with \"Halo curve\"."
+"카메라 설정에 따라 헤일로의 자리가 다릅니다. 「위치 · 크기 편집」으로 옮기고 「헤일로 휨」으로 곡선을 맞추세요.": "The halo position depends on your camera settings. Move the HUD with \"Edit position · size\" and match the curve with \"Halo curve\".",
+"이름 자막": "Name strap",
+"알림 카드 · 피트 정지": "Cards · pit stop",
+"순위 · 약칭 · 인터벌/리더 갭/타이어/피트 · 깃발 카드": "Position · code · interval/leader gap/tyre/pit · flag card",
+"보고 있는 차의 순위 · 이름 · 팀 · 번호 · 타이어/베스트": "Position · name · team · number · tyre/best of the car on view",
+"지금 랩 · 섹터 · 미니 섹터 · 내 베스트와의 차이": "Current lap · sectors · mini sectors · delta to your best",
+"속도 · 부스트 · 오버테이크 · 배터리 · 앞차 · 기어 · RPM": "Speed · boost · overtake · battery · car ahead · gear · RPM",
+"중계 시점: 타이밍 타워, 알림 카드, 랩 시계, 이름 자막, 배틀 박스.": "Feed view: timing tower, card, lap clock, name strap and battle box.",
+"가운데는 속도, 부스트, 오버테이크, 배터리, 왼쪽은 앞차와 내 이름, 오른쪽은 기어와 RPM 입니다. RECHARGE 와 DEPLOY 는 지금 충전하고 쓰는 세기입니다.": "Centre: speed, boost, overtake and battery. Left: the car ahead and your name. Right: gears and RPM. RECHARGE and DEPLOY show how hard the battery is charging or deploying right now.",
+"알림 카드는 최고 랩, 피트 정지, 페널티, 리타이어, 세이프티카와 깃발 때만 나타납니다.": "Cards appear only for fastest laps, pit stops, penalties, retirements, the safety car and flags."
 };
