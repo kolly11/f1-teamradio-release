@@ -146,7 +146,7 @@ function splitLabel(label) { for (const t of SESSTYPES) if (label === t || label
 async function loadList() {
   const out = [];
   try {
-    const j = await (await fetch('/api/sessions', { cache: 'no-store' })).json();
+    const j = await (await fetch('/api/sessions', { cache: 'no-cache' })).json();
     for (const f of j.own || []) { const m = /^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)_(.+)$/.exec(f); if (!m) continue; const [type, track] = splitLabel(m[6]);
       out.push({ id: 'own:' + f, src: 'own', f, date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, type, track, kind: kindOf(type) }); }
     for (const p of j.png || []) { const m = /([^\/]+)_(\d{4})_(\d\d)_(\d\d)_(\d\d)_(\d\d)_(\d\d)\.json$/.exec(p.f); if (!m) continue; const [type, rest] = splitLabel(m[1]); if (!type) continue;

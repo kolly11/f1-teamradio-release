@@ -330,7 +330,7 @@ function fillSelects() {
 // ---- 4.41 기준 바로 고르기: 팀메이트 · 받은 기록
 S.mateOn = localStorage.getItem('tr.cmp.mate') === '1'; S.refFile = ''; S.refIdx = [];
 function refOff(keep) { S.refFile = ''; if (!keep) { S.mateOn = false; localStorage.setItem('tr.cmp.mate', '0'); } S.key = ''; }
-async function refList() { try { const r = await fetch('/api/index', { cache: 'no-store' }); if (!r.ok) return; const out = []; for (const l of (await r.text()).split('\n')) { if (l.indexOf('"file"') < 0) continue; try { const m = MATE.norm(JSON.parse(l)); if (m.rx) out.push(m); } catch (e) { } } S.refIdx = out.concat([...MATE.mem.values()].map(l => l.meta)); } catch (e) { } }
+async function refList() { try { const r = await fetch('/api/index', { cache: 'no-cache' }); if (!r.ok) return; const out = []; for (const l of (await r.text()).split('\n')) { if (l.indexOf('"file"') < 0) continue; try { const m = MATE.norm(JSON.parse(l)); if (m.rx) out.push(m); } catch (e) { } } S.refIdx = out.concat([...MATE.mem.values()].map(l => l.meta)); } catch (e) { } }
 function refFill() { const s = $('refSel'), tr = S.info && S.info.track || '', o = MATE.options(S.refIdx, tr, '받은 기록 고르기 (' + tr.replace(/_/g, ' ') + ')'); if (s.dataset.o !== o.html) { s.dataset.o = o.html; s.innerHTML = o.html; } s.disabled = !o.n; if (s.value !== S.refFile) s.value = S.refFile; if (S.refFile && s.value !== S.refFile) { S.refFile = ''; s.value = ''; } }
 // 새 세션에서는 이 트랙에서 마지막에 쓴 받은 기록을 다시 기준으로 놓는다 (레이스는 상대 비교가 먼저라 직접 고를 때만)
 function refAuto() { const f = S.info.race ? '' : MATE.refs()[S.info.track]; S.refFile = f && !S.mateOn && S.refIdx.some(m => m.file === f && m.track === S.info.track) ? f : ''; }

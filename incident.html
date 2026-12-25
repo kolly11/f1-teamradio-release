@@ -282,7 +282,7 @@ async function loadTrack(D) {
   const key = (D.meta.track || '') + '|' + (D.meta.trackLength || 0);
   sceneWant(D.meta.track || ''); if (S.trackKey === key) return; S.trackKey = key; S.track = null;
   if (!D.meta.track) return;
-  try { const txt = await (await fetch('/api/index', { cache: 'no-store' })).text(); let best = null;
+  try { const txt = await (await fetch('/api/index', { cache: 'no-cache' })).text(); let best = null;
     for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.track === D.meta.track && m.valid && !m.flashback && m.lapTimeMs > 20000 && !(m.trackLength > 0 && m.trackLength / (m.lapTimeMs / 1000) * 3.6 > 330) && (!best || m.lapTimeMs < best.lapTimeMs)) best = m; } catch (e) { } }
     if (!best) return; const lap = await (await fetch('/api/lap?f=' + encodeURIComponent(best.file))).json();
     if (lap && lap.x && lap.x.length > 50 && S.trackKey === key) { S.track = { x: lap.x, z: lap.z, d: lap.d, spd: lap.spd, t: lap.t, meta: lap.meta || {} }; draw();
@@ -963,7 +963,7 @@ function lapBuild(keep) {
   $('iTitle').textContent = '3D 분석'; lapInfo(-1); schedule();
 }
 async function lapProfile(track, L, pk) {   // 이 랩들에 높이가 없으면 같은 트랙에서 높이가 저장된 랩을 하나 찾아 거리 기준으로 빌려 쓴다
-  try { const txt = await (await fetch('/api/index', { cache: 'no-store' })).text(); let pick = null;
+  try { const txt = await (await fetch('/api/index', { cache: 'no-cache' })).text(); let pick = null;
     for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.hasY && m.track === track && Math.abs((m.trackLength || 0) - L) < 30 && m.lapTimeMs > 20000 && (!pick || (m.valid && !pick.valid) || m.date > pick.date)) pick = m; } catch (e) { } }
     if (!pick) return; const lap = await (await fetch('/api/lap?f=' + encodeURIComponent(pick.file))).json(); if (!lap.y || LAP.profKey !== pk) return;
     const R = lapRes(lap, L + 1); if (!R.hasY) return; LAP.prof = R.y; if (LAP.src) lapBuild(); } catch (e) { } }
@@ -1479,7 +1479,7 @@ function liveLoop(now) { const D = S.data; if (S.mode === 'live' && D && D.meta.
 requestAnimationFrame(liveLoop); pollLive(); setInterval(pollLive, 2000);   // 끊겼을 때 다시 시작
 if (window.TR_MATE) for (const a of document.querySelectorAll('header .mainnav a.nav')) { const b = a.getAttribute('href'); if (b === '/') continue; const i = b.indexOf('#'); a.href = (i < 0 ? b : b.slice(0, i)) + '?mate=' + window.TR_MATE + (i < 0 ? '' : b.slice(i)); }
 async function loadList() {
-  S.listErr = ''; $('hStat').textContent = SRC; try { const r = await fetch('/api/incident/list', { cache: 'no-store' }); if (!r.ok) { S.listErr = whyFail(r); throw r; } const txt = await r.text(); const out = []; for (const line of txt.split('\n')) { if (!line.trim()) continue; try { out.push(JSON.parse(line)); } catch (e) { } } S.list = out.filter(m => !onlyCut(m)).reverse(); S.all = S.list; mateFill(); } catch (e) { S.list = []; }
+  S.listErr = ''; $('hStat').textContent = SRC; try { const r = await fetch('/api/incident/list', { cache: 'no-cache' }); if (!r.ok) { S.listErr = whyFail(r); throw r; } const txt = await r.text(); const out = []; for (const line of txt.split('\n')) { if (!line.trim()) continue; try { out.push(JSON.parse(line)); } catch (e) { } } S.list = out.filter(m => !onlyCut(m)).reverse(); S.all = S.list; mateFill(); } catch (e) { S.list = []; }
   const ss = [...new Set(S.list.map(m => m.session))], sel = $('fSess'), pv = sel.value; sel.innerHTML = '<option value="">모든 세션 (' + S.list.length + '건)</option>' + ss.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join(''); if (ss.includes(pv)) sel.value = pv;
   fillFilters(); renderList();
 }
@@ -1597,7 +1597,7 @@ $('recBtn').onclick = () => {
 // 새 사고 알림: 5초마다 목록을 확인해, 실시간 화면에서는 버튼으로 알리고 사고 기록 화면에서는 목록을 새로 읽는다
 { let base = -1; const nb = $('newInc'); nb.onclick = () => { nb.style.display = 'none'; if (nb.__f) openMate(nb.__f); else setMode('rec'); };
   fetch('/state').then(r => r.json()).then(j => { MATE.fromState(j); if (S.all) mateFill(); }).catch(() => { });
-  const poll = async () => { try { const r = await fetch('/api/incident/list', { cache: 'no-store' }); if (!r.ok) return; const ln = (await r.text()).split('\n').filter(x => x.trim()), n = ln.length;
+  const poll = async () => { try { const r = await fetch('/api/incident/list', { cache: 'no-cache' }); if (!r.ok) return; const ln = (await r.text()).split('\n').filter(x => x.trim()), n = ln.length;
       if (S.mode !== 'lap' && n !== base) { S.all = ln.map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(m => m && !onlyCut(m)).reverse(); mateFill(); }
       if (base < 0) { base = n; return; }
       if (S.mode === 'lap') return; if (n > base) { if (S.mode === 'live') { const add = new Set(ln.slice(base).map(x => { try { return JSON.parse(x).file; } catch (e) { return ''; } })), mm = S.all.find(m => add.has(m.file) && matesIn(m).length); nb.__f = mm ? mm.file : ''; nb.textContent = mm ? '팀메이트 사고 기록됨 — 바로 보기' : '새 사고 ' + (n - base) + '건 기록됨 — 보기'; nb.style.display = ''; } else { base = n; nb.style.display = 'none'; loadList(); } } else if (n < base) base = n; } catch (e) { } }; setTimeout(poll, 300); setInterval(poll, 5000); }

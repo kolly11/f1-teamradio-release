@@ -234,9 +234,9 @@
     body.fit #wearCard:is([data-d="4"],[data-d="5"],[data-d="6"]) > .body:not(#wearBody) :is(input, button) { padding-top: 0; padding-bottom: 0; height: 20px; box-sizing: border-box; } body.fit #wearCard:is([data-d="4"],[data-d="5"],[data-d="6"]) > .body:not(#wearBody) .kv { padding: 0; } body.fit #wearCard:is([data-d="5"],[data-d="6"]) tr.rate { display: none; } body.fit #wearCard[data-d="6"] #wearBody .qmsg { display: none; }   /* 6: 아주 좁은 화면(1600×900 등)의 마지막 단계 */
     body.fit #ppBody { padding: 4px 12px; } body.fit #ppBody .pp + .pp { margin-top: 4px; padding-top: 4px; } body.fit #ppBody .pp h4 { margin: 0 0 1px; font-size: 13.5px; }
     body.fit #ppBody .kv { padding: 1px 0; font-size: 13px; line-height: 1.35; white-space: nowrap; } body.fit #ppBody .kv > span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; } body.fit #ppBody .big { font-size: 17px; line-height: 1.2; }
-    body.fit #ppBody .ppstrip { flex-wrap: nowrap; overflow: hidden; margin: 2px 0; } body.fit #ppCard > .body:not(#ppBody) { padding: 4px 12px; } body.fit #ppCard > .body:not(#ppBody) .kv { padding: 1px 0; }
+    body.fit #ppBody .ppstrip { flex-wrap: nowrap; overflow: hidden; margin: 2px 0; } body.fit #ppCard[data-d="3"] .pplap { padding: 1px 0; } body.fit #ppCard > .body:not(#ppBody) { padding: 4px 12px; } body.fit #ppCard > .body:not(#ppBody) .kv { padding: 1px 0; }
     body.fit #ppCard:is([data-d="2"],[data-d="3"],[data-d="4"],[data-d="5"],[data-d="6"]) #lossSrc { display: none; }
-    body.fit #ppCard:is([data-d="3"],[data-d="4"],[data-d="5"]) :is(#ppBody, .body) .kv { font-size: 12px; line-height: 1.3; padding: 0; } body.fit #ppCard:is([data-d="3"],[data-d="4"],[data-d="5"]) .body :is(input, button) { padding-top: 0; padding-bottom: 0; height: 20px; box-sizing: border-box; } body.fit #ppCard:is([data-d="3"],[data-d="4"],[data-d="5"]) #ppBody .big { font-size: 15px; } body.fit #ppCard:is([data-d="3"],[data-d="4"],[data-d="5"]) #ppBody .pp h4 { font-size: 12.5px; line-height: 1.3; }
+    body.fit #ppCard:is([data-d="3"],[data-d="4"],[data-d="5"]) :is(#ppBody, .body) .kv { font-size: 12px; line-height: 1.3; padding: 0; } body.fit #ppCard:is([data-d="3"],[data-d="4"],[data-d="5"]) .body :is(input, button:not(.pplap)) { padding-top: 0; padding-bottom: 0; height: 20px; box-sizing: border-box; } body.fit #ppCard:is([data-d="3"],[data-d="4"],[data-d="5"]) #ppBody .big { font-size: 15px; } body.fit #ppCard:is([data-d="3"],[data-d="4"],[data-d="5"]) #ppBody .pp h4 { font-size: 12.5px; line-height: 1.3; }
     body.fit #ppCard:is([data-d="4"],[data-d="5"],[data-d="6"]) .ppstrip { display: none; } body.fit #ppCard[data-d="5"] > .body:not(#ppBody) { display: none; }   /* 5: 아주 좁은 화면에서는 아래 설정 입력칸을 접는다 (크게 보기에서 바꿀 수 있음) */
     /* 남는 높이는 아래에 몰리지 않게 두 드라이버 블록 사이 · 위아래로 고르게 나눈다 */
     body.fit #ppCard, body.fit #wearCard { display: flex; flex-direction: column; } body.fit #ppCard > *, body.fit #wearCard > * { flex: none; }
@@ -348,6 +348,17 @@
   #qresCard table td, #qresCard table th { text-align: left; }
   input.num { width: 64px; background: #0a0708; color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font: inherit; }
   /* 셋업 비교 창 (화면 위에 떠서 레이아웃에는 영향 없음) */
+  #cmdBox, #sndBox { position: fixed; right: 16px; bottom: 16px; z-index: 58; display: none; width: 372px; max-width: calc(100vw - 24px); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px 14px; box-shadow: 0 10px 34px rgba(0,0,0,.65); }
+  #cmdBox.on, #sndBox.on { display: block; } #sndBox { width: 330px; }
+  #cmdBox h3, #sndBox h3 { display: flex; align-items: center; margin: 0 0 9px; font-size: 16px; } #cmdBox .sp, #sndBox .sp { flex: 1; }
+  #cmdTo { display: flex; gap: 6px; } #cmdTo button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmdMsg { margin: 9px 0 0; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); font-size: 13.5px; line-height: 1.5; } .cmdMsg.ok { border-color: var(--green); } .cmdMsg.no { border-color: var(--orange); }
+  .cmdG { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 9px; } .cmdG button { padding: 9px 4px; font-weight: 700; font-size: 14px; line-height: 1.25; border-left-width: 4px; } .cmdG button:disabled { opacity: .4; cursor: default; }
+  .cmdG .r { border-left-color: var(--red); } .cmdG .g { border-left-color: var(--green); } .cmdG .y { border-left-color: var(--yellow); } .cmdG .b { border-left-color: var(--blue, #3b9dff); }
+  .cmdT { display: flex; align-items: center; gap: 5px; margin-top: 9px; font-size: 13px; color: var(--dim); } .cmdT button { padding: 3px 9px; font-size: 13px; }
+  #cmdLog { margin-top: 10px; font-size: 13.5px; } #cmdLog div { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); white-space: nowrap; } #cmdLog .m { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } #cmdLog .s0 { color: var(--dim); } #cmdLog .s1 { color: var(--yellow); } #cmdLog .s2 { color: var(--green); font-weight: 700; }
+  #sndBox label { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0; } #sndBox .snOn { font-weight: 700; padding-bottom: 8px; border-bottom: 1px solid var(--line); } #sndBox input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+  .snK { display: flex; align-items: center; } .snK label { flex: 1; min-width: 0; } .snV { display: flex; align-items: center; gap: 10px; margin-top: 8px; } .snV input { flex: 1; min-width: 0; accent-color: var(--accent); } .snV b { width: 44px; text-align: right; } #sndBox .note2 { margin-top: 9px; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
   #setupOv { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow: auto; }
   #setupOv.on { display: flex; }
   #setupOv .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 16px; min-width: 360px; max-width: 96vw; }
@@ -372,6 +383,12 @@
 </head>
 <body>
 <div id="scOv"><div class="box"><h3><span>세이프티카 · VSC 직전 순위</span><span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="scTabs"></div><div id="scBody"></div></div></div>
+<div id="cmdBox"><h3>드라이버에게 지시 <span class="sp"></span><button class="sm" id="cmdX">닫기</button></h3><div id="cmdTo"></div><div id="cmdBody"></div><div id="cmdLog"></div></div>
+<div id="sndBox"><h3>알림 소리 <span class="sp"></span><button class="sm" id="sndX">닫기</button></h3>
+  <label class="snOn"><input type="checkbox" id="snOn"> 이 화면에서 소리 켜기</label>
+  <div id="snKinds"></div>
+  <div class="snV"><span>소리 크기</span><input type="range" id="snVol" min="5" max="100" step="5"><b id="snVolT"></b></div>
+  <div class="note2">소리는 이 브라우저에서만 나고, 고른 값은 다음에도 그대로입니다. 「기준 드라이버」의 바로 앞차 · 뒷차를 봅니다.</div></div>
 <div id="setupOv"><div class="box"><h3>차량 셋업<span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="setupBody"></div>
   <div class="note2">방에 있는 드라이버마다 그 PC의 게임에서 받은 자기 차 셋업입니다(드라이버들 사이에 값이 다르면 노란색). 게임은 다른 사람의 셋업을 가리므로, 드라이버 PC의 TeamRadio 가 게임 데이터를 받고 있어야 보입니다. 셋업을 바꾸면 차고에서 나온 뒤 곧 반영됩니다.</div></div></div>
 <header>
@@ -402,7 +419,7 @@
 </section>
 <div id="topRow">
 <section class="card" id="drvCard">
-  <h2>드라이버 <span class="legend" id="teamInfo"></span><button class="sm" id="setupBtn" style="margin-left:auto;flex:none" title="방에 있는 드라이버들의 차량 셋업을 봅니다 (윙 · 디퍼런셜 · 서스펜션 · 브레이크 · 타이어 공기압)">셋업</button></h2>
+  <h2>드라이버 <span class="legend" id="teamInfo"></span><button class="sm" id="cmdBtn" style="margin-left:auto;flex:none" title="드라이버의 게임 화면에 정해진 문구를 띄웁니다 (이번 랩 피트 · 푸시 · 배터리 아껴 …). 드라이버가 핸들 버튼으로 확인하면 여기에 표시됩니다">지시</button><button class="sm" id="sndBtn" style="flex:none" title="알림 소리: 앞차 · 뒷차 피트, 세이프티카, 내 페널티를 소리로 알려 줍니다">🔕</button><button class="sm" id="setupBtn" style="flex:none" title="방에 있는 드라이버들의 차량 셋업을 봅니다 (윙 · 디퍼런셜 · 서스펜션 · 브레이크 · 타이어 공기압)">셋업</button></h2>
   <div id="team"><div class="note">세션 없음</div></div>
 </section>
 <section class="card" id="wxCard">
@@ -772,6 +789,78 @@ function drawSc(resp) {
       (T ? '<span class="tyre" style="border-color:' + T[1] + ';color:' + T[1] + '">' + T[0] + '</span>' + age + '랩' : '—') + '</td><td>' + (pit ? '<span class="yellow">피트 중</span>' : stops + '회') + '</td><td>' + (!c ? '—' : outNow ? 'DNF' : '<b>' + c.pos + '</b> ' + (d ? '<span class="' + (d > 0 ? 'green">▲' : 'red">▼') + Math.abs(d) + '</span>' : '<span class="dim">＝</span>')) + '</td></tr>'; }).join('') +
     '</tbody></table><div class="note2">발령되기 바로 전에 게임이 보낸 순위입니다. 노란 줄은 우리 드라이버이고, 화살표는 직전 순위와 견준 지금 순위입니다.</div>');
 }
+// ---- 드라이버에게 지시 (4.45): 문구 이름만 보낸다. 방장 PC가 비밀번호 방인지 · 드라이버가 받기를 켰는지 다시 확인한다
+const CMDS = [['box', '이번 랩 피트', 'r'], ['box1', '다음 랩 피트', 'r'], ['stay', '피트하지 마', 'b'], ['push', '푸시', 'g'], ['attack', '앞차 공격', 'g'], ['defend', '뒷차 방어', 'r'], ['ers', '배터리 아껴', 'y'], ['tyre', '타이어 아껴', 'y'], ['fuel', '연료 아껴', 'y'], ['swap', '팀메이트 양보', 'b'], ['hold', '순위 지켜', 'b'], ['care', '앞쪽 사고 조심', 'r'], ['limit', '트랙 리밋 조심', 'y'], ['good', '잘하고 있어', 'g'], ['cancel', '앞 지시 취소', 'b']];
+const CMD_ERR = { pw: '비밀번호가 있는 방에서만 보낼 수 있습니다. 방을 만들 때 비밀번호를 넣어 주세요', off: '드라이버가 「엔지니어 지시」 오버레이를 켜지 않았습니다', old: '드라이버나 방장의 TeamRadio 가 4.45 보다 옛 버전입니다', gone: '그 드라이버가 방에 없습니다', fast: '1초에 한 번만 보낼 수 있습니다', net: '방장 PC에 연결하지 못했습니다. 다시 눌러 주세요' };
+const CMDU = { open: false, to: '', tyre: '', note: null, seen: {} };
+function cmdShow(on) { CMDU.open = on; $('cmdBox').classList.toggle('on', on); if (on) { sndShow(false); if (last) drawCmd(last); } }
+function drawCmd(resp) {
+  const role = resp.role, team = resp.team || [], btn = $('cmdBtn'); btn.style.display = role === 'member' ? 'none' : '';
+  if (role === 'member' && CMDU.open) { cmdShow(false); return; }
+  // 드라이버가 확인을 누르면 소리로도 알린다
+  team.forEach(t => (t.cmd || []).forEach(c => { const k = t.id + c.n; if (CMDU.seen[k] !== undefined && c.s === 2 && CMDU.seen[k] < 2) sndPlay('ack'); CMDU.seen[k] = c.s; }));
+  if (!CMDU.open) return;
+  if (!team.some(t => t.id === CMDU.to)) CMDU.to = ((team.find(t => t.id === resp.viewId) || team[0]) || {}).id || '';
+  const to = team.find(t => t.id === CMDU.to), nm = t => t.name || (t.sum && t.sum.car && t.sum.car.name) || '드라이버';
+  putH('cmdTo', team.map(t => '<button data-to="' + esc(t.id) + '"' + (t.id === CMDU.to ? ' class="on"' : '') + '>' + esc(nm(t)) + (t.rc === 1 ? ' ●' : '') + '</button>').join(''));
+  const why = !to ? 'gone' : role === 'host' || role === 'viewer' ? (!resp.pw ? 'pw' : to.rc === undefined ? 'old' : !to.rc ? 'off' : '') : !to.rc ? 'off' : '';
+  const nt = CMDU.note && Date.now() - CMDU.note.at < 4000 ? CMDU.note : null;
+  let h = '<div class="cmdMsg ' + (why || nt ? 'no' : 'ok') + '">' + (why ? CMD_ERR[why] + (why === 'off' ? '. 드라이버 PC에서 「오버레이」 → 「엔지니어 지시」를 켜면 보낼 수 있습니다' : '') : nt ? CMD_ERR[nt.e] || '보내지 못했습니다' : role === 'solo' ? '이 PC의 오버레이로 시험해 볼 수 있습니다' : '받을 준비가 되었습니다. 문구를 누르면 바로 드라이버 화면에 뜹니다') + '</div>';
+  h += '<div class="cmdT">피트할 때 낄 타이어' + ['', 'S', 'M', 'H', 'I', 'W'].map(t => '<button data-ty="' + t + '"' + (CMDU.tyre === t ? ' class="on"' : '') + '>' + (t || '없음') + '</button>').join('') + '</div>';
+  h += '<div class="cmdG">' + CMDS.map(c => '<button class="' + c[2] + '" data-cmd="' + c[0] + '"' + (why ? ' disabled' : '') + '>' + c[1] + '</button>').join('') + '</div>';
+  putH('cmdBody', h);
+  const ST = ['보냄', '화면에 뜸', '✓ 확인'], ago = a => a < 60 ? a + '초 경과' : Math.floor(a / 60) + '분 경과';
+  putH('cmdLog', to && to.cmd ? to.cmd.slice(-4).reverse().map(c => { const m = CMDS.find(q => q[0] === c.k); return '<div><span class="m">' + (m ? m[1] : '?') + (c.t ? ' · ' + c.t : '') + (c.f ? ' <span class="dim">' + esc(c.f) + '</span>' : '') + '</span><span class="dim">' + ago(c.a) + '</span><span class="s' + c.s + '">' + ST[c.s] + '</span></div>'; }).join('') : '');
+}
+async function cmdSend(k) {
+  let e = 'net'; try { const r = await fetch('/cmd?to=' + encodeURIComponent(CMDU.to) + '&m=' + k + '&t=' + (k.startsWith('box') ? CMDU.tyre : '') + '&name=' + encodeURIComponent(localStorage.getItem('tr.eng') || ''), { method: 'POST', headers: { 'X-TeamRadio': '1' }, cache: 'no-store' }); if (r.ok) { const j = await r.json(); e = j.ok ? '' : j.err; } else if (r.status === 405 || r.status === 404) e = 'old'; } catch (x) { }
+  CMDU.note = e ? { e, at: Date.now() } : null; if (last) drawCmd(last);
+}
+$('cmdBtn').addEventListener('click', () => cmdShow(!CMDU.open)); $('cmdX').addEventListener('click', () => cmdShow(false));
+$('cmdBox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.to) { CMDU.to = b.dataset.to; } else if (b.dataset.ty !== undefined) CMDU.tyre = b.dataset.ty; else if (b.dataset.cmd) { cmdSend(b.dataset.cmd); return; } else return; if (last) drawCmd(last); });
+// ---- 알림 소리 (4.45): 소리 파일 없이 브라우저가 만든 음을 쓴다. 종류마다 음이 다르다 → 화면을 안 봐도 무엇인지 안다
+const SNK = [['front', '앞차가 피트로 들어감', [[880, 0, .13], [1175, .16, .2]]], ['back', '뒷차가 피트로 들어감', [[1175, 0, .13], [880, .16, .13], [660, .32, .22]]], ['sc', '세이프티카 · VSC 시작과 끝', [[740, 0, .22], [554, .26, .22], [740, .52, .22], [554, .78, .26]]], ['pen', '내 페널티', [[330, 0, .16], [330, .22, .16], [330, .44, .34]]], ['ack', '드라이버가 지시를 확인함', [[1047, 0, .08], [1568, .1, .16]]]];
+const SND = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('tr.snd') || '{}'); } catch (e) { } return { on: !!o.on, vol: o.vol >= 5 && o.vol <= 100 ? o.vol : 50, off: Array.isArray(o.off) ? o.off : [], ctx: null, key: '', c: {}, sc: 0 }; })();
+function sndSave() { localStorage.setItem('tr.snd', JSON.stringify({ on: SND.on, vol: SND.vol, off: SND.off })); sndBtn(); }
+// 브라우저는 화면을 한 번 누르기 전에는 소리를 막는다 → 단추에 「눌러 켜기」로 알린다
+function sndBtn() { const b = $('sndBtn'), wait = SND.on && (!SND.ctx || SND.ctx.state !== 'running'), t = !SND.on ? '🔕' : wait ? '🔔 !' : '🔔'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('on', SND.on && !wait);
+  const tt = !SND.on ? '알림 소리: 앞차 · 뒷차 피트, 세이프티카, 내 페널티를 소리로 알려 줍니다' : wait ? '화면을 아무 데나 한 번 누르면 알림 소리가 켜집니다 (브라우저 규칙)' : '알림 소리 켜짐'; if (b.title !== tt) b.title = tt; }
+function sndWake() { if (!SND.on) return; try { if (!SND.ctx) SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (SND.ctx.state !== 'running') SND.ctx.resume().then(sndBtn, () => { }); } catch (e) { } sndBtn(); }
+document.addEventListener('pointerdown', sndWake, true); document.addEventListener('keydown', sndWake, true);
+function sndPlay(k, test) {
+  const d = SNK.find(q => q[0] === k); if (!d || !test && (!SND.on || SND.off.includes(k)) || !SND.ctx || SND.ctx.state !== 'running') return false;
+  // 전략 화면을 두 창으로 띄워도 같은 소리는 한 번만
+  if (!test) { const t = Date.now(), l = (localStorage.getItem('tr.sndLast') || '').split('|'); if (l[0] === k && t - l[1] < 1500) return false; localStorage.setItem('tr.sndLast', k + '|' + t); }
+  const c = SND.ctx, t0 = c.currentTime + .03; window.__snd = (window.__snd || []).concat(k).slice(-20);
+  d[2].forEach(([f, at, len]) => { const o = c.createOscillator(), g = c.createGain(), v = SND.vol / 100 * .5; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v, t0 + at + .012); g.gain.setValueAtTime(v, t0 + at + len * .7); g.gain.linearRampToValueAtTime(0, t0 + at + len); o.connect(g).connect(c.destination); o.start(t0 + at); o.stop(t0 + at + len + .02); });
+  return true;
+}
+function sndShow(on) { $('sndBox').classList.toggle('on', on); if (!on) return; cmdShow(false); $('snOn').checked = SND.on; $('snVol').value = SND.vol; $('snVolT').textContent = SND.vol + '%';
+  $('snKinds').innerHTML = SNK.map(k => '<div class="snK"><label><input type="checkbox" data-k="' + k[0] + '"' + (SND.off.includes(k[0]) ? '' : ' checked') + '> ' + k[1] + '</label><button class="sm" data-play="' + k[0] + '">듣기</button></div>').join(''); }
+$('sndBtn').addEventListener('click', () => sndShow(!$('sndBox').classList.contains('on'))); $('sndX').addEventListener('click', () => sndShow(false));
+$('snOn').addEventListener('change', e => { SND.on = e.target.checked; sndSave(); sndWake(); });
+$('snVol').addEventListener('input', e => { SND.vol = +e.target.value; $('snVolT').textContent = SND.vol + '%'; sndSave(); });
+$('snKinds').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; SND.off = SND.off.filter(q => q !== k); if (!e.target.checked) SND.off.push(k); sndSave(); });
+$('snKinds').addEventListener('click', async e => { const k = e.target.dataset.play; if (!k) return; try { if (!SND.ctx) SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); await SND.ctx.resume(); } catch (x) { } sndPlay(k, true); });
+// 상태가 바뀌는 순간만 본다. 세션이나 기준 드라이버가 바뀌면 처음부터 다시 (화면을 열자마자 울리지 않게)
+function sndWatch(st, s, cars, x, race) {
+  const refs = race && st.live ? [x.d1, x.d2].filter(r => r && r.rs === 2) : [], key = race ? st.uid + '|' + refs.map(r => r.i).join() : '', first = key !== SND.key, C = SND.c, sc = s ? s.sc || 0 : 0;
+  if (!key) { SND.key = ''; SND.sc = sc; return; }
+  if (first) { SND.key = key; SND.c = {}; SND.sc = sc; }
+  else if (sc !== SND.sc) { const a = SND.sc; SND.sc = sc; if (sc === 1 || sc === 2 || (sc === 0 && (a === 1 || a === 2))) sndPlay('sc'); }
+  let f = false, b = false, p = false; const mine = c => refs.some(r => r.i === c.i);
+  cars.forEach(c => { const o = C[c.i], pit = !!(c.pit || c.la), pn = (c.pen || 0) + (c.dt || 0) * 1000 + (c.sg || 0) * 1000;
+    if (!first && o && !mine(c) && c.rs === 2 && pit && !o.pit) refs.forEach(r => { const q = C[r.i]; if (!q || r.pit || r.la) return; if (o.pos === q.pos - 1) f = true; else if (o.pos === q.pos + 1) b = true; });
+    if (!first && o && mine(c) && pn > o.pn) p = true; });
+  cars.forEach(c => { SND.c[c.i] = { pos: c.pos, pit: !!(c.pit || c.la), pn: (c.pen || 0) + (c.dt || 0) * 1000 + (c.sg || 0) * 1000 }; });
+  if (p) sndPlay('pen'); if (b) setTimeout(() => sndPlay('back'), p ? 900 : 0); else if (f) setTimeout(() => sndPlay('front'), p ? 900 : 0);
+}
+sndBtn();
+// 두 창은 제목을 잡고 끌어 옮긴다 (가린 카드를 볼 때)
+for (const id of ['cmdBox', 'sndBox']) { const b = $(id), h = b.querySelector('h3'); h.style.cursor = 'move'; h.style.touchAction = 'none';
+  h.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = b.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; h.setPointerCapture(e.pointerId);
+    const mv = m => { b.style.left = Math.max(0, Math.min(innerWidth - r.width, m.clientX - dx)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - 60, m.clientY - dy)) + 'px'; b.style.right = b.style.bottom = 'auto'; };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', () => h.removeEventListener('pointermove', mv), { once: true }); }); }
 $('setupBtn').addEventListener('click', () => { setupOpen = true; $('setupOv').classList.add('on'); if (last) drawSetup(last); });
 $('setupOv').addEventListener('mousedown', e => { if (e.target.id === 'setupOv' || e.target.closest('[data-close]')) { setupOpen = false; $('setupOv').classList.remove('on'); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && setupOpen) { setupOpen = false; $('setupOv').classList.remove('on'); } });
@@ -1759,11 +1848,11 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' + hvRow(c) +
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
-  $('teamInfo').textContent = resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
+  $('teamInfo').textContent = resp.role === 'host' ? team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
   { const en = resp.engs || [], wt = resp.waiting || [], ti = $('teamInfo');
     if (wt.length) ti.textContent += (ti.textContent ? ' · ' : '') + '⚠ 자리 없음: ' + wt.join(', ');   // 드라이버 두 자리가 차서 들어오지 못한 드라이버
     if (en.length) ti.textContent += (ti.textContent ? ' · ' : '') + '엔지니어 ' + en.length + '명: ' + en.join(', ');
-    ti.title = [wt.length ? '드라이버 자리(2명)가 차서 들어오지 못함: ' + wt.join(', ') : '', en.length ? '접속한 엔지니어: ' + en.join(', ') : ''].filter(Boolean).join('\n'); }
+    ti.title = [resp.role === 'host' ? '방 진행 중 · 드라이버 ' + team.length + '명' : '', wt.length ? '드라이버 자리(2명)가 차서 들어오지 못함: ' + wt.join(', ') : '', en.length ? '접속한 엔지니어: ' + en.join(', ') : ''].filter(Boolean).join('\n'); }
   const T1 = '이 PC의 게임이 관전 중이라, 「기준 드라이버」에서 고른 차(자동이면 게임 카메라가 보는 차)를 D1 으로 봅니다';
   const T2 = '관전 중: 「비교 드라이버」에서 고른 차(자동이면 D1 의 팀메이트)를 D2 로 봅니다';
   const TO = t => ((t && (t.name || (t.sum && t.sum.car && t.sum.car.name))) || '드라이버') + ' 이(가) 리타이어해 고른 차를 이 자리에서 봅니다. 「기준 드라이버」 · 「비교 드라이버」를 자동으로 돌리면 원래대로';
@@ -1805,6 +1894,7 @@ function teamPanel(resp, cars, s, x) {
 function render(resp) {
   last = resp;
   if (setupOpen) drawSetup(resp);
+  drawCmd(resp);
   if (scOpen) drawSc(resp);
   const st = resp.view || {};
   const s = st.session, cars = (st.cars || []).slice().sort((a, b) => a.pos - b.pos);
@@ -1934,7 +2024,7 @@ function render(resp) {
     for (const id of ['qCmpBox', 'qSec']) { const el = $(id); if (el.parentElement !== want) want.insertBefore(el, ref); } }
   x.last = qBar(st, s, cars, x, race, qm);
   if (qm) qualiPanel(st, s, cars, x, race);
-  finalPanel(st);
+  finalPanel(st); sndWatch(st, s, cars, x, race);
   drawMap(s, cars, x);
   $('engCard').style.display = race && !qm ? '' : 'none';
   if (race && !qm) engPanel(st, s, cars, x, li); else if (WARM.lines.length) { WARM.lines = []; warmBar(); }
@@ -2153,7 +2243,7 @@ function colResizer(o) {
 // 새 사고 알림: 사고가 새로 기록되면 위 「사고 분석」 버튼에 빨간 숫자를 붙이고 잠깐 알림을 띄운다 (배치는 바꾸지 않는다)
 (function(){ const link=[...document.querySelectorAll('header a.nav')].find(a=>a.getAttribute('href')==='/incident'); if(!link) return; let base=-1, dot=null, tip=null, hide=0;
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  async function poll(){ try{ const r=await fetch('/api/incident/list',{cache:'no-store'}); if(!r.ok) return; const L=(await r.text()).split('\n').filter(x=>x.trim()), n=L.length; if(base<0){ base=n; return; } if(n<base){ base=n; return; } if(n===base+(dot?+dot.textContent:0)) return;
+  async function poll(){ try{ const r=await fetch('/api/incident/list',{cache:'no-cache'}); if(!r.ok) return; const L=(await r.text()).split('\n').filter(x=>x.trim()), n=L.length; if(base<0){ base=n; return; } if(n<base){ base=n; return; } if(n===base+(dot?+dot.textContent:0)) return;
       const k=n-base; if(k<=0) return; let m=null; try{ m=JSON.parse(L[n-1]); }catch(e){}
       if(!dot){ link.style.position='relative'; link.href='/incident#rec'; dot=document.createElement('span'); dot.style.cssText='position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#e02424;color:#fff;font:700 11px/16px "Segoe UI",sans-serif;text-align:center;padding:0 3px;box-sizing:border-box;pointer-events:none'; link.appendChild(dot); }
       dot.textContent=k;
