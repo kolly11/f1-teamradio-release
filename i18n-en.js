@@ -5126,5 +5126,6 @@ window.TR_EN = {
 "Q1 과 Q2 가 끝나면 탈락한 드라이버를 소개합니다.": "After Q1 and Q2 the eliminated drivers are shown.",
 "드라이버 비교, 피트인 카드, 타이어 비교, 차량 정보. 타이어 비교와 차량 정보는 처음에 꺼져 있으니 버튼을 정해 불러내세요.": "Driver comparison, pit cards, tyre comparison and car information. The last two are off at first: assign a button to call them up.",
 ". 대회 이름을 두 줄로 쓰거나 가지고 있는 로고 그림을 넣습니다.": ". Type your league name in two lines or use a logo picture you have.",
-"「타워 제목」에 대회 이름을 쓰거나 로고 그림을 넣을 수 있습니다. 퀄리파잉에서는 플라잉 랩 카드와 탈락자 소개, 레이스에서는 피트인 카드와 드라이버 비교가 저절로 나옵니다.": "Type a league name or add a logo picture in \"Tower title\". Flying lap cards and eliminated drivers appear by themselves in qualifying, pit cards and the driver comparison in the race."
+"「타워 제목」에 대회 이름을 쓰거나 로고 그림을 넣을 수 있습니다. 퀄리파잉에서는 플라잉 랩 카드와 탈락자 소개, 레이스에서는 피트인 카드와 드라이버 비교가 저절로 나옵니다.": "Type a league name or add a logo picture in \"Tower title\". Flying lap cards and eliminated drivers appear by themselves in qualifying, pit cards and the driver comparison in the race.",
+"Q1 통과 대수 (0 = 자동)": "Cars through Q1 (0 = auto)"
 };
