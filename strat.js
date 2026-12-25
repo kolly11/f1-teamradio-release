@@ -29,7 +29,7 @@ window.STRAT = (() => {
     const kk = K * (o.pace / 90) * (o.kMul || 1), sc = o.pace / 90, N = Math.ceil(left) + 1, off = { 16: 0, 17: o.off.sm * sc, 18: (o.off.sm + o.off.mh) * sc };
     const cur = curve(o.w, o.rate[o.tyre], off[o.tyre], kk, o.q, N, 0), fresh = {}, second = {}, stock = {};   // second = 같은 종류를 두 번 쓸 때의 두 번째 세트 (중고면 그만큼 닳은 채로 시작)
     for (const k of DRY) { const l = o.sets ? o.sets[k] || [] : [{ w: 0, n: 9 }]; stock[k] = l.reduce((a, s) => a + s.n, 0); const s0 = l.find(s => s.n > 0); const mk = w => ({ c: curve(w, o.rate[k], off[k], kk, o.q, N, WARM * sc), w0: w }); fresh[k] = mk(s0 ? s0.w : 0); const s1 = s0 && s0.n > 1 ? s0 : l.find(s => s !== s0 && s.n > 0); second[k] = s1 ? mk(s1.w) : fresh[k]; }
-    const best = new Map(), hi = (w0, k, n) => (w0 + o.rate[k] * n) * o.q, pitL = p => p === o.lap && o.lossNow != null ? o.lossNow : o.loss;
+    const best = new Map(), hi = (w0, k, n) => (w0 + o.rate[k] * n) * o.q, pitL = p => (p === o.lap && o.lossNow != null ? o.lossNow : o.loss) + (o.traffic && o.traffic.get(p) || 0);
     const add = (key, t, st) => { const mx = Math.max(...st.map(s => s.end)); const e = best.get(key), pen = mx > LIMIT ? (mx - LIMIT) * 1 + Math.max(0, mx - MAXW) * 4 : 0, v = t + pen; if (!e) best.set(key, { key, t: v, st, mx, tp: new Map([[st.length > 1 ? st[0].to : 0, v]]) }); else { const p = st.length > 1 ? st[0].to : 0, w = e.tp.get(p); if (w == null || v < w) e.tp.set(p, v); if (v < e.t) { e.t = v; e.st = st; e.mx = mx; } } };
     const cs = { k: o.tyre, from: o.lap, end: 0 };
     if (!o.must) add(String(o.tyre), at(cur, left), [Object.assign({}, cs, { to: T, end: hi(o.w, o.tyre, left) })]);
@@ -57,7 +57,7 @@ window.STRAT = (() => {
   // 그래프용: 전략 e 를 따를 때 랩마다 걸린 시간의 손해(초). [[랩 진행, 손해], …], 피트는 같은 랩에서 뛰어오른다
   function trace(o, e) {
     const kk = K * (o.pace / 90) * (o.kMul || 1), sc = o.pace / 90, off = { 16: 0, 17: o.off.sm * sc, 18: (o.off.sm + o.off.mh) * sc }, pts = [[o.prog, 0]]; let t = 0, x = o.prog;
-    e.st.forEach((z, i) => { let w = i ? z.w0 || 0 : o.w; if (i) { t += (z.from - 1 === o.lap && o.lossNow != null ? o.lossNow : o.loss) + WARM * sc; pts.push([x, t]); }
+    e.st.forEach((z, i) => { let w = i ? z.w0 || 0 : o.w; if (i) { t += (z.from - 1 === o.lap && o.lossNow != null ? o.lossNow : o.loss) + (i === 1 && o.traffic && o.traffic.get(z.from - 1) || 0) + WARM * sc; pts.push([x, t]); }
       while (x < z.to - 1e-6) { const nx = Math.min(z.to, Math.floor(x + 1e-6) + 1), d = nx - x, m = w + o.rate[z.k] * d / 2, hi = m * o.q; t += d * (m * kk + off[z.k] + (hi > LIMIT ? (hi - LIMIT) * 0.12 : 0)); w += o.rate[z.k] * d; x = nx; pts.push([x, t]); } });
     return pts;
   }

@@ -411,7 +411,7 @@
 <div id="stOv"><div class="box"><h3><span>레이스 전략</span><small class="dim" id="stSub"></small><span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="stBody"></div>
   <div class="stOpt" id="rnOpt" style="display:none"></div>
   <div class="stOpt"><span>타이어 차이 (초/랩, 90초 랩 기준)</span><label>소프트 → 미디엄 <input class="num" id="stSm" type="number" step="0.1" min="0" max="3"></label><label>미디엄 → 하드 <input class="num" id="stMh" type="number" step="0.1" min="0" max="3"></label><button class="sm" id="stDef">기본값</button><label><span id="stMustL"></span> <select id="stMust"></select></label></div>
-  <div class="note2">마모 · 페이스 · 피트 손실로 계산한 예상입니다. 앞차에 막히는 시간, 트랙 리밋, 사고는 들어 있지 않습니다. 비 예보가 있으면 마른 노면이 이어질 때의 값으로 보세요.</div></div></div>
+  <div class="note2">마모 · 페이스 · 피트 손실로 계산한 예상입니다. 피트에서 나와 막히는 시간은 어림으로 넣었고, 트랙 리밋과 사고는 들어 있지 않습니다. 비 예보가 있으면 마른 노면이 이어질 때의 값으로 보세요.</div></div></div>
 <div id="scOv"><div class="box"><h3><span>세이프티카 · VSC 직전 순위</span><span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="scTabs"></div><div id="scBody"></div></div></div>
 <div id="cmdBox"><h3>드라이버에게 지시 <span class="sp"></span><button class="sm" id="cmdX">닫기</button></h3><div id="cmdTo"></div><div id="cmdBody"></div><div id="cmdLog"></div></div>
 <div id="memoBox"><h3><span id="memoT"></span><span class="sp"></span><button class="sm" id="memoX">닫기</button></h3><div class="memoIn"><input id="memoIn" maxlength="200" data-notr><button class="sm" id="memoAdd"></button></div><div id="memoTags"></div><div id="memoList"></div><div class="note2" id="memoNote"></div></div>
@@ -831,7 +831,7 @@ $('stOv').addEventListener('mousedown', e => { if (e.target.id === 'stOv' || e.t
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && STU.open) stShow(false); });
 function stOff(sm, mh) { STU.off = { sm, mh }; localStorage.setItem('tr.stOff', JSON.stringify(STU.off)); STU.key = ''; if (last) render(last); }
 for (const id of ['stSm', 'stMh']) $(id).addEventListener('input', () => { const a = parseFloat($('stSm').value), b = parseFloat($('stMh').value); if (a >= 0 && a <= 3 && b >= 0 && b <= 3) stOff(a, b); });
-$('stMustL').textContent = LT('의무 타이어 교체', 'Mandatory second compound'); $('stMust').innerHTML = [['a', LT('자동 (10랩 이상)', 'Auto (10+ laps)')], ['y', LT('있음', 'Yes')], ['n', LT('없음 (스프린트 등)', 'No (sprint etc.)')]].map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join(''); $('stMust').value = localStorage.getItem('tr.stMust') || 'a'; $('stMust').addEventListener('change', e => { localStorage.setItem('tr.stMust', e.target.value); STU.key = ''; STU.mAt = 0; if (last) render(last); });
+$('stMustL').textContent = LT('의무 타이어 교체', 'Mandatory second compound'); $('stMust').innerHTML = [['a', LT('자동 (10랩 이상 · 스프린트 제외)', 'Auto (10+ laps, not sprint)')], ['y', LT('있음', 'Yes')], ['n', LT('없음', 'No')]].map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join(''); $('stMust').value = localStorage.getItem('tr.stMust') || 'a'; $('stMust').addEventListener('change', e => { localStorage.setItem('tr.stMust', e.target.value); STU.key = ''; STU.mAt = 0; if (last) render(last); });
 $('stDef').addEventListener('click', () => { $('stSm').value = STRAT.OFF0.sm; $('stMh').value = STRAT.OFF0.mh; stOff(STRAT.OFF0.sm, STRAT.OFF0.mh); });
 $('stBody').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault();
   if (b.dataset.lap) { setPpLap(+b.dataset.lap); stShow(false); }
@@ -850,6 +850,18 @@ function stInput(c, s, x, li, rt, fast) {
   return { lap: c.lap, prog, total: s.totalLaps, tyre: ty, w, q, pace, must, sets, rate, off: STU.off, loss: li.loss, lossNow: li.sc ? li.sc.loss : null, maxStops: fast && s.totalLaps < 30 ? 1 : 2, kMul: x.fgk };
 }
 // 결승선까지 걸리는 시간 = 새 타이어 페이스 × 남은 랩 + 전략의 손해. 페이스 차이는 앞차에 막히는 것을 생각해 80%만 반영한다
+// 피트에서 나와 막히는 시간의 어림: 그 랩에 나왔을 때 앞 3초 안에 있는 차마다, 새 타이어로 따라붙어 추월하기까지 잃는 시간.
+//  랩당 1.5초 넘게 빠르면 1랩, 그보다 덜 빠르면 추월에 3랩쯤 걸린다고 본다. 먼 랩일수록 순서가 달라질 수 있어 덜 믿는다. 많아야 6초
+function stTraffic(c, x, o) {
+  const m = new Map(); if (!x.ppc || !c.pp || c._in) return m; const base = o.pace - STRAT.K * o.w * o.pace / 90, act = x.ppc.act.filter(q => q !== c), pr = paceOf(c);
+  for (let p = o.lap; p <= Math.min(o.total - 2, o.lap + 12); p++) {
+    const k = Math.max(0, p - c.lap) + Math.max(0, 1 - (c.ld || 0) / (x.len || 1)), T = c._g + o.loss * 1000; let lost = 0, n = 0;
+    const L = act.map(q => { const po = paceOf(q); return { q, d: T - (q._eff + (pr && po ? k * (po - pr) : 0)), v: paceNow(q) }; }).filter(e => e.d > 0 && e.d < 3000 && e.v > 0).sort((a, b) => a.d - b.d);
+    for (const e of L) { const dv = e.v - base; if (dv <= 0.2 || n >= 3) continue; n++; const reach = e.d / 1000 / dv; if (reach > 4) continue; lost += dv > 1.5 ? dv * 0.6 : dv * 2; }
+    if (lost > 0.1) m.set(p, Math.min(6, lost) * Math.max(0.3, 1 - 0.07 * (p - o.lap)));
+  }
+  return m;
+}
 function stFinish(o, t, m) { const sc = o.pace / 90, off = o.tyre === 17 ? o.off.sm : o.tyre === 18 ? o.off.sm + o.off.mh : 0, b = o.pace - STRAT.K * o.w * sc * (o.kMul || 1) - off * sc; return (o.total - o.prog) * (m ? m + (b - m) * 0.8 : b) + t; }
 function drawStrat(st, s, cars, x, race, li) {
   const b = $('stBtn'); b.style.display = race && s.totalLaps > 1 ? '' : 'none'; if (race && s.totalLaps > 1 && x.k1) stMini(b, st, s, cars, x, li); if (!STU.open) return; if (!race || !s) { stShow(false); return; }
@@ -864,15 +876,16 @@ function drawStrat(st, s, cars, x, race, li) {
   for (const [c, o, p] of field) if (p) F.set(c.i, stFinish(o, p.t, m) + (c._rem || 0) / 1000);
   const own = [], rd = [], wet = RAIN.active && RAIN.wx >= 3, dName = (d, c) => esc((c === x.k1 ? (x.foc || x.p1 ? '' : x.t1 && x.t1.name) : x.t2 && x.t2.name) || nameOf(c)); let h = '';
   for (const [lb, c] of ds) {
-    const o = stInput(c, s, x, li, rt), rq = [lb, c, o, null, dName(lb, c)], tm = (TEAMS[c.team] || ['', '#94a3b8'])[1]; rd.push(rq);
+    const o = stInput(c, s, x, li, rt), rq = [lb, c, o, null, dName(lb, c)], tm = (TEAMS[c.team] || ['', '#94a3b8'])[1]; if (o) o.traffic = stTraffic(c, x, o); rd.push(rq);
     const hd = '<section class="stCard" style="--tm:' + tm + '"><div class="hdr"><i></i><b>' + lb + '</b><strong>' + dName(lb, c) + '</strong><span class="sp"></span><span class="pos">P' + c.pos + '</span><span>' + c.lap + '랩</span>' + (TYRES[c.tyre] ? stTyre(c.tyre) + '<span>' + c.age + '랩</span>' : '') + '</div>';
     const none = t => { h += hd + '<div class="stTip dim">' + t + '</div></section>'; };
     if (!o) { none(c.tyre === 7 || c.tyre === 8 ? '젖은 노면 타이어를 쓰고 있어 마른 노면 전략은 계산하지 않습니다.' : '랩 기록과 마모 값이 쌓이면 계산합니다 (한 랩쯤).'); continue; }
+    if (s.red) { none('<b class="red">' + LT('레드 플래그', 'Red flag') + '</b> — ' + LT('멈춰 있는 동안에는 시간을 잃지 않고 타이어를 바꿀 수 있습니다. 남은 ' + Math.max(0, s.totalLaps - c.lap + 1) + '랩을 끝까지 갈 타이어를 고르세요. 다시 출발하면 새로 계산합니다.', 'You can change tyres without losing time while the race is stopped. Pick a tyre that lasts the remaining ' + Math.max(0, s.totalLaps - c.lap + 1) + ' laps. Recalculated after the restart.')); continue; }
     if (c._in) { none('피트 중입니다. 나오면 새 타이어로 다시 계산합니다.'); continue; }
     const all = STRAT.plans(o); rq[3] = all; if (!all.length) { none('남은 랩이 없습니다.'); continue; }
     if (wet) { none(LT('비가 오는 동안에는 마른 노면 전략을 접어 둡니다. 위의 비 대응을 보세요.', 'The dry strategy is hidden while it rains. See the rain section above.')); continue; }
     // 스톱 수마다 가장 빠른 것은 꼭 보이고, 나머지는 빠른 순서로. 순서만 바뀐 같은 타이어 조합은 하나만
-    const seen = new Set(), uniq = all.filter(e => { const q = e.st.slice(1).map(z => z.k).sort().join(); if (seen.has(q)) return false; seen.add(q); return true; });
+    const seen = new Set(), uniq = all.filter(e => e.mx <= 100 || e === all[0]).filter(e => { const q = e.st.slice(1).map(z => z.k).sort().join(); if (seen.has(q)) return false; seen.add(q); return true; });
     const must = [0, 1, 2].map(n => uniq.find(e => e.stops === n)).filter(Boolean), l = [...new Set(must.concat(uniq.slice(0, 4)))].sort((p, q) => p.t - q.t).slice(0, 5), top = l[0], alt = l.find(e => e.stops !== top.stops);
     own.push([lb, c, o, all]);
     const fast = STRAT.plans(Object.assign({}, o, { rate: Object.fromEntries(STRAT.DRY.map(k => [k, o.rate[k] * 1.15])) }))[0], slow = STRAT.plans(Object.assign({}, o, { rate: Object.fromEntries(STRAT.DRY.map(k => [k, o.rate[k] * 0.85])) }))[0];
@@ -880,21 +893,21 @@ function drawStrat(st, s, cars, x, race, li) {
     const close = alt && alt.d < 3, risk = top.mx > STRAT.LIMIT, fin = e => { const f = stFinish(o, e.t, m); return 1 + [...F].filter(q => q[0] !== c.i && q[1] < f).length; }, rej = e => e.stops && x.ppc ? ppAt(c, x, e.st[0].to) : null, rj = rej(top);
     h += hd + '<div class="stTop' + (risk ? ' r' : close ? ' y' : '') + '"><div class="big">' + (top.stops ? '<em>' + top.stops + '스톱</em>' + top.st.slice(0, -1).map((z, i) => '<span class="go"><small>L</small>' + z.to + ' ' + stTyre(top.st[i + 1].k, 1) + '</span>').join('') : '<em>' + '피트 없이 완주' + '</em>') + '</div><div class="why"><span>' + (alt ? (close ? nS(alt.stops) + '과 ' + alt.d.toFixed(1) + '초 차이라 비슷합니다' : nS(alt.stops) + '보다 약 ' + alt.d.toFixed(0) + '초 빠름') : '') + '</span><span>' + sure + '</span>' + (o.must ? '<span>다른 종류의 타이어를 한 번은 써야 합니다</span>' : '') + (risk ? '<span class="red">' + LT('마모 ' + top.mx.toFixed(0) + '%까지 갑니다. 펑크에 조심하세요', 'Wear reaches ' + top.mx.toFixed(0) + '%. Beware of a puncture') + '</span>' : '') + '</div></div>';
     const tile = (k, v, t, cl) => '<div title="' + esc(t) + '"><small>' + k + '</small><b class="' + (cl || '') + '">' + v + '</b></div>', wc = v => v > 75 ? 'red' : v > 60 ? 'yellow' : '';
-    h += '<div class="stTiles">' + tile('첫 피트', top.win ? (top.win[0] === top.win[1] ? LT(top.win[0] + '랩', 'Lap ' + top.win[0]) : top.win[0] + '~' + top.win[1] + '랩') : '—', '첫 피트를 이 사이에 하면 1초 안쪽 차이') + tile('복귀', rj ? 'P' + rj.pos + (rj.ahead && rj.ahead.d < 1500 ? '<i>막힘</i>' : '') : '—', rj && rj.ahead ? '첫 피트에서 나온 직후 · ' + rj.ahead.name + ' +' + (rj.ahead.d / 1000).toFixed(1) + '초' : '첫 피트에서 나온 직후') + tile('최대 마모', top.mx.toFixed(0) + '%', '가장 많이 닳은 바퀴의 마지막 마모', wc(top.mx)) + tile('예상 결승', 'P' + fin(top), '모든 차가 자기에게 가장 빠른 전략을 쓴다고 볼 때의 대략적인 값') + '</div>';
+    h += '<div class="stTiles">' + tile('첫 피트', top.win ? (top.win[0] === top.win[1] ? LT(top.win[0] + '랩', 'Lap ' + top.win[0]) : top.win[0] + '~' + top.win[1] + '랩') : '—', '첫 피트를 이 사이에 하면 1초 안쪽 차이') + tile('복귀', rj ? 'P' + rj.pos + ((o.traffic.get(top.st[0].to) || 0) >= 0.5 ? '<i>' + LT('막힘', 'traffic') + ' +' + o.traffic.get(top.st[0].to).toFixed(1) + '</i>' : rj.ahead && rj.ahead.d < 1500 ? '<i>막힘</i>' : '') : '—', rj && rj.ahead ? '첫 피트에서 나온 직후 · ' + rj.ahead.name + ' +' + (rj.ahead.d / 1000).toFixed(1) + '초' : '첫 피트에서 나온 직후') + tile('최대 마모', top.mx.toFixed(0) + '%', '가장 많이 닳은 바퀴의 마지막 마모', wc(top.mx)) + tile('예상 결승', 'P' + fin(top), '모든 차가 자기에게 가장 빠른 전략을 쓴다고 볼 때의 대략적인 값') + '</div>';
     h += stChart(o, [top, alt, l.find(e => e !== top && e !== alt)].filter(Boolean));
     const T0 = o.lap, span = s.totalLaps - T0 + 1;
-    h += '<div class="stRows"><div class="hd"><span>전략</span><span class="ax">' + stTicks(T0, s.totalLaps).map(v => '<i style="left:' + ((v - T0 + 1) / span * 100).toFixed(2) + '%">' + v + '</i>').join('') + '</span><span title="' + LT('가장 빠른 전략과의 차이. 마모가 75%를 넘으면 펑크 위험을 1%당 1초로 더합니다', 'Gap to the fastest strategy. Above 75% wear, puncture risk adds 1 s per 1%') + '">차이</span><span>마모</span><span>결승</span><span></span></div>' + l.map((e, i) => '<div class="' + (i ? '' : 'top') + '"><b>' + nS(e.stops) + '</b><span class="stBar">' + e.st.map((z, n) => '<i class="k' + z.k + '" style="flex:' + Math.max(0.35, z.to - Math.max(z.from, T0) + 1) + ' 1 0" title="' + z.from + '~' + z.to + '랩 · 마지막 마모 ' + z.end.toFixed(0) + '%">' + T1L[z.k] + '<small>' + (n < e.st.length - 1 ? 'L' + z.to : '') + '</small></i>').join('') + '</span><span class="' + (e.d < 0.05 ? 'green' : '') + '">' + (e.d < 0.05 ? '<b>가장 빠름</b>' : '+' + e.d.toFixed(1) + '초') + '</span><span class="' + wc(e.mx) + '">' + e.mx.toFixed(0) + '%</span><span>P' + fin(e) + '</span><span class="stAct">' + (e.stops ? '<button class="sm" data-lap="' + e.st[0].to + '" title="이 랩을 피트 예측 카드에 넣습니다">' + LT('예측', 'Pit') + '</button><button class="sm" data-to="' + esc(c.mateId || '') + '" data-ty="' + T1L[e.st[1].k] + '" title="지시 창을 이 타이어로 엽니다">지시</button>' : '') + '</span></div>').join('') + '</div></section>';
+    h += '<div class="stRows"><div class="hd"><span>전략</span><span class="ax">' + stTicks(T0, s.totalLaps).map(v => '<i style="left:' + ((v - T0 + 1) / span * 100).toFixed(2) + '%">' + v + '</i>').join('') + '</span><span title="' + LT('가장 빠른 전략과의 차이. 마모가 75%를 넘으면 펑크 위험을 1%당 1초로 더합니다', 'Gap to the fastest strategy. Above 75% wear, puncture risk adds 1 s per 1%') + '">차이</span><span>마모</span><span>결승</span><span></span></div>' + l.map((e, i) => '<div class="' + (i ? '' : 'top') + '"><b>' + nS(e.stops) + '</b><span class="stBar">' + e.st.map((z, n) => '<i class="k' + z.k + '" style="flex:' + Math.max(0.35, z.to - Math.max(z.from, T0) + 1) + ' 1 0" title="' + z.from + '~' + z.to + '랩 · 마지막 마모 ' + z.end.toFixed(0) + '%">' + T1L[z.k] + '<small>' + (n < e.st.length - 1 && (z.to - Math.max(z.from, T0) + 1) / span > 0.16 ? 'L' + z.to : '') + '</small></i>').join('') + '</span><span class="' + (e.d < 0.05 ? 'green' : '') + '">' + (e.d < 0.05 ? '<b>가장 빠름</b>' : '+' + e.d.toFixed(1) + '초') + '</span><span class="' + wc(e.mx) + '">' + e.mx.toFixed(0) + '%</span><span>P' + fin(e) + '</span><span class="stAct">' + (e.stops ? '<button class="sm" data-lap="' + e.st[0].to + '" title="이 랩을 피트 예측 카드에 넣습니다">' + LT('예측', 'Pit') + '</button><button class="sm" data-to="' + esc(c.mateId || '') + '" data-ty="' + T1L[e.st[1].k] + '" title="지시 창을 이 타이어로 엽니다">지시</button>' : '') + '</span></div>').join('') + '</div></section>';
   }
   const rn = rainHtml(rd, s, x, li), urgent = RAIN.active || rn.includes('rnCard y'); h = (urgent ? rn : '') + '<div class="stGrid n' + ds.length + '">' + h + '</div>';
   if (own.length === 2) h += stPair(own, st, x, li);
   if (!urgent) h += rn;   // 예보뿐이고 할 일이 달라지지 않으면 전략 아래에
-  h += '<div class="stSrc"><span>' + LT('랩당 평균 마모', 'Average wear per lap') + '</span>' + STRAT.DRY.map(k => '<span>' + stTyre(k, 1) + ' ' + rt.r[k].toFixed(1) + '% <small>' + (rt.src[k] === 'meas' ? LT('실측', 'measured') : rt.src[k] === 'learn' ? LT('누적', 'learned') : LT('추정', 'estimate')) + '</small></span>').join('') + '</div>';
+  h += '<div class="stSrc"><span>' + LT('랩당 평균 마모', 'Average wear per lap') + '</span>' + STRAT.DRY.map(k => '<span>' + stTyre(k, 1) + ' ' + rt.r[k].toFixed(1) + '% <small>' + (rt.src[k] === 'meas' ? LT('실측', 'measured') : rt.src[k] === 'learn' ? LT('누적', 'learned') : LT('추정', 'estimate')) + '</small></span>').join('') + (s.gpit ? '<span>· ' + LT('게임이 추천하는 피트 ', 'pit window suggested by the game ') + '<b>L' + s.gpit[0] + (s.gpit[1] > s.gpit[0] ? '~' + s.gpit[1] : '') + '</b></span>' : '') + '</div>';
   putH('stBody', h);
 }
 // 창을 열지 않아도 보이게 「피트 예측」 제목 줄의 단추에 지금 결론을 적는다: 피트할 랩 → 타이어 (5초마다)
 function stMini(b, st, s, cars, x, li) {
   if (Date.now() - (STU.mAt || 0) > 5000 || STU.mKey !== x.k1.i + '|' + x.k1.lap + '|' + s.sc) { STU.mAt = Date.now(); STU.mKey = x.k1.i + '|' + x.k1.lap + '|' + s.sc; const c = x.k1, v = RAIN.v[c.i]; let t = '';
-    if (v && v.box) t = LT('비 → ', 'Rain → ') + v.to; else if (c.rs === 2 && !c._in && !(RAIN.active && RAIN.wx >= 3)) { const act = cars.filter(q => q.rs === 2), o = stInput(c, s, x, li, STRAT.rates(act, st.wearL, x.wrate, q => { const w = wearRate(q, s); return w ? w.r : 0; })), p = o && STRAT.plans(o)[0]; if (p) t = p.stops ? 'L' + p.st[0].to + ' → ' + T1L[p.st[1].k] : LT('완주', 'no stop'); }
+    if (v && v.box) t = LT('비 → ', 'Rain → ') + v.to; else if (c.rs === 2 && !c._in && !(RAIN.active && RAIN.wx >= 3)) { const act = cars.filter(q => q.rs === 2), o = stInput(c, s, x, li, STRAT.rates(act, st.wearL, x.wrate, q => { const w = wearRate(q, s); return w ? w.r : 0; })), p = o && (o.traffic = stTraffic(c, x, o)) && STRAT.plans(o)[0]; if (p) t = p.stops ? 'L' + p.st[0].to + ' → ' + T1L[p.st[1].k] : LT('완주', 'no stop'); }
     STU.mTxt = LT('레이스 전략', 'Strategy') + (t ? ' <b>' + t + '</b>' : ''); }
   if (b.__h !== STU.mTxt) { b.__h = STU.mTxt; b.innerHTML = STU.mTxt; }
 }
@@ -920,13 +933,14 @@ function rainWatch(st, s, cars, x, race, li) {
   if (RAIN.uid !== st.uid) { RAIN.uid = st.uid; RAIN.hist = []; RAIN.v = {}; RAIN.at = 0; RAIN.skip = {}; RAIN.wet = null; }
   { const w = (s.weather || 0) >= 3; if (RAIN.wet != null && RAIN.wet !== w) { cars.forEach(c => RAIN.skip[c.i] = Math.max(RAIN.skip[c.i] || 0, c.lap - 1)); RAIN.hist = []; } RAIN.wet = w; }   // 비가 시작되거나 그친 순간보다 앞선 랩은 지금 노면의 기록이 아니다
   if (s.sc === 1 || s.sc === 2) cars.forEach(c => RAIN.skip[c.i] = c.lap);
+  if (s.red) { RAIN.v = {}; cars.forEach(c => RAIN.skip && (RAIN.skip[c.i] = c.lap)); return; }
   if (Date.now() - RAIN.at < 2000) return; RAIN.at = Date.now();
   const act = cars.filter(c => c.rs === 2), wx = s.weather || 0, any = act.some(c => c.tyre === 7 || c.tyre === 8), fc = (s.forecast || []).filter(f => f[5] == null || f[5] === s.type), nxt = STRAT.rainAt(fc.filter(f => f[0] > 0));
   RAIN.active = any || wx >= 3; RAIN.wx = wx; RAIN.next = nxt; RAIN.fc = fc; RAIN.p = STRAT.pace(act, s.sc, RAIN.skip);
   // 추세: 앞쪽 차의 랩 진행에 따른 비율 → 기준에 닿는 랩 어림
   const lead = act.reduce((m, c) => Math.max(m, c.dist || 0), 0) / (s.trackLength || 1), hl = RAIN.hist[RAIN.hist.length - 1]; if (RAIN.active && (!hl || lead - hl.x > 0.15)) { RAIN.hist.push({ x: lead, D: RAIN.p.D.n ? RAIN.p.D.r : 0, I: RAIN.p.I.n ? RAIN.p.I.r : 0, W: RAIN.p.W.n ? RAIN.p.W.r : 0 }); if (RAIN.hist.length > 60) RAIN.hist.shift(); }
   const v = {}; for (const c of [x.k1, x.k2]) { if (!c || c.rs !== 2) continue; const cur = STRAT.WCLS(c.tyre), lapS = c.best > 0 ? c.best / 1000 : 0; if (!cur || !lapS || !li) continue;
-    const old = RAIN.v[c.i], r = RAIN.active && !c.pit && !c.la ? STRAT.rain({ pace: RAIN.p, own: RAIN.p.by[c.i] || 0, cur, lapS, loss: li.eff || li.loss, left: Math.max(0, s.totalLaps - c.lap + 1), on: RAIN.on, wx, planned: mustStopAgain(c, s, x) }) : { cur, to: '', adv: 0, go: false };
+    const old = RAIN.v[c.i], r = RAIN.active && !c.pit && !c.la ? STRAT.rain({ pace: RAIN.p, own: RAIN.p.by[c.i] || 0, cur, lapS, loss: li.eff || li.loss, left: Math.max(0, s.totalLaps - c.lap + 1), on: rainOn(s), wx, planned: mustStopAgain(c, s, x) }) : { cur, to: '', adv: 0, go: false };
     // 한 번 스친 값으로 울리지 않게: 두 번(4초) 이어질 때만 「바꿀 때」로 본다. 세이프티카 중에는 비교할 수 없어 앞의 판단을 그대로 둔다
     if (s.sc === 1 || s.sc === 2) { if (old && old.cur === cur) { v[c.i] = old; continue; } }
     r.hits = r.go ? (old && old.to === r.to && old.cur === cur ? old.hits || 0 : 0) + 1 : 0; r.box = r.hits >= 2; if (r.box && !(old && old.box && old.to === r.to)) { sndPlay('wet'); rlAdd('wet', LT(nameOf(c) + ': ' + RCLS[r.to] + ' 타이어로 바꿀 때', nameOf(c) + ': time to switch to ' + RCLS[r.to]), c.lap); }
@@ -963,7 +977,10 @@ function rainHtml(ds, s, x, li) {
   if (RAIN.fc && RAIN.fc.length) h += '<div class="rnF">' + RAIN.fc.slice().sort((a, b) => a[0] - b[0]).map(f => '<div class="' + (f[1] >= 3 ? 'w' : '') + '"><small>' + (f[0] ? '+' + f[0] + LT('분', ' min') : LT('지금', 'now')) + (f[0] && ds[0] && ds[0][1] ? ' · L' + Math.min(s.totalLaps, ds[0][1].lap + lapOf(ds[0][1], f[0])) : '') + '</small><span>' + (WXI[f[1]] || '') + '</span><b>' + f[4] + '%</b><i style="height:' + f[4] + '%"></i></div>').join('') + '</div>';
   return h;
 }
-function rnOpt() { const e = $('rnOpt'), h = '<span>' + LT('비 기준 (마른 노면 베스트 대비)', 'Rain thresholds (vs dry best)') + '</span><label>' + LT('인터로 바꾸는 때 ', 'to inters ') + '<input class="num" id="rnI" type="number" step="1" min="103" max="130" value="' + Math.round(RAIN.on.i * 100) + '">%</label><label>' + LT('웻으로 바꾸는 때 ', 'to wets ') + '<input class="num" id="rnW" type="number" step="1" min="106" max="150" value="' + Math.round(RAIN.on.w * 100) + '">%</label>'; if (!e.firstChild) e.innerHTML = h; }
+// 비 기준은 이 PC(방장)가 실제 비 레이스에서 배운 값이 3랩분 넘게 있으면 그것을 쓴다. 직접 고친 값이 있으면 그것이 먼저
+function rainOn(s) { if (localStorage.getItem('tr.rnOn')) return RAIN.on; const i = s.wetI ? Math.max(1.04, Math.min(1.25, s.wetI[0])) : STRAT.ON0.i, w = s.wetW ? Math.max(i + 0.03, Math.min(1.45, s.wetW[0])) : Math.max(i + 0.05, STRAT.ON0.w); RAIN.on = { i, w }; RAIN.lrn = (s.wetI ? s.wetI[1] : 0) + (s.wetW ? s.wetW[1] : 0); return RAIN.on; }
+function rnOpt() { const e = $('rnOpt'), h = '<span>' + LT('비 기준 (마른 노면 베스트 대비)', 'Rain thresholds (vs dry best)') + '</span><label>' + LT('인터로 바꾸는 때 ', 'to inters ') + '<input class="num" id="rnI" type="number" step="1" min="103" max="130" value="' + Math.round(RAIN.on.i * 100) + '">%</label><label>' + LT('웻으로 바꾸는 때 ', 'to wets ') + '<input class="num" id="rnW" type="number" step="1" min="106" max="150" value="' + Math.round(RAIN.on.w * 100) + '">%</label>'; if (!e.contains(document.activeElement)) putH('rnOpt', h + (RAIN.lrn && !localStorage.getItem('tr.rnOn') ? '<span class="green">' + LT('이 PC의 비 레이스 ' + RAIN.lrn + '번 비교에서 배운 값', 'learned from ' + RAIN.lrn + ' comparisons in rain races on this PC') + '</span>' : localStorage.getItem('tr.rnOn') ? '<button class="sm" id="rnDef">' + LT('자동으로', 'Automatic') + '</button>' : '<span>' + LT('비 레이스를 하면 자동으로 맞춰집니다', 'adjusts itself after rain races') + '</span>')); }
+$('rnOpt').addEventListener('click', e => { if (e.target.id === 'rnDef') { localStorage.removeItem('tr.rnOn'); RAIN.at = 0; STU.key = ''; if (last) { rainOn(last.view.session || {}); rnOpt(); } } });
 $('rnOpt').addEventListener('input', () => { const i = +$('rnI').value / 100, w = +$('rnW').value / 100; if (i >= 1.03 && i <= 1.3 && w > i && w <= 1.5) { RAIN.on = { i, w }; localStorage.setItem('tr.rnOn', JSON.stringify(RAIN.on)); RAIN.at = 0; STU.key = ''; } });
 // ---- 레이스 메모와 자동 기록 (4.47): 이 브라우저에만 남는다 (다른 사람에게 보내지 않는다). 세션 요약의 「레이스 보고서」가 함께 보여 준다
 const RL = { uid: '', o: null, open: false, c: {}, sc: 0, cmd: {}, seen: false };
@@ -979,6 +996,8 @@ function rlWatch(resp, st, s, cars, x, race) {
   const b = $('memoBtn'); b.style.display = race ? '' : 'none'; if (!race || !s || !st.uid || !st.live) { if (!race && RL.open) memoShow(false); return; }
   if (RL.uid !== st.uid) { RL.uid = st.uid; RL.c = {}; RL.cmd = {}; RL.sc = s.sc || 0; RL.o = rlLoad(st.uid) || { t0: Date.now(), t1: Date.now(), track: s.track, laps: s.totalLaps, demo: st.demo ? 1 : 0, l: [] }; rlSave(); rlPrune(); rlDraw(); }
   const sc = s.sc || 0, lapNow = (x.k1 && x.k1.lap) || (cars[0] && cars[0].lap) || 0;
+  if (!!s.red !== !!RL.red) { RL.red = !!s.red; rlAdd('sc', s.red ? LT('레드 플래그', 'Red flag') : LT('레이스 재개', 'Race resumed'), lapNow); }
+  if (s.fb && s.fb !== RL.fb) { if (RL.fb !== undefined) rlAdd('sc', LT('플래시백 사용', 'Flashback used'), lapNow, 'f' + s.fb); RL.fb = s.fb; RL.c = {}; } else if (!s.fb) RL.fb = 0;
   if (sc !== RL.sc) { const a = RL.sc; RL.sc = sc; if (sc === 1 || sc === 2) rlAdd('sc', sc === 2 ? LT('VSC 시작', 'VSC out') : LT('세이프티카 시작', 'Safety car out'), lapNow); else if (a === 1 || a === 2) rlAdd('sc', LT('트랙 정상', 'Track clear'), lapNow); }
   for (const c of [x.k1, x.k2]) { if (!c) continue; const o = RL.c[c.i], inP = !!(c.pit || c.la), n = nameOf(c), pn = (c.pen || 0) + ',' + (c.dt || 0) + ',' + (c.sg || 0), q = RL.c[c.i] = { inP, pos: c.pos, ty: c.tyre, pn, rs: c.rs, l0: o ? o.l0 : 0, p0: o ? o.p0 : c.pos, t0: o ? o.t0 : c.tyre }; if (!o) continue;
     if (inP && !o.inP) { q.p0 = o.pos; q.t0 = o.ty; q.l0 = c.lap; }
@@ -1256,8 +1275,8 @@ function duelCtx(x, act) {
 // 피트 직후에는 최근 랩에 헌 타이어 랩이 섞여 있으므로, 피트 전 페이스에서 타이어 손해를 뺀 값을 쓴다
 function paceNow(c) { const e = ENG[c.i]; return e && e.paceB && (c._in || (c.stops > 0 && c.age <= 3)) ? e.paceB / 1000 - (e.cost || 0) : paceOf(c) / 1000; }
 // 앞으로 피트가 더 필요한가: (10랩 이상에서) 아직 한 번도 안 했거나, 지금 타이어로 끝까지 가면 마모가 75%를 넘을 것으로 보일 때
-// 다른 종류의 타이어를 꼭 써야 하나: 자동 = 10랩 이상 레이스. 스프린트처럼 규칙이 다르면 「레이스 전략」 창에서 고른다 (게임이 알려 주지 않는다)
-function mustTwo(c, T) { const m = localStorage.getItem('tr.stMust') || 'a'; if (m === 'n' || (m === 'a' && !(T >= 10))) return false; const cu = c.cu; if (cu && (cu.includes(7) || cu.includes(8))) return false; return cu ? cu.length === 1 && (!c.stops || c.cuf <= 1) : !c.stops; }
+// 다른 종류의 타이어를 꼭 써야 하나: 자동 = 10랩 이상 레이스이고 스프린트가 아닐 때 (스프린트인지는 게임이 보내는 주말 구성으로 안다). 규칙이 다르면 「레이스 전략」 창에서 고른다
+function mustTwo(c, T) { const m = localStorage.getItem('tr.stMust') || 'a', ss = last && last.view && last.view.session; if (m === 'n' || (m === 'a' && (!(T >= 10) || (ss && ss.sprint === 1)))) return false; const cu = c.cu; if (cu && (cu.includes(7) || cu.includes(8))) return false; return cu ? cu.length === 1 && (!c.stops || c.cuf <= 1) : !c.stops; }
 function needStop(c, x) { if (!x.totalLaps || mustTwo(c, x.totalLaps)) return true;
   const w0 = tyreW(c), w = w0 == null ? (c.age || 0) * x.wrate : w0, r = w0 != null && c.age >= 3 ? w0 / c.age : x.wrate; return w + r * Math.max(0, x.totalLaps - c.lap + 1 - (c.ld || 0) / (x.len || 1)) > 75; }
 // 한쪽이라도 더 들어갈 필요가 없으면 언더컷 · 오버컷 싸움이 아니다 → 그 이유를 글로 보여 준다
@@ -1717,7 +1736,8 @@ function wearModel(c, s) {
   if (!c.wear || !c.wear.some(v => v > 0)) return null;
   const key = s.track + '|' + s.type + '|' + s.totalLaps + '|' + c.i, prog = (c.lap - 1) + Math.max(0, Math.min(1, (c.ld || 0) / (s.trackLength || 1)));
   let h = WEAR[key]; const mx = Math.max(...c.wear);
-  if (!h || (c.age != null && h.age != null && c.age < h.age) || (h.pts.length && mx < Math.max(...h.pts[h.pts.length - 1].w) - 3)) h = WEAR[key] = { pts: [], lap: 0 };   // 새 타이어 → 스틴트 기록 초기화
+  if (!h || (c.age != null && h.age != null && c.age < h.age) || (h.pts.length && mx < Math.max(...h.pts[h.pts.length - 1].w) - 3)) h = WEAR[key] = { pts: [], lap: 0 };
+  while (h.pts.length && h.pts[h.pts.length - 1].x > prog + 0.05) h.pts.pop();   // 새 타이어 → 스틴트 기록 초기화
   h.age = c.age;
   if (!h.pts.length || prog - h.pts[h.pts.length - 1].x >= 0.25) { h.pts.push({ x: prog, w: c.wear.slice() }); if (h.pts.length > 400) h.pts.shift(); }
   const span = h.pts.length ? prog - h.pts[0].x : 0, left = Math.max(0, s.totalLaps - prog), age = (c.age || 0) + (prog % 1);

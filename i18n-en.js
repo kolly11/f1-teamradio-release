@@ -4985,5 +4985,12 @@ window.TR_EN = {
 "비 대응": "Rain",
 "레이스 메모 창": "Race notes window",
 "레이스 보고서": "Race report",
-". 피트 지시는 피트에 들어갈 때까지 작은 줄로 남습니다. 다른 지시는 8~25초 동안 보이고, 새 지시가 오면 앞의 것을 대신합니다.": ". A pit order stays as a small line until you enter the pits. Other orders show for 8 to 25 seconds, and a new order replaces the previous one."
+". 피트 지시는 피트에 들어갈 때까지 작은 줄로 남습니다. 다른 지시는 8~25초 동안 보이고, 새 지시가 오면 앞의 것을 대신합니다.": ". A pit order stays as a small line until you enter the pits. Other orders show for 8 to 25 seconds, and a new order replaces the previous one.",
+"마모 · 페이스 · 피트 손실로 계산한 예상입니다. 피트에서 나와 막히는 시간은 어림으로 넣었고, 트랙 리밋과 사고는 들어 있지 않습니다. 비 예보가 있으면 마른 노면이 이어질 때의 값으로 보세요.": "A forecast from wear, pace and pit loss. Time lost in traffic after a stop is a rough estimate; track limits and incidents are not included. If rain is forecast, read it as the dry-track result.",
+"UDP Action # 눌림을 받았습니다 ✓": "UDP Action # press received ✓",
+"UDP Action # 눌림을 받았습니다 — 확인 번호는 # 입니다": "UDP Action # press received — the confirm number is #",
+"켜야 지시를 받습니다 (비밀번호 방만) · 게임에서 지정한 버튼을 누르면 여기에 표시": "Turn on to receive orders (password rooms only) · press your mapped button in game to see it here",
+"마른 노면 기준의 예상입니다. 피트에서 나와 막히는 시간은 어림한 값입니다.": "This is a dry-track forecast. Time lost in traffic after a stop is a rough estimate.",
+": 게임의 버튼 설정에서 핸들이나 패드의 안 쓰는 버튼에 「UDP Action 1」을 지정합니다. 이 버튼이 확인 버튼이 됩니다. 오버레이 설정 창을 연 채 누르면 제대로 지정됐는지 보여 줍니다.": ": in the game's button settings, assign \"UDP Action 1\" to an unused wheel or pad button. That becomes your confirm button. Press it with the overlay settings window open to check that it works.",
+"을 지정합니다. 다른 번호를 쓰려면 「확인 UDP Action」 숫자를 같은 번호로 바꿉니다. 설정 창을 연 채 버튼을 누르면 받은 번호가 표시됩니다.": "to it. To use another number, set \"Confirm: UDP Action\" to the same number. With the settings window open, press the button to see the number received."
 };
