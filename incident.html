@@ -443,6 +443,7 @@ const TEAM0 = {
 const TEAM = Object.assign({}, TEAM0, { 476: TEAM0[0], 477: TEAM0[1], 478: TEAM0[2], 479: TEAM0[3], 480: TEAM0[4], 481: TEAM0[5], 482: TEAM0[6], 483: TEAM0[7], 484: TEAM0[8],
   485: ['Audi', { m: '#bfc2c5', nose: '#bfc2c5', pod: '#bfc2c5', eng: '#16171a', acc: '#ff3b1a', fw: CB, ff: CB, fe: CB, re: CB, rf: '#ff3b1a', halo: '#bfc2c5' }],
   486: ['Cadillac', { m: '#d9dcdf', nose: '#e6e8ea', pod: '#c2c5c9', eng: '#2a2c30', acc: CB, fw: CB, ff: CB, fe: CB, re: '#e6e8ea', rf: CB, halo: CB }] });
+for (let k = 220; k <= 230; k++) TEAM[k] = TEAM[k + 256];   // 4.62 까지 UDP 형식 2025 로 저장된 26시즌 팀 번호
 const LIV3 = {}; for (const k in TEAM) LIV3[k] = TEAM[k][1];
 const tnm = c => c && TEAM[c.team] ? TEAM[c.team][0] : '';
 const STEER_SIGN = 1;
