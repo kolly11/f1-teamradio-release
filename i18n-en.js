@@ -5223,5 +5223,13 @@ window.TR_EN = {
 "# m 뒤에서": "# m behind",
 "상대보다 # km/h 빠르게 뛰어들었습니다.": "and dived in # km/h faster.",
 "다이브밤이나 늦은 브레이크로 바깥 차를 밀어내며 권리를 무리하게 얻은 경우입니다.": "Rights were forced by a divebomb or late braking that pushed the outside car.",
-"바깥 차는 접촉 뒤 트랙 밖으로 나갔습니다.": "The outside car left the track after contact."
+"바깥 차는 접촉 뒤 트랙 밖으로 나갔습니다.": "The outside car left the track after contact.",
+"UDP Action # = 확인 (안 눌러도 사라짐)": "UDP Action # = confirm (clears by itself)",
+"답하기 (선택)": "Reply (optional)",
+"확인 버튼 (선택)": "Confirm button (optional)",
+"드라이버 (선택)": "Driver (optional)",
+". 지시가 떠 있을 때 그 버튼을 누르면 초록으로 바뀌고 1초 뒤 사라집니다. 엔지니어 화면에는 「✓ 확인」이 나옵니다.": ". Press that button while an order is shown: it turns green and disappears after 1 second. The engineer sees \"✓ Confirmed\".",
+". 버튼을 누르지 않아도 3~5초 뒤 저절로 사라집니다. 피트 지시는 5초, 「잘하고 있어」와 「앞 지시 취소」는 3초, 나머지는 4초입니다. 새 지시가 오면 앞의 것을 대신합니다.": ". Orders clear by themselves after 3 to 5 seconds, with no button press. Pit orders show for 5 seconds, \"Good job\" and \"Cancel last\" for 3, all others for 4. A new order replaces the previous one.",
+": 지시는 3~5초 뒤 저절로 사라집니다. 버튼을 누르지 않아도 됩니다. 확인 버튼을 누르면 엔지니어 화면에 「✓ 확인」이 나옵니다.": ": orders clear by themselves after 3 to 5 seconds. No button press is needed. If the driver presses the confirm button, the engineer sees \"✓ Confirmed\".",
+": 확인을 보내고 싶으면 게임의 버튼 설정에서 핸들이나 패드의 안 쓰는 버튼에 「UDP Action 1」을 지정합니다. 이 버튼이 확인 버튼이 됩니다. 오버레이 설정 창을 연 채 누르면 제대로 지정됐는지 보여 줍니다.": ": to send confirmations, map \"UDP Action 1\" to an unused wheel or pad button in the game's button settings. This becomes the confirm button. Press it with the overlay settings window open to check the mapping."
 };
