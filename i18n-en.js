@@ -5231,5 +5231,12 @@ window.TR_EN = {
 ". 지시가 떠 있을 때 그 버튼을 누르면 초록으로 바뀌고 1초 뒤 사라집니다. 엔지니어 화면에는 「✓ 확인」이 나옵니다.": ". Press that button while an order is shown: it turns green and disappears after 1 second. The engineer sees \"✓ Confirmed\".",
 ". 버튼을 누르지 않아도 3~5초 뒤 저절로 사라집니다. 피트 지시는 5초, 「잘하고 있어」와 「앞 지시 취소」는 3초, 나머지는 4초입니다. 새 지시가 오면 앞의 것을 대신합니다.": ". Orders clear by themselves after 3 to 5 seconds, with no button press. Pit orders show for 5 seconds, \"Good job\" and \"Cancel last\" for 3, all others for 4. A new order replaces the previous one.",
 ": 지시는 3~5초 뒤 저절로 사라집니다. 버튼을 누르지 않아도 됩니다. 확인 버튼을 누르면 엔지니어 화면에 「✓ 확인」이 나옵니다.": ": orders clear by themselves after 3 to 5 seconds. No button press is needed. If the driver presses the confirm button, the engineer sees \"✓ Confirmed\".",
-": 확인을 보내고 싶으면 게임의 버튼 설정에서 핸들이나 패드의 안 쓰는 버튼에 「UDP Action 1」을 지정합니다. 이 버튼이 확인 버튼이 됩니다. 오버레이 설정 창을 연 채 누르면 제대로 지정됐는지 보여 줍니다.": ": to send confirmations, map \"UDP Action 1\" to an unused wheel or pad button in the game's button settings. This becomes the confirm button. Press it with the overlay settings window open to check the mapping."
+": 확인을 보내고 싶으면 게임의 버튼 설정에서 핸들이나 패드의 안 쓰는 버튼에 「UDP Action 1」을 지정합니다. 이 버튼이 확인 버튼이 됩니다. 오버레이 설정 창을 연 채 누르면 제대로 지정됐는지 보여 줍니다.": ": to send confirmations, map \"UDP Action 1\" to an unused wheel or pad button in the game's button settings. This becomes the confirm button. Press it with the overlay settings window open to check the mapping.",
+"이 창은 Edge 로 열린 창입니다. 작업 표시줄이나 시작 메뉴에서 Edge 를 따로 여세요.": "This window is opened with Edge. Open Edge separately from the taskbar or Start menu.",
+"이 창은 Chrome 으로 열린 창입니다. 작업 표시줄이나 시작 메뉴에서 Chrome 을 따로 여세요.": "This window is opened with Chrome. Open Chrome separately from the taskbar or Start menu.",
+"주소창에 이 주소를 붙여 넣고 「그래픽 가속 사용」을 켭니다.": "Paste this address into the address bar and turn on \"Use graphics acceleration\".",
+"이어서 이 주소로 브라우저를 다시 시작합니다. 열려 있던 창이 모두 닫혔다 열립니다.": "Then restart the browser with this address. All open windows close and reopen.",
+"TeamRadio 에서 이 화면을 다시 엽니다.": "Open this screen again from TeamRadio.",
+"복사": "Copy",
+": 브라우저의 그래픽 가속이 꺼져 있을 수 있습니다. 이때는 화질을 낮춰 재생합니다. 3D 화면 위에 안내가 나오면 순서대로 따라 하세요. 프로그램이 여는 창은 주소창이 없는 Edge 창이므로, Edge 를 따로 열어 설정 주소를 붙여 넣습니다. 주소는 안내의 「복사」 단추로 복사합니다.": ": graphics acceleration may be off in your browser. The 3D view then plays at lower quality. If a notice appears above the 3D view, follow its steps. The program opens an Edge window without an address bar, so open Edge separately and paste the settings address there. Use the notice's \"Copy\" buttons to copy the addresses."
 };

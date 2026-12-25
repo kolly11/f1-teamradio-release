@@ -30,7 +30,7 @@
   #stage { flex: 1; min-height: 200px; position: relative; border-radius: 6px; overflow: hidden; background: #0d0f12; }
   /* 입력 표시 칸 위 드라이버 고르기 (화면에 나온 차 누구든) */
   #info .nowT { font-size: 13px; } #info .nowT th, #info .nowT td { padding-left: 3px; padding-right: 3px; } html[lang=en] #info .nowT th { font-size: 12px; } #info .nowT td:first-child { white-space: normal; }
-  #gpuMsg { flex: none; margin-bottom: 8px; padding: 9px 12px; border: 1px solid #c99a3a; border-radius: 6px; background: #2a2210; color: #f3ead2; font-size: 14px; line-height: 1.55; display: flex; gap: 12px; align-items: flex-start; } #gpuMsg[hidden] { display: none; } #gpuMsg > div { flex: 1; min-width: 0; } #gpuMsg code { user-select: all; background: rgba(0,0,0,.45); padding: 1px 6px; border-radius: 4px; } #gpuMsg button { flex: none; }
+  #gpuMsg { flex: none; margin-bottom: 8px; padding: 9px 12px; border: 1px solid #c99a3a; border-radius: 6px; background: #2a2210; color: #f3ead2; font-size: 14px; line-height: 1.55; display: flex; gap: 12px; align-items: flex-start; } #gpuMsg[hidden] { display: none; } #gpuMsg > div { flex: 1; min-width: 0; } #gpuMsg code { user-select: all; background: rgba(0,0,0,.45); padding: 1px 6px; border-radius: 4px; } #gpuMsg button { flex: none; } #gpuMsg ol { margin: 4px 0 0; padding-left: 22px; } #gpuMsg .cpu { white-space: nowrap; } #gpuMsg .cpu button { margin-left: 5px; padding: 1px 9px; font-size: 13px; }
   .hudSel { position: absolute; bottom: 206px; font-size: 12px; padding: 2px 22px 2px 6px; max-width: 290px; z-index: 3; } #stage.low .hudSel { bottom: 136px; } #hud0 { left: 10px; } #hud1 { right: 10px; } .hudSel[hidden] { display: none; }
   #gl, #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #cv { cursor: grab; touch-action: none; }
@@ -652,9 +652,18 @@ function gpuCheck() {
   let soft = GLX.ok === false && GLX.err === '0';   // WebGL2 자체를 못 얻은 경우
   try { if (GLX.gl) { const gl = GLX.gl, e = gl.getExtension('WEBGL_debug_renderer_info'); soft = SOFT_GL.test(String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } } catch (e) { }
   let off = false; try { off = sessionStorage.getItem('tr.gpuMsg') === '0'; } catch (e) { } if (!soft || off) return;
-  const ua = navigator.userAgent, url = /Edg\//.test(ua) ? 'edge://settings/system' : /Chrome\//.test(ua) ? 'chrome://settings/system' : '', el = $('gpuMsg');
-  el.innerHTML = '<div><b>브라우저의 그래픽 가속이 꺼져 있어 3D 화질을 낮춰 재생합니다.</b><br><span>그래픽카드 대신 CPU 로 그리고 있습니다. 가속을 켜면 화면이 더 선명하고 부드러워집니다. 기록에는 문제가 없습니다.</span><br>' + (url ? '<span>켜는 방법: 주소창에</span> <code>' + url + '</code> <span>을 넣고 「그래픽 가속 사용」을 켠 뒤 브라우저를 다시 시작하세요.</span>' : '<span>브라우저 설정에서 「그래픽 가속」 또는 「하드웨어 가속」을 켠 뒤 브라우저를 다시 시작하세요.</span>') + '</div><button type="button">닫기</button>';
-  el.hidden = false; el.querySelector('button').onclick = () => { el.hidden = true; try { sessionStorage.setItem('tr.gpuMsg', '0'); } catch (e) { } SZ.r = null; schedule(); }; SZ.r = null; schedule();
+  // 4.57: 프로그램이 여는 창에는 주소창이 없다. 그때는 브라우저를 따로 열라고 알리고, 주소는 복사 단추로 준다
+  const ua = navigator.userAgent, nm = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : '', pre = nm.toLowerCase() + '://', el = $('gpuMsg');
+  let app = false; try { app = matchMedia('(display-mode: standalone)').matches || !window.locationbar.visible; } catch (e) { }
+  const cp = u => '<span class="cpu"><code>' + u + '</code><button type="button" data-cp="' + u + '">복사</button></span>';
+  el.innerHTML = '<div><b>브라우저의 그래픽 가속이 꺼져 있어 3D 화질을 낮춰 재생합니다.</b><br><span>그래픽카드 대신 CPU 로 그리고 있습니다. 가속을 켜면 화면이 더 선명하고 부드러워집니다. 기록에는 문제가 없습니다.</span>'
+    + (nm ? '<ol>' + (app ? '<li>' + (nm === 'Edge' ? '이 창은 Edge 로 열린 창입니다. 작업 표시줄이나 시작 메뉴에서 Edge 를 따로 여세요.' : '이 창은 Chrome 으로 열린 창입니다. 작업 표시줄이나 시작 메뉴에서 Chrome 을 따로 여세요.') + '</li>' : '')
+      + '<li><span>주소창에 이 주소를 붙여 넣고 「그래픽 가속 사용」을 켭니다.</span> ' + cp(pre + 'settings/system') + '</li><li><span>이어서 이 주소로 브라우저를 다시 시작합니다. 열려 있던 창이 모두 닫혔다 열립니다.</span> ' + cp(pre + 'restart') + '</li>' + (app ? '<li>TeamRadio 에서 이 화면을 다시 엽니다.</li>' : '') + '</ol>'
+      : '<br><span>브라우저 설정에서 「그래픽 가속」 또는 「하드웨어 가속」을 켠 뒤 브라우저를 다시 시작하세요.</span>') + '</div><button type="button" class="gx">닫기</button>';
+  el.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { const u = b.dataset.cp; let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) { }
+    if (!ok) { try { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const q = getSelection(); q.removeAllRanges(); q.addRange(r); ok = document.execCommand('copy'); } catch (e) { } }
+    b.textContent = ok ? '복사됨 ✓' : 'Ctrl+C'; setTimeout(() => { b.textContent = '복사'; }, 1800); });
+  el.hidden = false; el.querySelector('.gx').onclick = () => { el.hidden = true; try { sessionStorage.setItem('tr.gpuMsg', '0'); } catch (e) { } SZ.r = null; schedule(); }; SZ.r = null; schedule();
 }
 function glInit() { if (GLX.ok !== null) return GLX.ok; glMake(); gpuCheck(); return GLX.ok; }
 function glMake() {
