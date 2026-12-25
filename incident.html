@@ -53,7 +53,7 @@
   #verdictRb { border-left-color: #7aa7ff; }
   .chn { border: 1px solid #cf4446; background: rgba(207,68,70,.14); border-radius: 6px; padding: 6px 9px; margin: 6px 0; } #info .mj td { vertical-align: top; } #info .mj .sc { color: #ffb86b; }
   .hitb { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13.5px; color: inherit; background: var(--surface2); border: 1px solid transparent; border-radius: 6px; padding: 6px 9px; margin: 3px 0; cursor: pointer; } .hitb:hover { border-color: #555b66; } .hitb.on { border-color: var(--accent, #d6b36a); } .hitb .hv { color: #ff8a80; white-space: nowrap; } .hitb .hv.y { color: #ffd60a; }
-  .vbox[hidden] { display: none; }
+  .vbox[hidden] { display: none; } #verdictRb td:first-child { width: 36%; white-space: normal; }
   /* 영어는 문구가 길어 오른쪽 칸 · 목록이 넘쳤다: 이름표는 줄을 바꾸고, 목록의 꼬리표는 아래 줄로 내린다 */
   html[lang="en"] #info td:first-child, html[lang="en"] #info th { white-space: normal; } html[lang="en"] #info td:first-child { min-width: 92px; } html[lang="en"] #info td { overflow-wrap: anywhere; } html[lang="en"] #info .nowT td:first-child { min-width: 0; }
   html[lang="en"] .it .t { flex-wrap: wrap; row-gap: 3px; } html[lang="en"] .it .t > span { margin-left: 0; } html[lang="en"] #fSess { flex: 1 1 100% !important; }
@@ -1225,9 +1225,7 @@ function fiaJudge(D, E, dep) {
   o.rows.push(['옆 이동 (추월 / 수비)', mv(tAtt) + ' / ' + mv(tDef)]);
   return o;
 }
-// ---------------------------------------------------------------- 리그 규정집 기준 판단 (참고)
-// 기준: 리그 시즌 2 통합 규정집 v4.1.1 제14장 (스튜어드 및 페널티). 규정집에는 추월 · 방어의 위치 기준이 없고, 숫자로 따질 수 있는 것은 제49조의2(컨트롤 로스)와 제46조의2(핑 · 렉) 뿐이다
-const RB_NAME = 'FRC 시즌 2 통합 규정집 v4.1.1';
+// ---------------------------------------------------------------- 중심을 잃음 · 위치 튐 (판단이 함께 쓰는 계산)
 function misalign(D, c, t) {   // 차가 향한 방향과 실제로 움직인 방향이 37도 넘게 어긋났나 (스핀 · 슬립)
   const a = carAt(c, frameAt(D, t)), p = carAt(c, frameAt(D, t - 0.2)), q = carAt(c, frameAt(D, t + 0.2)); if (!a || !p || !q) return false;
   const vx = q.x - p.x, vz = q.z - p.z, sp = Math.hypot(vx, vz) / 0.4; return sp > 6 && (vx * a.fx + vz * a.fz) / (sp * 0.4) < 0.8;
@@ -1247,151 +1245,106 @@ function warps(D, c) {   // 위치가 순간 이동한 횟수 (핑 · 렉으로 
     if (s > ex + 5 && s > ex * 2.5) { n++; mx = Math.max(mx, s - ex); } }
   return { n, mx };
 }
-function rbJudge(D, E, J) {
+// ---------------------------------------------------------------- 리그 규정집 기준 판단 (참고) · 4.55 에서 2세대로 바꿈
+// 기준: 「FRC 규정집 2세대」(위반 행위와 페널티 포인트 표)와 「F1 배틀 규정 정리」(배틀 1~8: 권리와 과실). 옆에서 본 겹침 단계 I~V 로 뒤차의 권리를 잰다(I 이 가장 강함).
+// 코너에서는 에이펙스 전까지 앞 차축이 상대 사이드 미러까지 들어가야(II 이상) 권리가 있다. 벌점은 표의 값이고 * 는 상한이다
+const RGL = ['', 'I · 휠 투 휠', 'II · 프론트 휠 투 사이드 미러', 'III · 프론트 휠 투 바디', 'IV · 프론트 휠 투 리어 휠', 'V · 프론트 윙 투 리어 바디', '겹침 없음'];
+// 위반 행위: [이름, 표의 묶음, 퀄리파잉, 레이스]. 음수 = 상한(그 이하로 스튜어드가 정함), 0 = 그 세션에는 항목이 없음
+const RGI = { rejoin: ['위험한 트랙 복귀', 'I 트랙 이탈', 1, 2], coll: ['즉각적이고 명백한 충돌', 'II 주행 위반', -2, -2], heavy: ['충돌로 유발한 사고가 심각함', 'II 주행 위반', -3, -3], danger: ['다른 드라이버에게 위험한 주행', 'II 주행 위반', -3, -3],
+  push: ['드라이버를 트랙 밖으로 밀어냄', 'II 주행 위반', 0, -2], pushR: ['무모하게 드라이버를 트랙 밖으로 밀어냄', 'II 주행 위반', 3, 3], brk: ['제동 구역에서 위험한 이동', 'III 수비 규정', 0, -3] };
+// 뒤차 중심이 앞차 중심보다 la m 뒤일 때(음수) 겹침 단계. 차 길이 5.6 m · 앞 차축 +1.65 · 미러 +0.5 · 뒤 차축 −1.95 · 바퀴 지름 0.72 m 로 잰다
+function rgLevel(la) { return la >= -0.72 ? 1 : la >= MIRR - AXF ? 2 : la >= -2.88 ? 3 : la >= -4.32 ? 4 : la >= -5.6 ? 5 : 6; }
+function rgJudge(D, E, J, chain) {
   const tc = E.tc, f1 = v => v.toFixed(1), at = (c, t) => carAt(c, frameAt(D, t));
-  const nm = c => `<b>${c === E.ca ? 'A' : 'B'} · ${esc(c.name)}</b>`, nmS = c => nm(c) + (window.TR_LANG === 'en' ? ' ' : '');   // 영어에서는 이름 뒤 조사 자리에 동사가 오므로 띄운다
-  const o = { kind: '', title: '', why: '', art: '', rows: [], notes: [] };
-  const lA = lostAt(D, E.ca, tc), lB = lostAt(D, E.cb, tc);
-  // 다른 차의 개입: 중심을 잃기 직전 1.5초 안에 어떤 차와 닿을 만큼 붙어 있었나 (차 길이 · 폭 + 여유)
-  const touched = (c, tL) => { for (const o2 of D.cars) { if (o2 === c) continue; for (let t = tL - 1.5; t <= tL + 0.05; t += 0.05) { const a = at(c, t), b = at(o2, t); if (!a || !b) continue; const dx = b.x - a.x, dz = b.z - a.z, lo = Math.abs(dx * a.fx + dz * a.fz), la = Math.abs(-dx * a.fz + dz * a.fx); if (lo < CARL + 0.2 && la < CARW + 0.25) return o2; } } return null; };
-  const behind = (c, o2, t) => { const a = at(c, t), b = at(o2, t); if (!a || !b) return null; return ((b.x - a.x) * a.fx + (b.z - a.z) * a.fz) < 0; };
-  // 순위 변화: 사고 순간(pos0)과 약 6초 뒤(pos). 4.25 이전 기록에는 pos0 이 없다
-  const mc = i => (D.meta.cars || []).find(x => x.i === i) || {};
-  const posTxt = c => { const m = mc(c.i); if (!(m.pos0 > 0) || !(m.pos > 0)) return '기록 없음'; return m.pos > m.pos0 ? `P${m.pos0} → P${m.pos} (${m.pos - m.pos0}계단 잃음)` : m.pos < m.pos0 ? `P${m.pos0} → P${m.pos} (${m.pos0 - m.pos}계단 얻음)` : `P${m.pos0} 그대로`; };
-  const lostPos = c => { const m = mc(c.i); return m.pos0 > 0 && m.pos > 0 ? m.pos > m.pos0 : null; };
-  if (E.r0.dist > 9) { o.kind = 'hold'; o.title = '판단 보류 (서로 닿은 사고가 아닐 수 있음)'; o.why = `기록상 두 차가 가장 가까웠을 때도 ${f1(E.r0.dist)} m 떨어져 있었습니다. 스튜어드가 리플레이로 확인할 사안입니다.`; o.art = '제49조 ①'; }
-  else if (lA != null && lB != null) { o.kind = 'hold'; o.title = '판단 보류 (두 차 모두 중심을 잃음)'; o.why = '접촉 전에 두 차가 모두 스핀 · 슬립 상태였습니다. 누가 먼저 중심을 잃었는지 리플레이로 확인하세요.'; o.art = '제49조 ①'; }
-  else if (lA != null || lB != null) {
-    const L = lA != null ? E.ca : E.cb, O = L === E.ca ? E.cb : E.ca, tL = lA != null ? lA : lB, by = touched(L, tL), back = (mc(O.i).pos0 > 0 && mc(L.i).pos0 > 0) ? mc(O.i).pos0 > mc(L.i).pos0 : behind(L, O, tL - 0.3), lp = lostPos(O);
-    o.rows.push(['중심을 잃은 차', `${L === E.ca ? 'A' : 'B'} · ${esc(L.name)} (접촉 ${f1(tc - tL)}초 전부터)`]);
-    if (by) { o.kind = 'hold'; o.title = '컨트롤 로스 조항 해당 여부 확인 필요';
-      o.why = `${nmS(L)}은 중심을 잃기 직전에 ${nm(by)}와 닿을 만큼 붙어 있었습니다. 다른 차의 개입으로 중심을 잃었다면 제49조의2(본인 실수)가 아니라 그 앞선 접촉의 책임을 따져야 합니다. 리플레이로 확인하세요.`; o.art = '제49조의2 ① · 제49조 ①'; }
-    else { o.kind = 'pen'; o.title = `페널티 대상: ${L === E.ca ? 'A' : 'B'} · ${esc(L.name)} (컨트롤 로스 · 낮은 수위)`;
-      o.why = `${nmS(L)}이 다른 차의 개입 없이 중심을 잃고(스핀 · 슬립) ${nm(O)}와 닿았습니다. 규정집은 본인의 트랙션 관리 실수로 다른 차에 피해를 주면 고의가 아니어도 낮은 수위의 페널티를 줍니다.`
-        + (back ? ` 상대는 뒤따르던 차였습니다(「뒷차와 컨택 → 페널티」).` : '')
-        + (lp ? ` 상대가 사고 뒤 순위를 잃었습니다(「뒷차의 순위 손실 → 페널티」).` : '');
-      o.art = '제49조의2 ① ②'; }
-    o.rows.push(['다른 차의 개입', by ? `있음 · ${esc(by.name)}와 붙어 있었음` : '없음 (중심을 잃기 전 1.5초 동안 닿을 만큼 붙은 차 없음)']);
-    o.rows.push(['상대 위치', back == null ? '–' : back ? '뒤따르던 차' : '앞서던 차']);
-    o.notes.push('뒷차가 피하다가 대미지만 입은 경우(닿지 않음)는 페널티 없이 인시던트로 기록합니다(제49조의2 ②). 닿지 않은 사고는 게임이 충돌로 알리지 않아 여기 나오지 않습니다.');
-    o.notes.push('제49조의2 는 시범 적용 조항입니다(제49조의2 ③).');
-  } else {
-    // 정상적인 다툼 중 접촉: 규정집에는 추월 · 방어의 위치 기준이 없다. 스튜어드가 리플레이를 보고 의도 여부를 나눠 판정한다
-    o.art = '제49조 ① ②';
-    if (!J || J.hold) { o.kind = 'hold'; o.title = '스튜어드 판정 사안' + (J ? ' (FIA 기준도 판단 보류)' : ''); o.why = '규정집에는 추월 · 방어의 위치 기준이 따로 없어, 스튜어드가 리플레이를 보고 판정합니다.' + (J ? ' FIA 기준 의견도 숫자만으로는 판단을 보류했습니다: ' + J.why : ''); }
-    else if (J.fault) { const w = J.fault === 'att' ? (J.att || null) : (J.def || null); o.kind = 'rev'; o.title = '스튜어드 검토 대상' + (w ? `: ${w === E.ca ? 'A' : 'B'} · ${esc(w.name)}` : '');
-      o.why = `규정집에는 추월 · 방어의 위치 기준이 따로 없어, 스튜어드가 리플레이를 보고 판정합니다. FIA 기준 참고 의견은 「${J.title}」입니다. 한쪽 과실이 뚜렷하면 경고 · 페널티가 나올 수 있습니다.`; }
-    else { o.kind = 'inc'; o.title = '레이싱 인시던트로 볼 여지'; o.why = `규정집에는 추월 · 방어의 위치 기준이 따로 없어, 스튜어드가 리플레이를 보고 판정합니다. FIA 기준 참고 의견은 「${J.title}」입니다.`; }
-    o.rows.push(['중심을 잃은 차', '없음 (두 차 모두 통제된 주행)']);
-  }
-  o.rows.push(['의도 여부', '숫자로 알 수 없음 — 스튜어드가 리플레이로 구분 (제49조 ②)']);
-  o.rows.push(['순위 · A', posTxt(E.ca)], ['순위 · B', posTxt(E.cb)]);
-  const wp = D.cars.map(c => ({ c, w: warps(D, c) })).filter(x => x.w.n > 0);
-  o.rows.push(['위치 튐 (핑 · 렉 의심)', wp.length ? wp.map(x => `${esc(x.c.name)} ${x.w.n}회 (최대 ${f1(x.w.mx)} m)`).join(' · ') : '없음']);
-  if (wp.length) o.notes.push('위치가 순간 이동한 차가 있습니다. 핑 · 렉으로 다른 차의 경기가 불가능한 수준이면 레이스 컨트롤이 그 차를 피트 리타이어(블랙 플래그)시킬 수 있습니다(제46조의2 ③).');
-  o.notes.push('당사자끼리 합의 · 화해하면 경고 대상으로 삼지 않습니다(제48조).');
-  o.notes.push('경고 3회가 쌓이면 다음 경기 출전 정지이고 경고는 초기화됩니다. 경고 1~2회는 시즌이 끝나면 초기화됩니다(제47조).');
-  o.notes.push('판정에 이의가 있으면 운영진에게 문의합니다(제49조 ③ · 제56조).');
-  return o;
-}
-// ---------------------------------------------------------------- FRC 1세대 규정집(페이스리프트) 기준 판단 (참고) · 4.30
-// 기준: 리그 스튜어드 규정집 개정본 「1세대 페이스리프트」. 옆에서 본 겹침 단계 I~VI 로 뒤차의 권리를 정하고(I 이 가장 강함),
-// 직선(3) · 코너(4-1) · 브레이킹 존(4-2) · 특이 상황(5) · 퀄리파잉(6) · 추가 규정(7) 의 사례에 맞춰 2-1(고의적인 조작) / 2-2(실수로 인한 명백한 과실)와 Pp 를 정한다
-const FR_NAME = 'FRC 규정집 1세대 페이스리프트';
-const FRL = ['', 'I · 휠 투 휠', 'II · 프론트 윙 투 프론트 휠', 'III · 프론트 윙 투 바디', 'IV · 프론트 휠 투 바디', 'V · 프론트 휠 투 리어 휠', 'VI · 프론트 윙 투 리어 바디', '겹침 없음'];
-// 뒤차 중심이 앞차 중심보다 la m 뒤일 때(음수) 겹침 단계. 차 길이 5.6 m · 앞 차축 +1.65 · 뒤 차축 −1.95 · 바퀴 지름 0.72 m 로 잰다
-function frLevel(la) { return la >= -0.72 ? 1 : la >= -1.51 ? 2 : la >= -2.8 ? 3 : la >= -3.6 ? 4 : la >= -4.32 ? 5 : la >= -5.6 ? 6 : 7; }
-function frJudge(D, E, J) {
-  const tc = E.tc, f1 = v => v.toFixed(1), at = (c, t) => carAt(c, frameAt(D, t));
-  const nm = c => `<b>${c === E.ca ? 'A · ' : c === E.cb ? 'B · ' : ''}${esc(c.name)}</b>`, lvS = k => `<span>${FRL[k]}</span>`;
-  const o = { kind: '', title: '', why: '', art: '', rows: [], notes: [] };
-  const mc = i => (D.meta.cars || []).find(x => x.i === i) || {};
-  const lostPos = c => { const m = mc(c.i); return m.pos0 > 0 && m.pos > 0 ? m.pos > m.pos0 : null; };
-  const spunAfter = c => { for (let t = tc + 0.2; t <= tc + 3; t += 0.1) if (misalign(D, c, t)) return true; return false; };
-  // 벌점: 상대가 입은 결과로 정한다 (데미지 값은 기록되지 않아 스핀 · 순위 손실로 가늠)
-  const pp = (rule, V) => { const sp = spunAfter(V), lp = lostPos(V);
-    if (rule === '2-1') return sp ? 'Pp 5 (상대를 스핀시킴)' : lp ? 'Pp 3 (상대가 순위를 잃음 · 데미지나 조향 방해였는지 확인)' : 'Pp 2~3 (데미지 없는 약한 컨택이면 2, 약한 데미지 · 조향 방해면 3)';
-    return sp ? 'Pp 5 (상대가 조향할 수 없게 됨)' : lp ? 'Pp 1~3 (상대가 순위를 잃음 · 약한 데미지나 조향 방해면 3)' : 'Pp 1~3 (약한 손해면 1, 약한 데미지 · 조향 방해면 3)'; };
-  const pen = (who, V, rule, why, art) => { o.kind = 'pen'; o.who = who; o.title = `페널티 대상: ${who === E.ca ? 'A · ' : who === E.cb ? 'B · ' : ''}${esc(who.name)} · ${rule === '2-1' ? '2-1 해당 여부 검토' : '2-2 실수로 인한 명백한 과실 충돌'}`; o.why = why; o.art = art; if (rule === '2-1') { o.rows.push(['고의였다면 (2-1)', pp('2-1', V)], ['실수였다면 (2-2)', pp('2-2', V)]); o.notes.unshift('2-1 은 고의적인 조작에 적용합니다. 위치만으로는 고의를 알 수 없어 스튜어드가 리플레이로 구분해야 하고, 고의가 아니면 2-2 로 봅니다.'); } else o.rows.push(['예상 벌점', pp(rule, V)]); };
-  const none = (title, why, art) => { o.kind = 'inc'; o.title = title; o.why = why; o.art = art; };
-  const hold = (title, why, art) => { o.kind = 'hold'; o.title = title; o.why = why; o.art = art || ''; };
+  const nm = c => `<b>${c === E.ca ? 'A · ' : c === E.cb ? 'B · ' : ''}${esc(c.name)}</b>`, lvS = k => `<span>${RGL[k]}</span>`;
+  const o = { kind: '', title: '', why: '', art: '', item: '', rows: [], notes: [] };
   const isQ = /Qualifying|Shootout/i.test(D.meta.sessionType || '');
+  const spunAfter = c => { for (let t = tc + 0.2; t <= tc + 3; t += 0.1) if (misalign(D, c, t)) return true; return false; };
+  const offAfter = c => { const sd = D.band && D.band.real; if (!sd || !sd.near) return false; for (let u = tc + 0.2; u < tc + 2.5; u += 0.2) { const p = at(c, u), h = p && sd.near(p.x, p.z); if (h && h.out > 1 && h.out < 60) return true; } return false; };
+  const lifted = c => { if (!c.tel || !c.d.thr) return null; let mn = 1; for (let q = 0; q < D.n; q++) if (D.t[q] > tc - 0.8 && D.t[q] <= tc - 0.05) mn = Math.min(mn, Math.max(0, (c.d.thr[q] || 0) - (c.d.brk[q] || 0))); return mn < 0.5; };
+  const pen = (who, V, item, why, art) => {
+    const sp = spunAfter(V); if (item === 'push' && isQ || item === 'brk' && isQ) item = 'coll'; if (item === 'coll' && (sp || chain)) item = 'heavy';   // 상대가 돌았거나 다른 접촉으로 이어졌으면 심각한 사고로 본다
+    const R = RGI[item], p = R[isQ ? 2 : 3], m = Math.abs(p); o.kind = 'pen'; o.who = who; o.item = item; o.pts = p; o.art = art; o.why = why;
+    o.title = `페널티 대상: ${who === E.ca ? 'A · ' : who === E.cb ? 'B · ' : ''}${esc(who.name)} · <span>${R[0]}</span>`;
+    o.rows.push(['위반 행위', `<span>${R[0]}</span> <span class="sub">(${R[1]})</span>`], ['페널티 포인트', p < 0 ? `최대 ${m}점 <span class="sub">(그 이하로 스튜어드가 정함)</span>` : `${m}점`]);
+    if (item === 'heavy') o.rows.push(['심각한 사고로 본 까닭', [sp ? '상대가 접촉 뒤 스핀' : '', chain ? '다른 접촉으로 이어짐' : ''].filter(Boolean).join(' · ')]);
+    if (chain && m >= 3) o.rows.push(['2차 사고', `스튜어드 재량으로 0.5점 추가 가능 (최대 ${m}.5점)`]);
+    if (item === 'coll') o.notes.push('단순 접촉이나 가벼운 충돌처럼 매우 경미하면 페널티가 없을 수 있습니다.');
+    if (item === 'coll' || item === 'heavy') o.notes.push('사고가 심각하면 최대 3점, 명백히 고의적이거나 무모했다면 4점입니다. 고의는 위치만으로 알 수 없어 스튜어드가 리플레이로 구분합니다.'); else o.notes.push('명백히 고의적이거나 무모한 충돌이었다면 4점입니다. 고의는 위치만으로 알 수 없어 스튜어드가 리플레이로 구분합니다.'); };
+  const none = (title, why, art) => { o.kind = 'inc'; o.title = title; o.why = why; o.art = art; };
+  const both = (title, why, art) => { o.kind = 'rev'; o.title = title; o.why = why; o.art = art; };
+  const hold = (title, why, art) => { o.kind = 'hold'; o.title = title; o.why = why; o.art = art || ''; };
   const lA = lostAt(D, E.ca, tc), lB = lostAt(D, E.cb, tc);
   if (E.r0.dist > 9) hold('판단 보류 (서로 닿은 사고가 아닐 수 있음)', `기록상 두 차가 가장 가까웠을 때도 ${f1(E.r0.dist)} m 떨어져 있었습니다. 스튜어드가 리플레이로 확인할 사안입니다.`);
-  else if (J && J.lostBy) { const F = faultCar(J), V = F === E.ca ? E.cb : E.ca; pen(F, V, '2-2', J.why, '2-2 · 7'); }
-  else if (J && J.mj) { const F = J.mj.F, V = F === J.mj.X ? J.mj.W : J.mj.X; if (F) pen(F, V, '2-2', J.why, '2-2'); else none('무조치 (여러 대가 얽힌 접촉)', J.why + ' <span>필요하면 스튜어드가 리플레이로 확인합니다.</span>', ''); }
-  else if (lA != null && lB != null) hold('판단 보류 (두 차 모두 중심을 잃음)', '접촉 전에 두 차가 모두 스핀 · 슬립 상태였습니다. 누가 먼저 중심을 잃었는지 리플레이로 확인하세요.', '5');
+  else if (J && J.lostBy) { const F = faultCar(J), V = F === E.ca ? E.cb : E.ca; pen(F, V, 'coll', J.why, ''); }
+  else if (J && J.mj) { const F = J.mj.F, V = F === J.mj.X ? J.mj.W : J.mj.X; if (F) pen(F, V, 'coll', J.why, '배틀 8 (쓰리 와이드)'); else none('무조치 (여러 대가 얽힌 접촉)', J.why + ' <span>필요하면 스튜어드가 리플레이로 확인합니다.</span>', '배틀 8 (쓰리 와이드)'); }
+  else if (lA != null && lB != null) hold('판단 보류 (두 차 모두 중심을 잃음)', '접촉 전에 두 차가 모두 스핀 · 슬립 상태였습니다. 누가 먼저 중심을 잃었는지 리플레이로 확인하세요.');
   else if (lA != null || lB != null) {
-    // 7. 추가 규정: 실수로 스핀 · 슬립해 다른 차와 사고가 나면 실수로 인한 페널티. 다만 다른 차와 먼저 닿아 중심을 잃었다면 그 앞선 접촉을 따진다
+    // 스스로 중심을 잃고 다른 차와 닿으면 충돌을 일으킨 것으로 본다. 다만 다른 차와 먼저 닿아 중심을 잃었다면 그 앞선 접촉을 따진다
     const L = lA != null ? E.ca : E.cb, O = L === E.ca ? E.cb : E.ca, tL = lA != null ? lA : lB;
     let by = null; for (const o2 of D.cars) { if (o2 === L || by) continue; for (let t = tL - 1.5; t <= tL + 0.05; t += 0.05) { const a = at(L, t), b = at(o2, t); if (!a || !b) continue; const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx * a.fx + dz * a.fz) < CARL + 0.2 && Math.abs(-dx * a.fz + dz * a.fx) < CARW + 0.25) { by = o2; break; } } }
     o.rows.push(['중심을 잃은 차', `${L === E.ca ? 'A' : 'B'} · ${esc(L.name)} (접촉 ${f1(tc - tL)}초 전부터)`]);
-    if (by) hold('먼저 닿은 접촉 확인 필요', `${nm(L)} 은(는) 중심을 잃기 직전에 ${nm(by)} 와(과) 닿을 만큼 붙어 있었습니다. 그 접촉으로 중심을 잃었다면 그 접촉의 책임을 따집니다. 리플레이로 확인하세요.`, '7 · 2-1 · 2-2');
-    else pen(L, O, '2-2', `${nm(L)} 이(가) 다른 차의 개입 없이 스핀 · 슬립해 ${nm(O)} 와(과) 닿았습니다. 규정집 추가 규정은 실수로 인한 스핀 · 슬립 사고에 실수 페널티를 줍니다(의도가 보이는 조작이 있었다면 2-1).`, '7 · 2-2 · 5');
+    if (by) hold('먼저 닿은 접촉 확인 필요', `${nm(L)} 은(는) 중심을 잃기 직전에 ${nm(by)} 와(과) 닿을 만큼 붙어 있었습니다. 그 접촉으로 중심을 잃었다면 그 접촉의 책임을 따집니다. 리플레이로 확인하세요.`);
+    else pen(L, O, 'coll', `${nm(L)} 이(가) 다른 차의 개입 없이 스핀 · 슬립해 ${nm(O)} 와(과) 닿았습니다. 스스로 일으킨 충돌로 봅니다.`, '');
   } else if (!J) hold('판단 보류 (기록된 위치 부족)', '기록된 위치가 부족해 겹침 단계를 잴 수 없습니다. 화면에서 직접 확인하세요.');
   else {
     const att = J.att, def = J.def, mA = J.mA, mD = J.mD, noLat = mA == null || mD == null;
-    const lvAt = t => { const a = at(def, t), b = at(att, t); if (!a || !b) return 7; return frLevel((b.x - a.x) * a.fx + (b.z - a.z) * a.fz); };
-    const lv0 = lvAt(tc - 0.1); let lvB = 7; for (let t = tc - 2; t <= tc - 0.1; t += 0.1) lvB = Math.min(lvB, lvAt(t));
-    const lvR = J.phase === 'corner' ? lvAt(J.tRef) : lv0;
-    lvB = Math.min(lvB, lvR);   // 코너는 에이펙스 부근(라인이 겹치는 때) 위치로, 브레이킹 존은 라인이 겹치기 전 가장 앞섰던 위치로 권리를 본다
-    const pr = J.phase === 'corner' ? '코너' : J.phase === 'entry' ? '브레이킹 존 (코너 진입)' : '직선';
-    o.rows.push(['구간', pr], ['뒤에서 온 차', nm(att)], ['앞차', nm(def)]);
+    const laAt = t => { const a = at(def, t), b = at(att, t); if (!a || !b) return null; return (b.x - a.x) * a.fx + (b.z - a.z) * a.fz; }, lvAt = t => { const l = laAt(t); return l == null ? 6 : rgLevel(l); };
+    const lv0 = lvAt(tc - 0.1); let lvB = 6; for (let t = tc - 2; t <= tc - 0.1; t += 0.1) lvB = Math.min(lvB, lvAt(t));
+    const lvR = J.phase === 'corner' ? lvAt(J.tRef) : lv0; lvB = Math.min(lvB, lvR);
+    let laB = -99; if (J.phase === 'corner') laB = laAt(J.tRef); else for (let t = tc - 2; t <= tc - 0.1; t += 0.1) { const l = laAt(t); if (l != null) laB = Math.max(laB, l); } const mg = laB + AXF - MIRR;
+    const lvP = J.phase === 'corner' ? lvR : lvB, right = lvP <= 2;   // 코너는 에이펙스 부근, 브레이킹 존은 닿기 전 가장 앞섰던 위치로 권리를 본다
+    o.rows.push(['구간', J.phase === 'corner' ? '코너' : J.phase === 'entry' ? '브레이킹 존 (코너 진입)' : '직선'], ['뒤에서 온 차', nm(att)], ['앞차', nm(def)]);
     o.rows.push(['겹침 단계 (뒤차의 권리)', `${lvS(lvR)}${J.phase === 'corner' ? ' (접촉 직전)' : ''}${lvB < lvR ? ` · 접근 중 최고 ${lvS(lvB)}` : ''}`]);
-    if (J.phase !== 'straight' && !J.rearEnd) o.rows.push(['뒤차 위치', J.inside ? '안쪽' : '바깥쪽']);
+    if (J.phase !== 'straight' && !J.rearEnd) o.rows.push(['뒤차 위치', J.inside ? '안쪽' : '바깥쪽'], ['코너의 권리 (앞 차축이 상대 미러까지)', `${right ? '있음' : '없음'} · <span>앞 차축이 미러보다 ${f1(Math.abs(mg))} m ${mg >= 0 ? '앞' : '뒤'}</span>`]);
+    if (J.phase !== 'straight' && !J.rearEnd && !J.dive && Math.abs(mg) < 0.4) o.notes.unshift('앞 차축이 상대 사이드 미러와 거의 같은 위치라 권리 여부가 경계선입니다. 옆 카메라로 꼭 확인하세요.');
     const mv = v => v == null ? '계산 불가' : Math.abs(v) < 0.25 ? '거의 없음' : (v > 0 ? '상대 쪽 ' : '반대쪽 ') + f1(Math.abs(v)) + ' m/s';
     o.rows.push(['옆 이동 (뒤차 / 앞차)', mv(mA) + ' / ' + mv(mD)]);
-    const bD = J.bDef, bA = J.bAtt;
-    if (J.rejoin) { const O = J.rejoin === att ? def : att; pen(J.rejoin, O, '2-2', `${nm(J.rejoin)} 이(가) 트랙을 벗어났다가 느린 속도로 돌아오면서 ${nm(O)} 와(과) 닿았습니다. 복귀할 때 뒤에서 오는 차를 피하지 못한 과실로 봅니다.`, '2-2'); }
-    else if (J.third) pen(J.third, att, '2-2', `${nm(J.third)} 이(가) 뒤에서 ${nm(att)} 을(를) 받아 앞차까지 밀렸습니다(연쇄 추돌). 처음 받은 차의 과실로 봅니다.`, '2-2');
-    else if (J.brkMove) pen(def, att, '2-2', `앞차 ${nm(def)} 이(가) 브레이킹 도중 뒤차 쪽으로 초속 ${f1(J.brkMove)} m 라인을 바꿨습니다. 뒤차가 피할 공간이 없어진 것으로 봅니다. 고의성이 보이면 2-1 입니다.`, '2-2 · 2-1');
-    else if (J.cutIn) pen(def, att, '2-2', `앞차 ${nm(def)} 이(가) 접촉 직전에 옆에서 뒤차 앞으로 초속 ${f1(J.cutIn)} m 옮겨 와, 뒤차가 피할 공간이 없었습니다. 고의성이 보이면 2-1 입니다.`, '3 사례 1 · 2-2');
+    const bD = J.bDef, liftS = v => v == null ? '비공개' : v ? '뺐음' : '빼지 않음';
+    if (J.rejoin) { const O = J.rejoin === att ? def : att; pen(J.rejoin, O, 'rejoin', `${nm(J.rejoin)} 이(가) 트랙을 벗어났다가 느린 속도로 돌아오면서 ${nm(O)} 와(과) 닿았습니다. 위험한 트랙 복귀로 봅니다.`, ''); }
+    else if (J.third) pen(J.third, att, 'coll', `${nm(J.third)} 이(가) 뒤에서 ${nm(att)} 을(를) 받아 앞차까지 밀렸습니다(연쇄 추돌). 처음 받은 차의 과실로 봅니다.`, '');
+    else if (J.brkMove) pen(def, att, 'brk', `앞차 ${nm(def)} 이(가) 브레이킹 도중 뒤차 쪽으로 초속 ${f1(J.brkMove)} m 라인을 바꿨습니다. 브레이킹 존의 사고는 라인을 바꾸며 브레이킹한 차의 과실입니다.`, '배틀 7 (브레이킹 존)');
+    else if (J.cutIn) pen(def, att, 'coll', `앞차 ${nm(def)} 이(가) 접촉 직전에 옆에서 뒤차 앞으로 초속 ${f1(J.cutIn)} m 옮겨 와, 뒤차가 피할 공간이 없었습니다.`, '배틀 6 (직선 방어)');
     else if (J.rearEnd) {
-      if (J.phase === 'straight' && bD && J.bLate > 0.5) pen(def, att, '2-1', `앞차 ${nm(def)} 이(가) 브레이킹 존이 아닌 직선에서 브레이크를 ${Math.round(J.bLate * 100)}% 밟아 뒤차와 닿았습니다. 펑처 등으로 일찍 밟아야 하는 상황이 아니었다면 고의성에 따라 2-1 또는 2-2 로 처벌합니다(아래 벌점은 2-1 기준).`, '5 · 2-1 판단 기준 3');
-      else pen(att, def, '2-2', `뒤차 ${nm(att)} 이(가) 앞차를 뒤에서 받았습니다(접촉 직전 초속 ${f1(E.closing)} m로 다가옴). 브레이크 포인트를 놓치거나 속도를 줄이지 않은 명백한 과실로 봅니다.${J.phase === 'corner' && (!bA || bA.mx < 0.1) && (!bD || bD.mx < 0.1) ? ' 브레이크를 밟지 않는 고속 코너에서 추월할 것도 아닌데 속도를 줄이지 않았다면 고의성에 따라 2-1 이 될 수 있습니다(4-1 사례 3).' : ''}`, J.phase === 'corner' ? '4-1 사례 3 · 2-2' : '2-2');
+      if (J.phase === 'straight' && bD && J.bLate > 0.5) pen(def, att, 'danger', `앞차 ${nm(def)} 이(가) 브레이킹 존이 아닌 직선에서 브레이크를 ${Math.round(J.bLate * 100)}% 밟아 뒤차와 닿았습니다. 펑처처럼 일찍 밟아야 하는 까닭이 없었다면 위험한 주행으로 봅니다.`, '');
+      else pen(att, def, 'coll', `뒤차 ${nm(att)} 이(가) 앞차를 뒤에서 받았습니다(접촉 직전 초속 ${f1(E.closing)} m로 다가옴). 브레이크 포인트를 놓치거나 속도를 줄이지 않은 명백한 과실로 봅니다.`, '');
     } else if (J.phase === 'straight') {
-      if (noLat) hold('판단 보류 (옆 이동 계산 불가)', '직선에서 나란히 달리다 닿았습니다. 이 트랙의 저장된 랩이 없어 누가 상대 쪽으로 움직였는지 계산할 수 없습니다.', '3');
-      else if (mD > 1.5 && mA < 0.6 && lvR <= 6) pen(def, att, '2-1', `뒤차 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvR)}로 겹쳐 있었는데, 앞차 ${nm(def)} 이(가) 피할 수 없을 만큼 빠르게(초속 ${f1(mD)} m) 상대 쪽으로 붙었습니다. 공간을 충분히 주지 않은 조작입니다.`, '3 사례 1 · 2-1');
-      else if (mA > 1.5 && mD < 0.6) pen(att, def, lvR === 1 ? '2-1' : '2-2', lvR === 1 ? `휠 투 휠 상황에서 ${nm(att)} 이(가) 공간이 없는데도 상대 쪽으로 초속 ${f1(mA)} m 핸들을 꺾었습니다.` : `${nm(att)} 이(가) 이미 공간이 없는 상황에서 상대 쪽으로 초속 ${f1(mA)} m 붙었습니다.`, lvR === 1 ? '3 사례 3 · 2-1' : '2-2');
-      else if (J.fault === 'def' && lvR === 7) pen(def, att, '2-2', `앞차 ${nm(def)} 이(가) 겹치지 않은 상태에서 뒤차 쪽으로 초속 ${f1(mD)} m 붙어, 뒤차가 피할 공간이 없었습니다. 고의성이 보이면 2-1 입니다.`, '3 사례 1 · 2-2');
-      else none('무조치 (레이싱 인시던트로 볼 여지)', '직선에서 나란히 달리다 닿았고, 두 차 모두 서로 쪽으로 움직였거나 움직임이 작습니다. 상대가 충분히 피할 수 있을 만큼 천천히 라인을 바꾼 경우는 무조치입니다.', '3 사례 2');
-      o.notes.push('슬립스트림을 끊으려 먼저 라인을 바꾸는 건 2번까지, 추월을 막으려 뒤차보다 늦게 바꾸는 건 1번까지 허용됩니다(3 사례 4 · 5). 라인 변경 횟수는 리플레이로 세어야 합니다.');
-    } else if (J.dive) pen(att, def, '2-1', `안쪽 ${nm(att)} 이(가) 접촉 1초 전 ${f1(J.d1)} m 뒤에서 상대보다 ${Math.round(J.dv)} km/h 빠르게 뛰어든 다이브밤 실패입니다. 상대가 피할 수 없을 정도로 오버스피드 상태로 코너에 진입한 것으로 봅니다.`, '4-2 다이브밤 실패 · 2-1');
-    else if (J.phase === 'entry') {
-      if (J.inside) {
-        if (lvB <= 2 && !noLat && mD > 1.0 && mD > mA) pen(def, att, '2-2', `안쪽 ${nm(att)} 이(가) 라인이 겹치기 전에 ${lvS(lvB)} 단계까지 들어와 다이브밤이 성공한 상황인데, 바깥 ${nm(def)} 이(가) 상대 쪽으로 초속 ${f1(mD)} m 라인을 닫았습니다.`, '4-2 다이브밤 성공 · 4-1 사례 2 · 2-2');
-        else if (lvB <= 2 && !noLat && mA > 1.5 && mA > mD) pen(att, def, '2-2', `안쪽 ${nm(att)} 은(는) 라인이 겹치기 전에 ${lvS(lvB)} 단계까지 들어왔지만, 바깥 차 쪽으로 초속 ${f1(mA)} m 밀려 나가 닿았습니다. 속도를 줄이지 않은 코너 진입으로 봅니다.`, '4-2 · 2-2');
-        else if (lvB <= 2) none('무조치 (다이브밤 성공)', `안쪽 ${nm(att)} 이(가) 라인이 겹치기 전에 ${lvS(lvB)} 단계까지 들어와 다이브밤이 성공한 상황입니다. 두 차 모두 상대 쪽으로 크게 움직이지 않았습니다.${noLat ? ' (이 트랙의 저장된 랩이 없어 옆 이동은 계산하지 못했습니다.)' : ''}`, '4-2 다이브밤 성공');
-        else pen(att, def, '2-1', `안쪽 ${nm(att)} 은(는) 접근하는 동안 ${lvS(lvB)} 단계까지밖에 들어오지 못했습니다. 다이브밤이 성공하려면 라인이 겹치기 전에 II(프론트 윙 투 프론트 휠) 이상이어야 하므로, 정상 라인으로 돈 바깥 차와 부딪친 다이브밤 실패입니다.`, '4-2 다이브밤 실패 · 2-1');
-      } else {
-        if (noLat) hold('판단 보류 (아웃라인 레이트 브레이킹)', '바깥쪽 늦은 제동 중 접촉입니다. 브레이킹 도중 누가 라인을 바꿨는지로 과실을 정하는데, 이 트랙의 저장된 랩이 없어 옆 이동을 계산하지 못했습니다.', '4-2 아웃라인 레이트 브레이킹');
-        else if (Math.max(mA, mD) > 1.5) { const w = mA > mD ? att : def, v = w === att ? def : att; pen(w, v, '2-2', `바깥쪽 늦은 제동(아웃라인 레이트 브레이킹) 중 ${nm(w)} 이(가) 브레이킹 도중 상대 쪽으로 초속 ${f1(Math.max(mA, mD))} m 라인을 바꿨습니다. 고의성이 보이면 2-1 입니다. 아웃라인 레이트 브레이킹으로 얻은 권리는 가장 약한 권리입니다.`, '4-2 아웃라인 레이트 브레이킹 · 2-1 / 2-2'); }
-        else if (lvB >= 4) pen(att, def, '2-2', `바깥쪽에서 늦게 제동한 ${nm(att)} 은(는) 접근하는 동안 ${lvS(lvB)} 단계까지밖에 들어오지 못했고, 앞차는 라인을 바꾸지 않았습니다. 아웃라인 레이트 브레이킹으로 얻은 권리는 가장 약한 권리입니다.`, '4-2 아웃라인 레이트 브레이킹 · 2-2');
-        else hold('스튜어드 판정 사안 (아웃라인 레이트 브레이킹)', '바깥쪽 늦은 제동 중 접촉했지만 두 차 모두 라인을 크게 바꾸지 않았습니다. 라인 변동 여부를 리플레이로 확인하세요.', '4-2 아웃라인 레이트 브레이킹');
-      }
+      if (noLat) hold('판단 보류 (옆 이동 계산 불가)', '직선에서 나란히 달리다 닿았습니다. 이 트랙의 저장된 랩이 없어 누가 상대 쪽으로 움직였는지 계산할 수 없습니다.', '배틀 6 (직선 방어)');
+      else if (mD > 1.5 && mA < 0.6) pen(def, att, 'coll', `앞차 ${nm(def)} 이(가) 뒤차 ${nm(att)} 쪽으로 초속 ${f1(mD)} m 붙어, 이미 들어와 있던 공간을 닫았습니다. 뒤차는 옆으로 거의 움직이지 않았습니다.`, '배틀 6 (직선 방어)');
+      else if (mA > 1.5 && mD < 0.6) pen(att, def, 'coll', `${nm(att)} 이(가) 차 한 대 분량의 공간이 없는 상대 쪽으로 초속 ${f1(mA)} m 붙었습니다. 공간이 없는 곳을 공격한 차의 과실입니다.`, '배틀 6 (직선 방어)');
+      else none('무조치 (레이싱 인시던트로 볼 여지)', '직선에서 나란히 달리다 닿았고, 두 차 모두 서로 쪽으로 움직였거나 움직임이 작습니다.', '배틀 6 (직선 방어)');
+      o.notes.push('직선 방어는 뒤차가 움직인 뒤 같은 방향으로 한 번만 할 수 있고, 두 번이면 투무브(최대 2점)입니다. 슬립스트림을 끊는 움직임은 뒤차가 슬립스트림을 충분히 받고 있으면 두 번까지입니다. 횟수는 리플레이로 세어야 합니다.');
+    } else if (J.dive) { const off = offAfter(def); pen(att, def, off ? 'pushR' : 'coll', `안쪽 ${nm(att)} 이(가) 접촉 1초 전 <span>${f1(J.d1)} m 뒤에서</span> <span>상대보다 ${Math.round(J.dv)} km/h 빠르게 뛰어들었습니다.</span> <span>다이브밤이나 늦은 브레이크로 바깥 차를 밀어내며 권리를 무리하게 얻은 경우입니다.</span>${off ? ' <span>바깥 차는 접촉 뒤 트랙 밖으로 나갔습니다.</span>' : ''}`, '배틀 3.2 (무리해서 얻은 권리)'); }
+    else if (J.inside) {
+      const ent = J.phase === 'entry', ar = ent ? '배틀 1 · 7' : '배틀 2', la0 = laAt(tc - 0.1) || 0;
+      if (!right) pen(att, def, 'coll', `안쪽 ${nm(att)} 은(는) 겹침 단계 ${lvS(lvP)}까지밖에 들어오지 못했습니다. 에이펙스 전까지 앞 차축이 상대 사이드 미러까지 들어가야 권리가 있으므로, 사고를 피할 의무는 안쪽 차에 있습니다.${!noLat && mD > 1.0 && mD > mA ? ` <span>앞차가 라인을 닫았지만, 닫힌 공간을 공격한 차가 피해야 합니다.</span>` : ''}`, ent ? '배틀 1 · 2.1' : '배틀 2.1 · 3.1');
+      else if (noLat) hold('판단 보류 (옆 이동 계산 불가)', `안쪽 ${nm(att)} 은(는) 겹침 단계 ${lvS(lvP)}로 권리가 있었습니다. 앞차가 라인을 닫았는지는 화면에서 확인하세요.`, ar);
+      else if (mD > (ent ? 1.0 : 1.5) && mD > mA) pen(def, att, ent && bD && bD.mx > 0.3 ? 'brk' : 'coll', `안쪽 ${nm(att)} 은(는) 겹침 단계 ${lvS(lvP)}로 권리가 있었는데, 바깥 ${nm(def)} 이(가) 상대 쪽으로 초속 ${f1(mD)} m 라인을 닫았습니다. 찌르는 방향에 공간을 줄 의무가 있습니다.`, ar);
+      else if (mA > 1.5) {
+        const outR = la0 <= AXF - MIRR, lf = lifted(def); o.rows.push(['바깥 차의 권리 (코너 탈출)', outR ? '있음' : '없음'], ['바깥 차의 스로틀', liftS(lf)]);
+        if (outR || ent) pen(att, def, ent ? 'coll' : 'push', `안쪽 ${nm(att)} 은(는) 권리가 있었지만 상대 쪽으로 초속 ${f1(mA)} m 밀려 나갔습니다. 나란히 있던 바깥 차의 공간을 남기지 않았습니다.`, ent ? '배틀 7 (브레이킹 존)' : '배틀 3 (코너 탈출)');
+        else if (lf === false) pen(def, att, 'coll', `바깥 ${nm(def)} 의 앞 차축은 안쪽 차의 사이드 미러보다 뒤에 있어 권리가 없었는데, 스로틀을 빼지 않아 닿았습니다.`, '배틀 3 (코너 탈출)');
+        else both('공동 과실 검토', `바깥 ${nm(def)} 의 앞 차축은 안쪽 차의 사이드 미러보다 뒤에 있어 권리가 없었습니다. 다만 바깥 차가 벽이나 잔디를 피해 트랙 안에 머물려다 닿았다면, 밀고 나온 안쪽 ${nm(att)} 에게도 과실이 있습니다.`, '배틀 3 (코너 탈출)');
+      } else none('무조치 (레이싱 인시던트로 볼 여지)', `안쪽 ${nm(att)} 은(는) 겹침 단계 ${lvS(lvP)}로 권리가 있었고, 두 차 모두 상대 쪽으로 크게 움직이지 않았습니다.`, ar);
     } else {
-      if (J.inside) {
-        if (!noLat && mD > 1.5 && mD > mA && lvR <= 4) pen(def, att, '2-2', `코너 안쪽의 뒤차 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvR)}(IV 이상)의 권리가 있었는데, 앞차 ${nm(def)} 이(가) 상대 쪽으로 초속 ${f1(mD)} m 라인을 닫았습니다.`, '4-1 사례 2 · 2-2');
-        else if (lvR >= 3) pen(att, def, '2-1', `코너 안쪽의 ${nm(att)} 은(는) 접촉 직전에 ${lvS(lvR)} 단계여서, 브레이킹 존 기준(II 이상)으로 충분한 권리가 없었습니다.`, '4-1 사례 1 · 4-2 · 2-1');
-        else if (noLat) hold('판단 보류 (옆 이동 계산 불가)', `코너 안쪽의 ${nm(att)} 은(는) 겹침 단계 ${lvS(lvR)}로 권리가 있었습니다. 앞차가 라인을 닫았는지는 화면에서 확인하세요.`, '4-1 사례 2');
-        else if (mA > 1.5) pen(att, def, '2-2', `코너 안쪽의 ${nm(att)} 은(는) 권리가 있었지만 코너에서 상대 쪽으로 초속 ${f1(mA)} m 밀려 나갔습니다. 속도를 줄이지 않은 코너 진입으로 봅니다.`, '2-2');
-        else none('무조치 (레이싱 인시던트로 볼 여지)', `코너 안쪽의 ${nm(att)} 은(는) 겹침 단계 ${lvS(lvR)}로 권리가 있었고, 두 차 모두 상대 쪽으로 크게 움직이지 않았습니다.`, '4-1');
-      } else {
-        if (lvR >= 3 && !(mD > 1.0 && mD > mA)) pen(att, def, '2-1', `코너 바깥쪽의 ${nm(att)} 은(는) 접촉 직전에 ${lvS(lvR)} 단계여서 충분한 권리가 없었습니다. 정상 라인으로 돈 앞차와 부딪쳤습니다.`, '4-1 사례 1 · 4-2 · 2-1');
-        else if (noLat) hold('판단 보류 (옆 이동 계산 불가)', `코너 바깥쪽에서 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvR)}로 겹쳐 있다 닿았습니다. 이 트랙의 저장된 랩이 없어 누가 라인을 바꿨는지 계산하지 못했습니다.`, '4-1');
-        else if (mA > 1.5 && mA > mD) pen(att, def, '2-2', `코너 바깥쪽의 ${nm(att)} 이(가) 상대 쪽으로 초속 ${f1(mA)} m 좁혀 들어왔습니다. 이미 공간이 없는 상황의 무리한 조작입니다.`, '4-1 · 2-2');
-        else if (mD > 1.0 && mD > mA && lvR <= 2) pen(def, att, '2-2', `코너 바깥쪽의 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvR)}로 나란히 있었는데, 안쪽 ${nm(def)} 이(가) 상대 쪽으로 초속 ${f1(mD)} m 밀고 나왔습니다.`, '4-1 · 2-2');
-        else if (lvR <= 2 && Math.max(mA, mD) < 1.0) none('무조치 (레이싱 인시던트로 볼 여지)', `코너 바깥쪽의 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvR)}로 나란히 있었고, 두 차 모두 상대 쪽으로 크게 움직이지 않았습니다.`, '4-1');
-        else hold('스튜어드 판정 사안', `코너 바깥쪽에서 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvR)}로 겹쳐 있다 닿았습니다. 바깥 라인의 권리는 약하므로, 누가 라인을 바꿨는지 리플레이로 확인하세요.`, '4-1');
-      }
+      const ent = J.phase === 'entry', ar = ent ? '배틀 7 (브레이킹 존)' : '배틀 3 (코너 탈출)', lf = lifted(att); o.rows.push(['바깥 차의 스로틀', liftS(lf)]);
+      if (noLat) { if (right) hold('판단 보류 (옆 이동 계산 불가)', `바깥쪽에서 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvP)}로 겹쳐 있다 닿았습니다. 이 트랙의 저장된 랩이 없어 누가 라인을 바꿨는지 계산하지 못했습니다.`, ar); else pen(att, def, 'coll', `바깥쪽 ${nm(att)} 은(는) 겹침 단계 ${lvS(lvP)}여서 권리가 없었습니다. 정상 라인으로 돈 앞차와 부딪쳤습니다.`, ar); }
+      else if (mA > 1.5 && mA > mD) pen(att, def, ent && !isQ && J.bAtt && J.bAtt.mx > 0.3 ? 'brk' : 'coll', `바깥쪽 ${nm(att)} 이(가) ${ent ? '브레이킹 도중 ' : ''}상대 쪽으로 초속 ${f1(mA)} m 좁혀 들어왔습니다.`, ar);
+      else if (right && mD > 1.0 && mD > mA) pen(def, att, ent ? 'brk' : 'push', `바깥쪽 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvP)}로 나란히 있었는데, 안쪽 ${nm(def)} 이(가) 상대 쪽으로 초속 ${f1(mD)} m 밀고 나왔습니다.`, ar);
+      else if (right) none('무조치 (레이싱 인시던트로 볼 여지)', `바깥쪽 ${nm(att)} 이(가) 겹침 단계 ${lvS(lvP)}로 나란히 있었고, 두 차 모두 상대 쪽으로 크게 움직이지 않았습니다.`, ar);
+      else if (!ent && mD > 1.0 && mD > mA && lf) both('공동 과실 검토', `바깥쪽 ${nm(att)} 의 앞 차축은 안쪽 차의 사이드 미러보다 뒤(${lvS(lvP)})에 있어 권리가 없었습니다. 하지만 스로틀을 뺐고 안쪽 ${nm(def)} 이(가) 초속 ${f1(mD)} m 밀고 나왔습니다. 바깥 차가 벽이나 잔디를 피해 트랙 안에 머물려다 닿았다면 안쪽 차에게도 과실이 있습니다.`, ar);
+      else pen(att, def, 'coll', `바깥쪽 ${nm(att)} 의 앞 차축은 안쪽 차의 사이드 미러보다 뒤(${lvS(lvP)})에 있어 권리가 없었습니다.${lf === false ? ' 스로틀을 빼지 않고 들어와 부딪쳤으므로 바깥 차의 과실입니다.' : ' 안쪽 차는 트랙 폭을 쓸 수 있습니다.'}`, ar);
     }
-    if (isQ) { o.rows.push(['퀄리파잉', '충돌 시 인게임 페널티와 상관없이 플라잉 랩이 아닌 차에 Pp 5']); o.notes.unshift('퀄리파잉 중 충돌입니다. 플라잉 랩이 아닌 차가 레이싱 라인을 침범해 충돌했다면 인게임 페널티와 상관없이 Pp 5, 플라잉 랩인 차가 고의로 부딪쳤다면 그 차에 Pp 6 입니다(6). 어느 차가 플라잉 랩이었는지는 화면에서 확인하세요.'); }
+    if (J.phase === 'corner') o.notes.push('시케인이면 첫 코너에서 얻은 권리가 다음 코너까지 이어집니다(배틀 4). 두 코너 모두에서 배틀 규정을 지켰는지 화면에서 확인하세요.');
   }
+  const mc = i => (D.meta.cars || []).find(x => x.i === i) || {};
   const pt = c => { const m = mc(c.i); return !(m.pos0 > 0) || !(m.pos > 0) ? '기록 없음' : m.pos > m.pos0 ? `P${m.pos0} → P${m.pos} (${m.pos - m.pos0}계단 잃음)` : m.pos < m.pos0 ? `P${m.pos0} → P${m.pos} (${m.pos0 - m.pos}계단 얻음)` : `P${m.pos0} 그대로`; };
   o.rows.push(['접촉 뒤 스핀', [E.ca, E.cb].filter(c => spunAfter(c)).map(c => esc(c.name)).join(' · ') || '없음'], ['순위 · A', pt(E.ca)], ['순위 · B', pt(E.cb)]);
-  o.notes.push('의도(보복성 · 팀 이익)는 숫자로 알 수 없습니다. 분을 못 이긴 보복성 접촉은 1경기 출전 금지와 Pp 3, 자신이나 팀의 이익을 위한 경우 Pp 4 가 더해집니다(2-1).');
-  o.notes.push('데미지 크기는 기록되지 않아 벌점은 스핀 · 순위 손실로 가늠했습니다. 상대를 벽이나 다른 차로 밀어 영구적 손상을 입혔다면 2-1 은 Pp 6 입니다.');
-  o.notes.push('트랙 밖 추월(2-3) · 블루 플래그 위반(5) · 막랩 스파 룰(7)은 기록된 위치만으로 판단하지 않습니다.');
+  const wp = D.cars.map(c => ({ c, w: warps(D, c) })).filter(x => x.w.n > 0); o.rows.push(['위치 튐 (핑 · 렉 의심)', wp.length ? wp.map(x => `${esc(x.c.name)} ${x.w.n}회 (최대 ${f1(x.w.mx)} m)`).join(' · ') : '없음']);
+  if (isQ) o.notes.push('퀄리파잉 사고입니다. 플라잉 랩인 차를 막은 느린 주행(임피딩)이었다면 최대 3점입니다. 어느 차가 플라잉 랩이었는지는 화면에서 확인하세요.');
+  else o.notes.push('세이프티카 · VSC 중이었다면 위험한 주행은 최대 3점, 추월은 3점입니다. 마지막 랩에 무리하다 난 사고는 스파 룰로 1~3초 시간 페널티 대상입니다.');
+  o.notes.push('트랙 밖에서 이득을 봤다면 자리를 돌려줘야 하고(배틀 5), 페널티는 최대 2점입니다.');
+  o.notes.push('데미지 크기는 과실의 기준이 아닙니다. 한 사고의 최대는 4점(2차 사고 가산 시 4.5점)이고, 9점이 쌓이면 출장 정지입니다.');
   return o;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.jtabs button'); if (!b) return; const j = b.dataset.j; localStorage.setItem('tr.incJudge', j);
@@ -1427,21 +1380,21 @@ function evHtml(D) {
     <tr><td>0.3초 전 위치</td><td>${E.r03 ? posTxt(E.r03) + ' · 겹침 ' + Math.round(ov(E.r03)) + '% · 좌우 ' + f1(E.r03.lat) + ' m' : '–'}</td></tr>
     <tr><td>가까워진 속도</td><td>${f1(E.closing)} m/s (${Math.round(E.closing * 3.6)} km/h)</td></tr></tbody></table>`;
   // FIA 기준 과실 판단
-  const me = AJ[D.hk], J = me ? me.J : fiaJudge(D, E), R = rbJudge(D, E, J), FR = frJudge(D, E, J), tab = localStorage.getItem('tr.incJudge') === 'fia' || !localStorage.getItem('tr.incJudge') ? 'fia' : 'rb';
-  h += `<div class="jtabs"><button data-j="fia"${tab === 'fia' ? ' class="on"' : ''}>FIA 기준</button><button data-j="rb"${tab === 'rb' ? ' class="on"' : ''}>리그 규정집 + 스튜어드 페널티 규정</button></div>`;
+  const me = AJ[D.hk], J = me ? me.J : fiaJudge(D, E), FR = rgJudge(D, E, J, !!(me && me.chain && me.J && faultCar(me.J) === me.g.F)), tab = localStorage.getItem('tr.incJudge') === 'fia' || !localStorage.getItem('tr.incJudge') ? 'fia' : 'rb';
+  h += `<div class="jtabs"><button data-j="fia"${tab === 'fia' ? ' class="on"' : ''}>FIA 기준</button><button data-j="rb"${tab === 'rb' ? ' class="on"' : ''}>리그 규정집 (2세대)</button></div>`;
   // 4.35: 연쇄 사고는 최초 과실자에게 더 강한 페널티 · 여러 대가 얽힌 접촉의 근거표
   let chH = '', mjH = '';
   if (me && me.chain) { const g = me.g, nn = i => esc((D.cars.find(c => c.i === i) || {}).name || '?'), hx = g.ks.map(k => AJ[k].x);
     chH = `<div class="chn"><b>연쇄 사고의 최초 과실자 · 페널티 가중</b><div><b>${esc(g.F.name)}</b> <span>의 최초 사고가 접촉 ${g.ks.length}건으로 이어졌습니다. 최초 과실자에게는 한 번의 접촉보다 더 강한 페널티를 줍니다.</span></div><div class="sub">${hx.map((x, i) => `${i + 1}. ${nn(x.a)} ↔ ${nn(x.b)} (+${(x.t - hx[0].t).toFixed(1)} s)`).join('<br>')}</div></div>`;
-    if (FR.who === g.F) FR.rows.push(['연쇄 사고 가중', '예상 벌점의 높은 쪽부터. 얼마나 더할지는 스튜어드가 정합니다']); }
+  }
   if (J && J.mj) mjH = `<div class="secn">여러 대가 얽힌 접촉 분석 <span style="font-weight:400">(원인 점수)</span></div><table class="mj"><tbody>${J.mj.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}${r[2] === '–' ? '' : `<div class="sc">${r[2]}</div>`}</td></tr>`).join('')}<tr><td><b>합계</b></td><td>${J.mj.sc.map(x => `<b>${esc(x[0].name)}</b> <span>${x[1]}</span>`).join(' · ') || '–'}</td></tr></tbody></table><div class="sub">다른 차의 휠락은 입력과 움직임으로 추정한 값입니다. 내 차는 4.35부터 게임이 보내는 바퀴 속도로 봅니다.</div>`;
-  // 4.34: 리그 규정집(제14장)과 스튜어드 페널티 규정(1세대 페이스리프트, 벌점)을 한 의견으로. 과실 · 벌점은 스튜어드 페널티 규정으로 따지고, 컨트롤 로스(제49조의2) · 위치 튐은 리그 규정집으로 덧붙인다
-  const RC = { pen: '#ff8a80', rev: '#ffb86b', inc: '#ffd60a', hold: '#ffd60a' }, has = new Set(FR.rows.map(r => r[0])), rows2 = FR.rows.concat(R.rows.filter(r => !has.has(r[0]) && r[0] !== '중심을 잃은 차'));
-  h += `<div id="verdictRb" class="vbox"${tab === 'rb' ? '' : ' hidden'}><b>리그 규정집 + 스튜어드 페널티 규정 기준 판단 (참고)</b><div style="font-size:15px;font-weight:700;margin:4px 0;color:${RC[FR.kind] || '#ffd60a'}">${FR.title}</div>${me && me.chain && FR.who === me.g.F ? chH : ''}${FR.why}${R.kind === 'pen' ? '<div style="margin-top:4px">리그 규정집으로는 컨트롤 로스(제49조의2)에 해당해 낮은 수위의 페널티 대상입니다.</div>' : ''}
-    <table style="margin-top:8px"><tbody>${rows2.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>${mjH}
-    ${FR.art ? `<div class="sub" style="margin-top:6px"><b>스튜어드 페널티 규정</b> · ${FR.art}</div>` : ''}${R.art ? `<div class="sub" style="margin-top:2px"><b>리그 규정집</b> · ${R.art}</div>` : ''}
-    <ul class="sub" style="margin:6px 0 0;padding-left:18px">${[...new Set(FR.notes.concat(R.notes))].map(x => '<li>' + x + '</li>').join('')}</ul>
-    <div class="sub" style="margin-top:6px">${RB_NAME} 제14장과 스튜어드 페널티 규정(1세대 페이스리프트)을 기록된 위치 · 입력 · 순위에 적용한 참고 의견입니다. 겹침 단계는 차 길이 5.6 m 기준으로 잰 값이고, 의도 · 데미지 크기는 반영되지 않습니다. 최종 판정은 스튜어드가 리플레이를 보고 내립니다(제49조 ①).</div></div>`;
+  // 4.55: 리그 규정집 2세대(위반 행위 · 페널티 포인트 표)와 배틀 규정 정리
+  const RC = { pen: '#ff8a80', rev: '#ffb86b', inc: '#ffd60a', hold: '#ffd60a' };
+  h += `<div id="verdictRb" class="vbox"${tab === 'rb' ? '' : ' hidden'}><b>리그 규정집 기준 판단 (참고)</b><div style="font-size:15px;font-weight:700;margin:4px 0;color:${RC[FR.kind] || '#ffd60a'}">${FR.title}</div>${me && me.chain && FR.who === me.g.F ? chH : ''}${FR.why}
+    <table style="margin-top:8px"><tbody>${FR.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>${mjH}
+    ${FR.art ? `<div class="sub" style="margin-top:6px"><b>적용한 배틀 규정</b> · <span>${FR.art}</span></div>` : ''}
+    <ul class="sub" style="margin:6px 0 0;padding-left:18px">${[...new Set(FR.notes)].map(x => '<li>' + x + '</li>').join('')}</ul>
+    <div class="sub" style="margin-top:6px">「FRC 규정집 2세대」의 페널티 포인트 표와 「F1 배틀 규정 정리」를 기록된 위치 · 입력 · 순위에 적용한 참고 의견입니다. 겹침 단계는 차 길이 5.6 m 기준으로 잰 값이고, 의도와 데미지 크기는 반영되지 않습니다. 최종 판정은 스튜어드가 리플레이를 보고 내립니다.</div></div>`;
   if (!J) h += `<div id="verdict" class="vbox"${tab === 'fia' ? '' : ' hidden'}><b>FIA 기준 과실 판단 (참고)</b><div style="margin-top:4px">기록된 위치가 부족해 FIA 기준으로 판단하지 못했습니다. 화면에서 직접 확인하세요.</div></div>`;
   if (J) h += `<div id="verdict" class="vbox"${tab === 'fia' ? '' : ' hidden'}><b>FIA 기준 과실 판단 (참고)</b> <span class="sub">· 신뢰도 ${J.conf}</span><div style="font-size:15px;font-weight:700;margin:4px 0;color:${J.fault ? '#ff8a80' : '#ffd60a'}">${J.title}</div>${chH}${J.why}
     <table style="margin-top:8px"><tbody>${J.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>${mjH}
