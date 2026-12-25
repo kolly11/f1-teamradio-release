@@ -5029,6 +5029,8 @@ window.TR_EN = {
 "카메라를 바꿀 때 함께 누르세요 (헤일로 → 중계 → TV pod 순서).": "and press it when you change camera (Halo → Feed → TV pod).",
 "헤일로 계기는 「헤일로 휨」과 위치를 맞추면 헤일로에 붙어 보입니다.": "Adjust \"Halo curve\" and position to sit the HUD on the halo.",
 "헤일로 휨": "Halo curve",
+"긴 이름은 칸에 맞춰 줄고, 아주 길면 끝이 「…」로 나옵니다.": "Long names shrink to fit, and very long ones end with \"…\".",
+"헤일로 계기의 이름은 곡선을 따라 휘고, 길면 칸에 맞춰 줄어듭니다.": "Names on the halo HUD follow the curve and shrink to fit when they are long.",
 "방송: OBS 의 「윈도우 캡쳐」에서 요소를 하나씩 고르고, 캡쳐 방식을 「Windows 10 (1903 이상)」으로 두세요.": "Streaming: in OBS \"Window Capture\", pick the elements one by one and set the capture method to \"Windows 10 (1903 and up)\".",
 "「위치 · 크기 편집」을 켜면 지금 시점의 요소를 끌어 옮길 수 있습니다. 자리는 요소마다 하나이고 모든 시점이 함께 씁니다.": "Turn on \"Edit position · size\" to drag the elements of the current view. Each element has one position, shared by all views.",
 "중계 시점": "Feed view",
