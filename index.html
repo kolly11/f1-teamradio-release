@@ -177,6 +177,7 @@
     @media (max-width: 1899px) { body.fit > header a.nav { font-size: 12.5px; padding: 4px 5px; } body.fit > header .mainnav { gap: 3px; } body.fit > header { gap: 6px; }
       body.fit > header .status a.nav, body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } body.fit > header .status a.nav::before { content: '?'; font-weight: 700; font-size: 13px; } body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
       body.fit > header .status button { padding: 4px 6px; } body.fit > header .seg button { padding: 4px 6px; } }
+    @media (max-width: 1699px) { body.fit > header:has(#hFlag:not(:empty)) #reloadBtn { font-size: 0; } body.fit > header:has(#hFlag:not(:empty)) #reloadBtn::before { content: '↻'; font-size: 14px; } }   /* 깃발이 떠도 오른쪽 끝 버튼이 잘리지 않게 (4.51) */
     @media (max-width: 1599px) { body.fit > header a.nav { font-size: 12px; padding: 4px 4px; } body.fit > header #reloadBtn { font-size: 0; } body.fit > header #reloadBtn::before { content: '↻'; font-size: 14px; } }
 
     /* 영어 표시(4.24): 영어 글자가 길어 같은 폭에서 머리줄이 넘치므로, 줄이는 단계를 350px 넓은 폭에서부터 적용한다 */

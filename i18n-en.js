@@ -5055,5 +5055,17 @@ window.TR_EN = {
 "속도 · 부스트 · 오버테이크 · 배터리 · 앞차 · 기어 · RPM": "Speed · boost · overtake · battery · car ahead · gear · RPM",
 "중계 시점: 타이밍 타워, 알림 카드, 랩 시계, 이름 자막, 배틀 박스.": "Feed view: timing tower, card, lap clock, name strap and battle box.",
 "가운데는 속도, 부스트, 오버테이크, 배터리, 왼쪽은 앞차와 내 이름, 오른쪽은 기어와 RPM 입니다. RECHARGE 와 DEPLOY 는 지금 충전하고 쓰는 세기입니다.": "Centre: speed, boost, overtake and battery. Left: the car ahead and your name. Right: gears and RPM. RECHARGE and DEPLOY show how hard the battery is charging or deploying right now.",
-"알림 카드는 최고 랩, 피트 정지, 페널티, 리타이어, 세이프티카와 깃발 때만 나타납니다.": "Cards appear only for fastest laps, pit stops, penalties, retirements, the safety car and flags."
+"알림 카드는 최고 랩, 피트 정지, 페널티, 리타이어, 세이프티카와 깃발 때만 나타납니다.": "Cards appear only for fastest laps, pit stops, penalties, retirements, the safety car and flags.",
+"버튼 지정": "Set button",
+"게임에서 핸들 버튼을 누르세요 (UDP Action 으로 지정한 버튼)": "Press the wheel button in the game (one mapped to a UDP Action)",
+"시점 바꾸는 번호와 같습니다. 다른 번호를 고르세요": "Same number as the view switch. Pick another number",
+"지시 확인 번호와 같습니다. 함께 눌립니다": "Same number as order confirm. Both will be pressed",
+"버튼을 받았습니다 ✓": "Button received ✓",
+"시점과 버튼": "Views and buttons",
+"시점: 카메라를 바꿀 때 위의 UDP Action 버튼을 함께 누르세요.": "Views: press the UDP Action above when you change camera.",
+"요소: 「버튼 지정」을 누르고 핸들 버튼을 누르면 번호가 들어갑니다.": "Elements: click \"Set button\", then press a wheel button.",
+"그 버튼이 지금 시점에서 그 요소를 켜고 끕니다 (0 = 안 씀).": "It then turns that element on/off in this view (0 = none).",
+"먼저 게임의 버튼 설정에서 UDP Action 을 핸들 버튼에 지정하세요.": "First map UDP Actions to wheel buttons in the game.",
+"요소마다 「버튼 지정」을 누르고 핸들 버튼을 누르면, 그 버튼으로 지금 시점에서 그 요소를 켜고 끕니다. 같은 번호를 주면 함께 켜고 끕니다.": "Click \"Set button\" on an element and press a wheel button: that button then turns the element on or off in the current view. Elements with the same number switch together.",
+". 요소 칸의 「버튼 지정」을 누르고 핸들 버튼을 누르세요. 그 버튼이 지금 시점에서 그 요소를 켜고 끕니다. 같은 번호를 주면 함께 켜고 끕니다.": ". Click \"Set button\" on the element and press a wheel button. That button turns the element on or off in the current view. Elements with the same number switch together."
 };
