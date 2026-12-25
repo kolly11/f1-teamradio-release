@@ -187,7 +187,7 @@
       html[lang=en] body.fit > header .status a.nav, html[lang=en] body.fit > header .status .popcur { font-size: 0 !important; padding: 4px 7px !important; } html[lang=en] body.fit > header .status a.nav::before { content: '?'; font-weight: 700; font-size: 13px; } html[lang=en] body.fit > header .status .popcur::before { content: '⧉'; font-size: 14px; }
       html[lang=en] body.fit > header .status button { padding: 4px 6px; } html[lang=en] body.fit > header .seg button { padding: 4px 6px; } }
     @media (max-width: 1949px) { html[lang=en] body.fit > header a.nav { font-size: 12px; padding: 4px 4px; } html[lang=en] body.fit > header #reloadBtn { font-size: 0; } html[lang=en] body.fit > header #reloadBtn::before { content: '↻'; font-size: 14px; } }
-    body.fit > header #hFlag { text-overflow: ellipsis; }
+    body.fit > header #hFlag { text-overflow: ellipsis; } body.fit > header #hFlag:not(:empty) { min-width: 80px; }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
     /* 퀄리파잉 막대는 높이를 고정: 문구가 바뀌거나(종료 · 추가 시간 · 마지막 랩 차량) 길어져도 아래 칸들이 위아래로 움직이지 않게 한 줄씩 … 으로 줄인다 */
     body.fit > #qBar { padding: 3px 16px; height: 70px; box-sizing: border-box; overflow: hidden; } body.fit #qbTime { font-size: 40px; display: block; line-height: 42px; } body.fit .qbt small { font-size: 13px; line-height: 16px; }
@@ -348,9 +348,12 @@
   #qresCard table td, #qresCard table th { text-align: left; }
   input.num { width: 64px; background: #0a0708; color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font: inherit; }
   /* 셋업 비교 창 (화면 위에 떠서 레이아웃에는 영향 없음) */
-  #cmdBox, #sndBox { position: fixed; right: 16px; bottom: 16px; z-index: 58; display: none; width: 372px; max-width: calc(100vw - 24px); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px 14px; box-shadow: 0 10px 34px rgba(0,0,0,.65); }
-  #cmdBox.on, #sndBox.on { display: block; } #sndBox { width: 330px; }
-  #cmdBox h3, #sndBox h3 { display: flex; align-items: center; margin: 0 0 9px; font-size: 16px; } #cmdBox .sp, #sndBox .sp { flex: 1; }
+  #qresBtn, #scBtn, #memoBtn { white-space: nowrap; flex: none; }
+  .memoIn { display: flex; gap: 6px; } .memoIn input { flex: 1; min-width: 0; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font: inherit; } #memoTags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 4px; }
+  #memoList { max-height: 46vh; overflow: auto; margin-top: 6px; } #memoList div { display: flex; gap: 9px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; } #memoList .l { color: var(--dim); flex: none; width: 42px; } #memoList .x { flex: 1; min-width: 0; overflow-wrap: anywhere; } #memoList .n .x { color: var(--accent); } #memoList button { flex: none; padding: 0 7px; font-size: 12px; height: 21px; } #memoBox .note2 { margin-top: 8px; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+  #cmdBox, #sndBox, #memoBox { position: fixed; right: 16px; bottom: 16px; z-index: 58; display: none; width: 372px; max-width: calc(100vw - 24px); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px 14px; box-shadow: 0 10px 34px rgba(0,0,0,.65); }
+  #cmdBox.on, #sndBox.on, #memoBox.on { display: block; } #sndBox { width: 330px; }
+  #cmdBox h3, #sndBox h3, #memoBox h3 { display: flex; align-items: center; margin: 0 0 9px; font-size: 16px; } #cmdBox .sp, #sndBox .sp, #memoBox .sp { flex: 1; }
   #cmdTo { display: flex; gap: 6px; } #cmdTo button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cmdMsg { margin: 9px 0 0; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); font-size: 13.5px; line-height: 1.5; } .cmdMsg.ok { border-color: var(--green); } .cmdMsg.no { border-color: var(--orange); }
   .cmdG { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 9px; } .cmdG button { padding: 9px 4px; font-weight: 700; font-size: 14px; line-height: 1.25; border-left-width: 4px; } .cmdG button:disabled { opacity: .4; cursor: default; }
@@ -369,14 +372,27 @@
   #setupOv thead th { color: var(--text); font-size: 14px; vertical-align: bottom; } #setupOv thead small { display: block; color: var(--dim); font-weight: 400; font-size: 12px; }
   #setupOv tr.grp td { color: var(--text); font-weight: 700; padding-top: 10px; border-bottom-color: transparent; }
   #setupOv td.df { color: var(--yellow); font-weight: 700; }
-  #stBtn { margin-left: auto; flex: none; padding: 0 9px; line-height: 1.55; } #ppCard > h2 { display: flex; align-items: baseline; gap: 8px; }
+  #stBtn b { color: var(--accent); margin-left: 5px; } #stBtn.on b { color: inherit; } #stBtn { margin-left: auto; flex: none; padding: 0 9px; line-height: 1.55; } #ppCard > h2 { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; } #ppWho { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #stOv { position: fixed; inset: 0; z-index: 94; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow: auto; } #stOv.on { display: flex; }
-  #stOv .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px 16px; width: 1040px; max-width: 96vw; } #stOv h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 18px; } #stOv h3 .sp { flex: 1; } #stOv h3 small { font-size: 14px; font-weight: 400; }
-  #stOv h4 { margin: 16px 0 6px; font-size: 16px; color: var(--accent); } #stOv h4 small { color: var(--dim); font-weight: 400; font-size: 14px; margin-left: 8px; }
-  .stHead { padding: 9px 13px; border-radius: 7px; border: 1px solid var(--green); background: var(--panel2); font-size: 16px; line-height: 1.55; } .stHead.y { border-color: var(--yellow); } .stHead small { display: block; color: var(--dim); font-size: 14px; }
-  #stOv .sw { overflow-x: auto; } #stOv table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; margin-top: 8px; } #stOv th, #stOv td { padding: 6px 9px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; } #stOv th { color: var(--dim); font-weight: 500; font-size: 13.5px; } #stOv th:nth-child(-n+2), #stOv td:nth-child(-n+2) { text-align: left; } #stOv tr.top td { background: rgba(250,204,21,.09); }
-  #stOv table.pl { table-layout: fixed; min-width: 960px; } #stOv .pl th:nth-child(1) { width: 74px; } #stOv .pl th:nth-child(2) { width: 336px; } #stOv .pl th:nth-child(3) { width: 104px; } #stOv .pl th:nth-child(6) { width: 104px; } #stOv .pl th:nth-child(8) { width: 182px; } #stOv .pl td:last-child { padding-left: 0; }
-  .stBar { display: flex; gap: 2px; width: 316px; } .stBar span { min-width: 26px; height: 24px; line-height: 24px; border-radius: 3px; color: #111; font-weight: 700; font-size: 13px; text-align: center; overflow: hidden; white-space: nowrap; }
+  #stOv .box { background: linear-gradient(180deg, #1b1214, #0f0b0c 260px); border: 1px solid #5b4630; border-radius: 14px; padding: 0 0 18px; width: 1420px; max-width: 97vw; box-shadow: 0 24px 80px rgba(0,0,0,.75); overflow: hidden; } #stOv .box > :not(h3) { margin-left: 22px; margin-right: 22px; }
+  #stOv h3 { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; padding: 13px 22px; font-size: 20px; background: linear-gradient(100deg, #2a070d, #7a0c20 38%, #b3182f 52%, #6d0a1c 68%, #1c0609); border-bottom: 1px solid #8a6d3b; color: #fff3d6; } #stOv h3 .sp { flex: 1; } #stSub { display: flex; gap: 8px; } #stSub > span { font-size: 13.5px; font-weight: 500; padding: 2px 11px; border-radius: 20px; background: rgba(0,0,0,.34); color: #f2dfc0; } #stSub > .yellow { color: #ffe27a; }
+  #stOv h4 { margin: 4px 0 9px; font-size: 17px; color: var(--accent); } #stOv h4 small { color: var(--dim); font-weight: 400; font-size: 14px; margin-left: 8px; }
+  .stGrid { display: grid; gap: 16px; align-items: start; } .stGrid.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 1080px) { .stGrid.n2 { grid-template-columns: 1fr; } }
+  .stCard { min-width: 0; background: rgba(255,255,255,.028); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px 12px; } .stCard > .hdr { display: flex; align-items: center; gap: 9px; padding: 10px 0 9px; color: var(--dim); font-size: 14px; } .stCard > .hdr > i { width: 4px; height: 20px; border-radius: 2px; background: var(--tm); } .stCard > .hdr > b { color: var(--accent); font-size: 14px; } .stCard > .hdr > strong { color: var(--text); font-size: 17px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stCard > .hdr .sp { flex: 1; } .stCard > .hdr .pos { color: var(--text); font-weight: 700; font-size: 16px; }
+  .stTy { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; border: 3px solid var(--c); color: var(--c); font-weight: 800; font-size: 14px; background: #120d0e; box-shadow: 0 0 10px color-mix(in srgb, var(--c) 35%, transparent); vertical-align: middle; } .stTy.s { width: 24px; height: 24px; border-width: 2.5px; font-size: 12px; }
+  .stTop { padding: 12px 15px; border-radius: 10px; background: linear-gradient(100deg, rgba(74,222,128,.15), rgba(74,222,128,.03)); border-left: 4px solid var(--green); } .stTop.y { background: linear-gradient(100deg, rgba(250,204,21,.15), rgba(250,204,21,.03)); border-color: var(--yellow); } .stTop.r { background: linear-gradient(100deg, rgba(248,113,113,.17), rgba(248,113,113,.03)); border-color: var(--red); }
+  .stTop .big { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 25px; font-weight: 800; line-height: 1.2; } .stTop em { font-style: normal; } .stTop .go { display: inline-flex; align-items: center; gap: 7px; color: #f3dca6; } .stTop .go small { font-size: 15px; margin-right: -5px; color: var(--dim); } .stTop .why { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 5px; font-size: 14px; color: #c9beb0; } .stTop .why span:first-child { color: var(--text); font-weight: 600; }
+  .stTiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 4px; } .stTiles > div { padding: 6px 11px 7px; border-radius: 9px; background: rgba(255,255,255,.035); } .stTiles small { display: block; font-size: 12.5px; color: var(--dim); } .stTiles b { font-size: 19px; font-variant-numeric: tabular-nums; } .stTiles i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--orange); margin-left: 6px; }
+  .stCh { display: block; width: 100%; height: auto; margin: 4px 0 2px; } .stCh line { stroke: rgba(255,255,255,.07); } .stCh line.z { stroke: rgba(255,255,255,.24); } .stCh text { font-size: 11.5px; fill: #8f857a; } .stCh .t { font-size: 10.5px; font-weight: 800; } .stCh .e { font-size: 13px; font-weight: 700; }
+  .stRows { font-size: 14px; font-variant-numeric: tabular-nums; } .stRows > div { display: grid; grid-template-columns: 58px minmax(120px, 1fr) 82px 46px 44px 100px; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 8px; } .stRows > div > :nth-child(n+3) { text-align: right; } .stRows .hd { color: var(--dim); font-size: 12.5px; padding-bottom: 0; } .stRows .top { background: rgba(243,220,166,.09); } .stRows .ax { position: relative; height: 16px; } .stRows .ax i { position: absolute; transform: translateX(-100%); font-style: normal; font-size: 11.5px; }
+  .stBar { display: flex; gap: 3px; min-width: 0; } .stBar i { position: relative; height: 25px; min-width: 19px; border-radius: 5px; font-style: normal; font-weight: 800; font-size: 13px; line-height: 25px; padding-left: 7px; overflow: hidden; white-space: nowrap; color: #1a1413; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -8px 12px rgba(0,0,0,.16); } .stBar small { position: absolute; right: 5px; font-size: 11.5px; font-weight: 700; opacity: .8; } .k16 { background: linear-gradient(90deg, #ff8d86, #ef4b4b); } .k17 { background: linear-gradient(90deg, #ffe066, #eab308); } .k18 { background: linear-gradient(90deg, #ffffff, #c3c9d1); } .stAct { display: inline-flex; gap: 4px; justify-content: flex-end; } .stAct button { padding: 2px 8px; font-size: 12.5px; }
+  .stTip { margin-top: 8px; font-size: 14.5px; line-height: 1.6; } .stCard.pr { margin-top: 16px; } .prG { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .prG > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid transparent; } .prG .top { border-color: var(--green); background: linear-gradient(100deg, rgba(74,222,128,.13), rgba(74,222,128,.02)); } .prG b { font-size: 16.5px; width: 100%; } .prG .lp { color: var(--dim); font-size: 14px; } .prG em { font-style: normal; color: #f3dca6; font-weight: 700; font-size: 16px; } .prG .df { margin-left: auto; font-weight: 700; } .prG small { width: 100%; color: var(--dim); font-size: 13px; } @media (max-width: 760px) { .prG { grid-template-columns: 1fr; } }
+  .stSrc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 13px; color: var(--dim); font-size: 14px; } .stSrc small { opacity: .8; }
+  .rnGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 12px; } .rnCard { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 11px; border: 1px solid #2c4a6b; background: linear-gradient(100deg, rgba(59,157,255,.14), rgba(59,157,255,.03)); } .rnCard.y { border-color: #7d6a1f; background: linear-gradient(100deg, rgba(250,204,21,.15), rgba(250,204,21,.03)); } .rnCard.r { border-color: var(--red); background: linear-gradient(100deg, rgba(248,113,113,.2), rgba(248,113,113,.04)); } .rnCard > div { flex: 1; min-width: 0; } .rnCard b { display: block; font-size: 19px; line-height: 1.3; } .rnCard small { display: block; font-size: 14px; color: #c9beb0; line-height: 1.5; } .rnCard .who { color: var(--dim); font-size: 13px; } .rnCard .ic { font-size: 27px; } .rnCard > .stTy { width: 44px; height: 44px; font-size: 20px; border-width: 4px; }
+  .rnG { position: relative; height: 74px; margin: 14px 0 0; } .rnG .gb { position: absolute; left: 0; right: 0; top: 0; height: 24px; border-radius: 7px; } .rnG .gb span { position: absolute; top: 0; line-height: 24px; text-align: center; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.88); overflow: hidden; white-space: nowrap; } .rnG > i { position: absolute; top: 28px; transform: translateX(-50%); font-style: normal; text-align: center; white-space: nowrap; line-height: 1.25; } .rnG > i::before { content: ''; display: block; width: 0; margin: 0 auto 1px; border: 6px solid transparent; border-bottom-color: var(--c); border-top: 0; } .rnG > i b { color: var(--c); font-size: 15.5px; } .rnG > i small { display: block; font-size: 12px; color: var(--dim); } .rnCap { font-size: 13px; color: var(--dim); }
+  .rnF { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; margin: 12px 0 16px; } .rnF > div { position: relative; overflow: hidden; text-align: center; padding: 6px 4px 7px; border-radius: 9px; background: rgba(255,255,255,.035); } .rnF > div > :not(i) { position: relative; z-index: 1; } .rnF small { display: block; font-size: 12.5px; color: var(--dim); } .rnF span { font-size: 19px; margin-right: 6px; } .rnF b { font-size: 15.5px; } .rnF i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(59,157,255,.16); } .rnF .w { box-shadow: inset 0 0 0 1px #3b9dff; }
+  .stCard + h4, .stGrid + h4 { margin-top: 18px !important; }
+  @media (max-width: 640px) { #stOv { padding: 8px 4px; } #stOv .box > :not(h3) { margin-left: 10px; margin-right: 10px; } #stOv h3 { flex-wrap: wrap; } #stSub { order: 5; flex-wrap: wrap; } .stTiles { grid-template-columns: repeat(2, 1fr); } .stRows > div { grid-template-columns: 44px minmax(0, 1fr) 62px 36px; gap: 6px; padding: 4px 4px; } .stBar small { display: none; } .stTiles small { white-space: nowrap; } .stRows > div > :nth-child(5) { display: none; } .stRows .stAct { grid-column: 2 / -1; justify-content: flex-start; } .stRows .hd > :last-child { display: none; } .rnF { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); } .rnCard { padding: 10px 12px; gap: 10px; } }
   .stOpt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 14px; font-size: 14px; color: var(--dim); } .stOpt label { white-space: nowrap; } .stOpt input { width: 58px; } #stOv .note2 { margin-top: 10px; font-size: 13px; color: var(--dim); line-height: 1.55; }
   .stAct { display: inline-flex; gap: 5px; } .stTip { margin-top: 8px; font-size: 15px; line-height: 1.6; }
   #scOv { position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow: auto; } #scOv.on { display: flex; }
@@ -393,10 +409,12 @@
 </head>
 <body>
 <div id="stOv"><div class="box"><h3><span>레이스 전략</span><small class="dim" id="stSub"></small><span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="stBody"></div>
-  <div class="stOpt"><span>타이어 차이 (초/랩, 90초 랩 기준)</span><label>소프트 → 미디엄 <input class="num" id="stSm" type="number" step="0.1" min="0" max="3"></label><label>미디엄 → 하드 <input class="num" id="stMh" type="number" step="0.1" min="0" max="3"></label><button class="sm" id="stDef">기본값</button></div>
+  <div class="stOpt" id="rnOpt" style="display:none"></div>
+  <div class="stOpt"><span>타이어 차이 (초/랩, 90초 랩 기준)</span><label>소프트 → 미디엄 <input class="num" id="stSm" type="number" step="0.1" min="0" max="3"></label><label>미디엄 → 하드 <input class="num" id="stMh" type="number" step="0.1" min="0" max="3"></label><button class="sm" id="stDef">기본값</button><label><span id="stMustL"></span> <select id="stMust"></select></label></div>
   <div class="note2">마모 · 페이스 · 피트 손실로 계산한 예상입니다. 앞차에 막히는 시간, 트랙 리밋, 사고는 들어 있지 않습니다. 비 예보가 있으면 마른 노면이 이어질 때의 값으로 보세요.</div></div></div>
 <div id="scOv"><div class="box"><h3><span>세이프티카 · VSC 직전 순위</span><span class="sp"></span><button class="sm" data-close="1">닫기</button></h3><div id="scTabs"></div><div id="scBody"></div></div></div>
 <div id="cmdBox"><h3>드라이버에게 지시 <span class="sp"></span><button class="sm" id="cmdX">닫기</button></h3><div id="cmdTo"></div><div id="cmdBody"></div><div id="cmdLog"></div></div>
+<div id="memoBox"><h3><span id="memoT"></span><span class="sp"></span><button class="sm" id="memoX">닫기</button></h3><div class="memoIn"><input id="memoIn" maxlength="200" data-notr><button class="sm" id="memoAdd"></button></div><div id="memoTags"></div><div id="memoList"></div><div class="note2" id="memoNote"></div></div>
 <div id="sndBox"><h3>알림 소리 <span class="sp"></span><button class="sm" id="sndX">닫기</button></h3>
   <label class="snOn"><input type="checkbox" id="snOn"> 이 화면에서 소리 켜기</label>
   <div id="snKinds"></div>
@@ -455,7 +473,7 @@
   <div class="left">
   <section class="card">
     <h2 id="rankH"><span>전체 순위</span> <span id="count" class="legend"></span>
-      <button class="sm" id="qresBtn" title="저장해 둔 퀄리파잉 · 레이스 결과(최종 순위 · 페널티 · 출발 그리드)를 순위표 아래에 엽니다" style="margin-left:10px">결과</button><button class="sm" id="scBtn" style="display:none" title="세이프티카나 버추얼 세이프티카가 나오기 바로 전의 순위 · 간격 · 타이어를 보고, 지금 순위와 견줍니다">SC 직전 순위</button>
+      <button class="sm" id="qresBtn" title="저장해 둔 퀄리파잉 · 레이스 결과(최종 순위 · 페널티 · 출발 그리드)를 순위표 아래에 엽니다" style="margin-left:10px">결과</button><button class="sm" id="memoBtn" style="display:none"></button><button class="sm" id="scBtn" style="display:none" title="세이프티카나 버추얼 세이프티카가 나오기 바로 전의 순위 · 간격 · 타이어를 보고, 지금 순위와 견줍니다">SC 직전 순위</button>
       <span class="legend" style="margin-left:14px">기준 드라이버</span><select id="focusSel" title="고른 드라이버 기준으로 시간 차 · 타이어 마모 예측 · 피트 예측 · 트랙 맵을 봅니다. 순위표의 행을 눌러도 됩니다."></select><span id="spec2Box" style="display:none"><span class="legend" style="margin-left:10px">비교 드라이버</span><select id="spec2Sel" title="D2 자리에 둘 드라이버. 관전 중인데 두 번째 드라이버가 없거나, D2 가 리타이어했을 때 나옵니다"></select></span><span class="drvpick" id="drvPick" style="display:none" title="드라이버가 2명일 때: 드라이버 카드 · 엔지니어 알림 · 타이어 마모 · 피트 예측에 누구를 보일지 고릅니다"></span>
       <span class="lgw"><span class="legend"><i style="background:var(--purple)"></i>전체 최고<i style="background:var(--green)"></i>개인 최고<i style="background:var(--yellow)"></i>개인 최고보다 느림</span></span>
     </h2>
@@ -530,6 +548,7 @@ const ERSMODE = ['', 'M', 'H', 'BOOST'];
 const DEFAULT_LOSS = 22;
 
 const $ = id => document.getElementById(id);
+const LT = (ko, en) => window.TR_LANG === 'en' ? en : ko;   // 짧은 문장은 두 말로 함께 적는다
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DASH = '<span class="dim">—</span>';
 function lapT(ms) {
@@ -812,77 +831,188 @@ $('stOv').addEventListener('mousedown', e => { if (e.target.id === 'stOv' || e.t
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && STU.open) stShow(false); });
 function stOff(sm, mh) { STU.off = { sm, mh }; localStorage.setItem('tr.stOff', JSON.stringify(STU.off)); STU.key = ''; if (last) render(last); }
 for (const id of ['stSm', 'stMh']) $(id).addEventListener('input', () => { const a = parseFloat($('stSm').value), b = parseFloat($('stMh').value); if (a >= 0 && a <= 3 && b >= 0 && b <= 3) stOff(a, b); });
+$('stMustL').textContent = LT('의무 타이어 교체', 'Mandatory second compound'); $('stMust').innerHTML = [['a', LT('자동 (10랩 이상)', 'Auto (10+ laps)')], ['y', LT('있음', 'Yes')], ['n', LT('없음 (스프린트 등)', 'No (sprint etc.)')]].map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join(''); $('stMust').value = localStorage.getItem('tr.stMust') || 'a'; $('stMust').addEventListener('change', e => { localStorage.setItem('tr.stMust', e.target.value); STU.key = ''; STU.mAt = 0; if (last) render(last); });
 $('stDef').addEventListener('click', () => { $('stSm').value = STRAT.OFF0.sm; $('stMh').value = STRAT.OFF0.mh; stOff(STRAT.OFF0.sm, STRAT.OFF0.mh); });
 $('stBody').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault();
   if (b.dataset.lap) { setPpLap(+b.dataset.lap); stShow(false); }
   else if (b.dataset.to !== undefined) { if (b.dataset.to) CMDU.to = b.dataset.to; CMDU.tyre = b.dataset.ty || ''; stShow(false); cmdShow(true); } });
 // 이 스틴트의 랩당 마모 (네 바퀴 평균)와 가장 닳는 바퀴의 비율: 「타이어 마모 예측」 카드와 같은 실측값을 쓴다
 function wearRate(c, s) { if (!(c.age >= 1)) return null; const m = wearModel(c, s); if (!m) return null; const a = m.rate.reduce((p, v) => p + v, 0) / 4; return a > 0 ? { r: a, q: Math.max(1, Math.min(1.6, Math.max(...m.rate) / a)) } : null; }
+// 어차피 한 번 더 피트해야 하나: 의무가 남았거나, 「타이어 마모 예측」과 같은 실측 마모로 끝까지 가면 75%를 넘을 때
+function mustStopAgain(c, s, x) { if (mustTwo(c, s.totalLaps)) return true; const m = wearModel(c, s); return m ? Math.max(...m.end) > STRAT.LIMIT : needStop(c, x); }
 // 이 차의 계산 재료. 마모를 모르는(비공개) 차는 랩 수로 어림한다
 function stInput(c, s, x, li, rt, fast) {
   const len = s.trackLength || 1, prog = Math.max(0, c.lap - 1 + Math.max(0, Math.min(1, (c.ld || 0) / len))), ty = STRAT.DRY.includes(c.tyre) ? c.tyre : hidden(c) || !c.tyre ? 17 : 0; if (!ty || !(s.totalLaps > 0)) return null;
   const w0 = tyreW(c), age = (c.age || 0) + prog % 1, wr = wearRate(c, s), own = wr ? Math.max(0.6, Math.min(1.6, wr.r / rt.r[ty])) : 1, rate = {}; for (const k of STRAT.DRY) rate[k] = rt.r[k] * own;
   const w = w0 != null ? w0 : (c.age != null ? age : prog) * rate[ty], q = wr ? wr.q : 1.27, pace = paceNow(c); if (!(pace > 0)) return null;
-  const cu = c.cu, rain = cu && (cu.includes(7) || cu.includes(8)), must = s.totalLaps >= 10 && !rain && (cu ? cu.length === 1 && (!c.stops || c.cuf <= 1) : !c.stops);
+  const must = mustTwo(c, s.totalLaps);
   let sets = null; if (c.tsN && !fast) { sets = {}; for (const k of STRAT.DRY) { const i = STRAT.IX[k], us = c.tsU[i] - (k === c.tyre ? 1 : 0), l = []; if (c.tsN[i] > 0) l.push({ w: 0, n: c.tsN[i] }); if (us > 0) l.push({ w: c.tsW ? Math.min(60, c.tsW[i]) : 20, n: us }); sets[k] = l; } if (!STRAT.DRY.some(k => sets[k].length && (!must || k !== ty))) sets = null; }
   return { lap: c.lap, prog, total: s.totalLaps, tyre: ty, w, q, pace, must, sets, rate, off: STU.off, loss: li.loss, lossNow: li.sc ? li.sc.loss : null, maxStops: fast && s.totalLaps < 30 ? 1 : 2, kMul: x.fgk };
 }
 // 결승선까지 걸리는 시간 = 새 타이어 페이스 × 남은 랩 + 전략의 손해. 페이스 차이는 앞차에 막히는 것을 생각해 80%만 반영한다
 function stFinish(o, t, m) { const sc = o.pace / 90, off = o.tyre === 17 ? o.off.sm : o.tyre === 18 ? o.off.sm + o.off.mh : 0, b = o.pace - STRAT.K * o.w * sc * (o.kMul || 1) - off * sc; return (o.total - o.prog) * (m ? m + (b - m) * 0.8 : b) + t; }
 function drawStrat(st, s, cars, x, race, li) {
-  const b = $('stBtn'); b.style.display = race && s.totalLaps > 1 ? '' : 'none'; if (!STU.open) return; if (!race || !s) { stShow(false); return; }
+  const b = $('stBtn'); b.style.display = race && s.totalLaps > 1 ? '' : 'none'; if (race && s.totalLaps > 1 && x.k1) stMini(b, st, s, cars, x, li); if (!STU.open) return; if (!race || !s) { stShow(false); return; }
   const ds = [[x.kl1, x.k1], ['D2', x.k2]].filter(d => d[1] && d[1].rs === 2), key = ds.map(d => d[1].i + ':' + d[1].lap + ':' + d[1].tyre + ':' + d[1].stops + ':' + (d[1]._in ? 1 : 0)).join('|') + '|' + (s.sc || 0) + '|' + st.uid + '|' + li.loss;
+  $('rnOpt').style.display = RAIN.active ? '' : 'none'; if (RAIN.active) rnOpt();
   if (key === STU.key && Date.now() - STU.at < 3000) return; STU.key = key; STU.at = Date.now();
-  putH('stSub', (TRACKS[s.track] || '') + ' · ' + s.totalLaps + '랩' + (li.sc ? ' · ' + li.sc.name + ' 중 (지금 피트하면 손실 ' + li.sc.loss.toFixed(1) + '초)' : ' · 피트 손실 ' + li.loss.toFixed(1) + '초'));
+  putH('stSub', '<span>' + (TRACKS[s.track] || '') + '</span><span>' + s.totalLaps + '랩</span>' + (li.sc ? '<span class="yellow">' + li.sc.name + ' 중 · 지금 피트하면 손실 ' + li.sc.loss.toFixed(1) + '초</span>' : '<span>피트 손실 ' + li.loss.toFixed(1) + '초</span>'));
   if (!ds.length) { putH('stBody', '<div class="stTip dim">달리고 있는 우리 드라이버가 없습니다.</div>'); return; }
   const act = cars.filter(c => c.rs === 2), rt = STRAT.rates(act, st.wearL, x.wrate, c => { const q = wearRate(c, s); return q ? q.r : 0; }), F = new Map(), field = [];
   for (const c of act) { const o = stInput(c, s, x, li, rt, true); if (o) field.push([c, o, STRAT.plans(o)[0]]); }
   const m = (() => { const v = field.map(f => stFinish(f[1], 0) / (f[1].total - f[1].prog || 1)).filter(v => v > 0 && isFinite(v)).sort((p, q) => p - q); return v[v.length >> 1] || 0; })();
   for (const [c, o, p] of field) if (p) F.set(c.i, stFinish(o, p.t, m) + (c._rem || 0) / 1000);
-  const tag = (k, t) => { const T = TYRES[k] || ['?', '#94a3b8']; return '<span class="tyre" style="border-color:' + T[1] + ';color:' + T[1] + '">' + (t || T[0]) + '</span>'; };
-  const own = [], dName = (d, c) => d + ' · ' + esc((c === x.k1 ? (x.foc || x.p1 ? '' : x.t1 && x.t1.name) : x.t2 && x.t2.name) || nameOf(c));
-  let h = '';
+  const own = [], rd = [], wet = RAIN.active && RAIN.wx >= 3, dName = (d, c) => esc((c === x.k1 ? (x.foc || x.p1 ? '' : x.t1 && x.t1.name) : x.t2 && x.t2.name) || nameOf(c)); let h = '';
   for (const [lb, c] of ds) {
-    const o = stInput(c, s, x, li, rt), hd = '<h4>' + dName(lb, c) + '<small>P' + c.pos + ' · ' + c.lap + '랩 · ' + (TYRES[c.tyre] ? tag(c.tyre) : '') + (c.age != null ? c.age + '랩' : '') + '</small></h4>'; h += hd;
-    if (!o) { h += '<div class="stTip dim">' + (c.tyre === 7 || c.tyre === 8 ? '젖은 노면 타이어를 쓰고 있어 마른 노면 전략은 계산하지 않습니다.' : '랩 기록과 마모 값이 쌓이면 계산합니다 (한 랩쯤).') + '</div>'; continue; }
-    if (c._in) { h += '<div class="stTip dim">피트 중입니다. 나오면 새 타이어로 다시 계산합니다.</div>'; continue; }
-    const all = STRAT.plans(o); if (!all.length) { h += '<div class="stTip dim">남은 랩이 없습니다.</div>'; continue; }
+    const o = stInput(c, s, x, li, rt), rq = [lb, c, o, null, dName(lb, c)], tm = (TEAMS[c.team] || ['', '#94a3b8'])[1]; rd.push(rq);
+    const hd = '<section class="stCard" style="--tm:' + tm + '"><div class="hdr"><i></i><b>' + lb + '</b><strong>' + dName(lb, c) + '</strong><span class="sp"></span><span class="pos">P' + c.pos + '</span><span>' + c.lap + '랩</span>' + (TYRES[c.tyre] ? stTyre(c.tyre) + '<span>' + c.age + '랩</span>' : '') + '</div>';
+    const none = t => { h += hd + '<div class="stTip dim">' + t + '</div></section>'; };
+    if (!o) { none(c.tyre === 7 || c.tyre === 8 ? '젖은 노면 타이어를 쓰고 있어 마른 노면 전략은 계산하지 않습니다.' : '랩 기록과 마모 값이 쌓이면 계산합니다 (한 랩쯤).'); continue; }
+    if (c._in) { none('피트 중입니다. 나오면 새 타이어로 다시 계산합니다.'); continue; }
+    const all = STRAT.plans(o); rq[3] = all; if (!all.length) { none('남은 랩이 없습니다.'); continue; }
+    if (wet) { none(LT('비가 오는 동안에는 마른 노면 전략을 접어 둡니다. 위의 비 대응을 보세요.', 'The dry strategy is hidden while it rains. See the rain section above.')); continue; }
     // 스톱 수마다 가장 빠른 것은 꼭 보이고, 나머지는 빠른 순서로. 순서만 바뀐 같은 타이어 조합은 하나만
     const seen = new Set(), uniq = all.filter(e => { const q = e.st.slice(1).map(z => z.k).sort().join(); if (seen.has(q)) return false; seen.add(q); return true; });
-    const must = [0, 1, 2].map(n => uniq.find(e => e.stops === n)).filter(Boolean), l = [...new Set(must.concat(uniq.slice(0, 4)))].sort((p, q) => p.t - q.t), top = l[0], alt = l.find(e => e.stops !== top.stops);
+    const must = [0, 1, 2].map(n => uniq.find(e => e.stops === n)).filter(Boolean), l = [...new Set(must.concat(uniq.slice(0, 4)))].sort((p, q) => p.t - q.t).slice(0, 5), top = l[0], alt = l.find(e => e.stops !== top.stops);
     own.push([lb, c, o, all]);
-    const say = e => !e.stops ? '피트 없이 완주' : e.stops + '스톱 · ' + e.st.slice(0, -1).map((z, i) => z.to + '랩 끝 ' + tag(e.st[i + 1].k)).join(' → ');
     const fast = STRAT.plans(Object.assign({}, o, { rate: Object.fromEntries(STRAT.DRY.map(k => [k, o.rate[k] * 1.15])) }))[0], slow = STRAT.plans(Object.assign({}, o, { rate: Object.fromEntries(STRAT.DRY.map(k => [k, o.rate[k] * 0.85])) }))[0];
     const nS = n => n ? n + '스톱' : '노스톱', sure = fast.stops === top.stops && slow.stops === top.stops ? '마모가 15% 빠르거나 느려도 ' + nS(top.stops) + '이 가장 빠릅니다' : fast.stops !== top.stops ? '마모가 15% 더 빠르면 ' + nS(fast.stops) + '이 나아집니다' : '마모가 15% 더 느리면 ' + nS(slow.stops) + '이 나아집니다';
-    const close = alt && alt.d < 3;
-    h += '<div class="stHead' + (close ? ' y' : '') + '"><b>' + say(top) + '</b>' + (alt ? (close ? ' — ' + nS(alt.stops) + '과 ' + alt.d.toFixed(1) + '초 차이라 비슷합니다' : ' — ' + nS(alt.stops) + '보다 약 ' + alt.d.toFixed(0) + '초 빠름') : '') + '<small><span>' + sure + '</span>' + (o.must ? ' · <span>다른 종류의 타이어를 한 번은 써야 합니다</span>' : '') + '</small></div>';
-    h += '<div class="sw"><table class="pl"><thead><tr><th>전략</th><th>스틴트</th><th title="가장 빠른 전략보다 늦게 끝나는 시간">차이</th><th title="첫 피트를 이 사이에 하면 1초 안쪽 차이">첫 피트</th><th title="가장 많이 닳은 바퀴의 마지막 마모">최대 마모</th><th title="첫 피트에서 나온 직후">복귀</th><th title="모든 차가 자기에게 가장 빠른 전략을 쓴다고 볼 때의 대략적인 값">예상 결승</th><th></th></tr></thead><tbody>' + l.map((e, i) => {
-      const p = e.stops ? e.st[0].to : 0, re = p && x.ppc ? ppAt(c, x, p) : null, f = stFinish(o, e.t, m), fp = 1 + [...F].filter(q => q[0] !== c.i && q[1] < f).length;
-      return '<tr class="' + (i ? '' : 'top') + '"><td><b>' + (e.stops ? e.stops + '스톱' : '노스톱') + '</b></td><td><div class="stBar">' + e.st.map(z => '<span style="flex:' + Math.max(0.6, z.to - z.from + 1) + ' 1 0;background:' + TYRES[z.k][1] + '" title="' + z.from + '~' + z.to + '랩 · 마지막 마모 ' + z.end.toFixed(0) + '%">' + T1L[z.k] + ' ' + z.to + '</span>').join('') + '</div></td><td>' + (e.d < 0.05 ? '<b class="green">가장 빠름</b>' : '+' + e.d.toFixed(1) + '초') + '</td><td>' + (e.win ? (e.win[0] === e.win[1] ? e.win[0] : e.win[0] + '~' + e.win[1]) + '랩' : '—') + '</td><td class="' + (e.mx > 75 ? 'red' : e.mx > 60 ? 'yellow' : '') + '">' + e.mx.toFixed(0) + '%</td><td>' + (re ? 'P' + re.pos + (re.ahead && re.ahead.d < 1500 ? ' <span class="orange" title="' + esc(re.ahead.name) + ' 바로 뒤로 복귀">막힘</span>' : '') : '—') + '</td><td>P' + fp + '</td><td>' + (e.stops ? '<span class="stAct"><button class="sm" data-lap="' + p + '" title="이 랩을 피트 예측 카드에 넣습니다">피트 예측</button><button class="sm" data-to="' + esc(c.mateId || '') + '" data-ty="' + T1L[e.st[1].k] + '" title="지시 창을 이 타이어로 엽니다">지시</button></span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    const close = alt && alt.d < 3, risk = top.mx > STRAT.LIMIT, fin = e => { const f = stFinish(o, e.t, m); return 1 + [...F].filter(q => q[0] !== c.i && q[1] < f).length; }, rej = e => e.stops && x.ppc ? ppAt(c, x, e.st[0].to) : null, rj = rej(top);
+    h += hd + '<div class="stTop' + (risk ? ' r' : close ? ' y' : '') + '"><div class="big">' + (top.stops ? '<em>' + top.stops + '스톱</em>' + top.st.slice(0, -1).map((z, i) => '<span class="go"><small>L</small>' + z.to + ' ' + stTyre(top.st[i + 1].k, 1) + '</span>').join('') : '<em>' + '피트 없이 완주' + '</em>') + '</div><div class="why"><span>' + (alt ? (close ? nS(alt.stops) + '과 ' + alt.d.toFixed(1) + '초 차이라 비슷합니다' : nS(alt.stops) + '보다 약 ' + alt.d.toFixed(0) + '초 빠름') : '') + '</span><span>' + sure + '</span>' + (o.must ? '<span>다른 종류의 타이어를 한 번은 써야 합니다</span>' : '') + (risk ? '<span class="red">' + LT('마모 ' + top.mx.toFixed(0) + '%까지 갑니다. 펑크에 조심하세요', 'Wear reaches ' + top.mx.toFixed(0) + '%. Beware of a puncture') + '</span>' : '') + '</div></div>';
+    const tile = (k, v, t, cl) => '<div title="' + esc(t) + '"><small>' + k + '</small><b class="' + (cl || '') + '">' + v + '</b></div>', wc = v => v > 75 ? 'red' : v > 60 ? 'yellow' : '';
+    h += '<div class="stTiles">' + tile('첫 피트', top.win ? (top.win[0] === top.win[1] ? LT(top.win[0] + '랩', 'Lap ' + top.win[0]) : top.win[0] + '~' + top.win[1] + '랩') : '—', '첫 피트를 이 사이에 하면 1초 안쪽 차이') + tile('복귀', rj ? 'P' + rj.pos + (rj.ahead && rj.ahead.d < 1500 ? '<i>막힘</i>' : '') : '—', rj && rj.ahead ? '첫 피트에서 나온 직후 · ' + rj.ahead.name + ' +' + (rj.ahead.d / 1000).toFixed(1) + '초' : '첫 피트에서 나온 직후') + tile('최대 마모', top.mx.toFixed(0) + '%', '가장 많이 닳은 바퀴의 마지막 마모', wc(top.mx)) + tile('예상 결승', 'P' + fin(top), '모든 차가 자기에게 가장 빠른 전략을 쓴다고 볼 때의 대략적인 값') + '</div>';
+    h += stChart(o, [top, alt, l.find(e => e !== top && e !== alt)].filter(Boolean));
+    const T0 = o.lap, span = s.totalLaps - T0 + 1;
+    h += '<div class="stRows"><div class="hd"><span>전략</span><span class="ax">' + stTicks(T0, s.totalLaps).map(v => '<i style="left:' + ((v - T0 + 1) / span * 100).toFixed(2) + '%">' + v + '</i>').join('') + '</span><span title="' + LT('가장 빠른 전략과의 차이. 마모가 75%를 넘으면 펑크 위험을 1%당 1초로 더합니다', 'Gap to the fastest strategy. Above 75% wear, puncture risk adds 1 s per 1%') + '">차이</span><span>마모</span><span>결승</span><span></span></div>' + l.map((e, i) => '<div class="' + (i ? '' : 'top') + '"><b>' + nS(e.stops) + '</b><span class="stBar">' + e.st.map((z, n) => '<i class="k' + z.k + '" style="flex:' + Math.max(0.35, z.to - Math.max(z.from, T0) + 1) + ' 1 0" title="' + z.from + '~' + z.to + '랩 · 마지막 마모 ' + z.end.toFixed(0) + '%">' + T1L[z.k] + '<small>' + (n < e.st.length - 1 ? 'L' + z.to : '') + '</small></i>').join('') + '</span><span class="' + (e.d < 0.05 ? 'green' : '') + '">' + (e.d < 0.05 ? '<b>가장 빠름</b>' : '+' + e.d.toFixed(1) + '초') + '</span><span class="' + wc(e.mx) + '">' + e.mx.toFixed(0) + '%</span><span>P' + fin(e) + '</span><span class="stAct">' + (e.stops ? '<button class="sm" data-lap="' + e.st[0].to + '" title="이 랩을 피트 예측 카드에 넣습니다">' + LT('예측', 'Pit') + '</button><button class="sm" data-to="' + esc(c.mateId || '') + '" data-ty="' + T1L[e.st[1].k] + '" title="지시 창을 이 타이어로 엽니다">지시</button>' : '') + '</span></div>').join('') + '</div></section>';
   }
-  if (own.length === 2) h += stPair(own, st, x, li, dName);
-  const src = STRAT.DRY.map(k => T1L[k] + ' ' + rt.r[k].toFixed(1) + '%' + (rt.src[k] === 'meas' ? '(실측)' : rt.src[k] === 'learn' ? '(누적)' : '(추정)')).join(' · ');
-  h += '<div class="stTip dim" style="font-size:14px">랩당 평균 마모: ' + src + '</div>';
+  const rn = rainHtml(rd, s, x, li), urgent = RAIN.active || rn.includes('rnCard y'); h = (urgent ? rn : '') + '<div class="stGrid n' + ds.length + '">' + h + '</div>';
+  if (own.length === 2) h += stPair(own, st, x, li);
+  if (!urgent) h += rn;   // 예보뿐이고 할 일이 달라지지 않으면 전략 아래에
+  h += '<div class="stSrc"><span>' + LT('랩당 평균 마모', 'Average wear per lap') + '</span>' + STRAT.DRY.map(k => '<span>' + stTyre(k, 1) + ' ' + rt.r[k].toFixed(1) + '% <small>' + (rt.src[k] === 'meas' ? LT('실측', 'measured') : rt.src[k] === 'learn' ? LT('누적', 'learned') : LT('추정', 'estimate')) + '</small></span>').join('') + '</div>';
   putH('stBody', h);
 }
+// 창을 열지 않아도 보이게 「피트 예측」 제목 줄의 단추에 지금 결론을 적는다: 피트할 랩 → 타이어 (5초마다)
+function stMini(b, st, s, cars, x, li) {
+  if (Date.now() - (STU.mAt || 0) > 5000 || STU.mKey !== x.k1.i + '|' + x.k1.lap + '|' + s.sc) { STU.mAt = Date.now(); STU.mKey = x.k1.i + '|' + x.k1.lap + '|' + s.sc; const c = x.k1, v = RAIN.v[c.i]; let t = '';
+    if (v && v.box) t = LT('비 → ', 'Rain → ') + v.to; else if (c.rs === 2 && !c._in && !(RAIN.active && RAIN.wx >= 3)) { const act = cars.filter(q => q.rs === 2), o = stInput(c, s, x, li, STRAT.rates(act, st.wearL, x.wrate, q => { const w = wearRate(q, s); return w ? w.r : 0; })), p = o && STRAT.plans(o)[0]; if (p) t = p.stops ? 'L' + p.st[0].to + ' → ' + T1L[p.st[1].k] : LT('완주', 'no stop'); }
+    STU.mTxt = LT('레이스 전략', 'Strategy') + (t ? ' <b>' + t + '</b>' : ''); }
+  if (b.__h !== STU.mTxt) { b.__h = STU.mTxt; b.innerHTML = STU.mTxt; }
+}
+const stTyre = (k, small) => { const T = TYRES[k] || ['?', '#94a3b8']; return '<span class="stTy' + (small ? ' s' : '') + '" style="--c:' + T[1] + '">' + T[0] + '</span>'; };
+const stTicks = (a, b) => { const st = Math.max(1, Math.ceil((b - a) / 8)), o = []; for (let v = Math.ceil(a / st) * st; v < b - st * 0.6; v += st) o.push(v); return o.concat(b); };
+// 시간 흐름 그래프: 위 = 앞섬. 가장 빠른 전략의 평균 페이스를 0 으로 놓고, 랩마다 얼마나 앞서거나 뒤지는지. 뚝 떨어지는 곳이 피트
+function stChart(o, l) {
+  const tr = l.map(e => STRAT.trace(o, e)), end = tr[0][tr[0].length - 1][1], x0 = o.prog, x1 = o.total, sl = end / Math.max(0.1, x1 - x0), L = tr.map(t => t.map(p => [p[0], sl * (p[0] - x0) - p[1]])), ys = L.flat().map(p => p[1]);
+  const W = 640, H = 168, P = { l: 40, r: 74, t: 12, b: 20 }, lo = Math.min(...ys, -1), hi = Math.max(...ys, 1), X = v => P.l + (v - x0) / (x1 - x0) * (W - P.l - P.r), Y = v => P.t + (hi - v) / (hi - lo) * (H - P.t - P.b), C = ['#f0cf86', '#7dd3fc', '#8b8078'], step = [2, 5, 10, 20, 50].find(q => (hi - lo) / q <= 5) || 100; let g = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" class="' + (v ? '' : 'z') + '"/><text x="' + (P.l - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '</text>';
+  for (const v of stTicks(o.lap, o.total)) g += '<text x="' + X(v).toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle">L' + v + '</text>';
+  const used = [];
+  L.map((p, i) => i).reverse().forEach(i => { const p = L[i], d = p.map((q, n) => (n ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(''); if (!i) g += '<path d="' + d + 'L' + X(x1) + ' ' + Y(lo) + 'L' + X(x0) + ' ' + Y(lo) + 'Z" fill="url(#stG)"/>'; g += '<path d="' + d + '" fill="none" stroke="' + C[i] + '" stroke-width="' + (i ? 1.8 : 3) + '" stroke-linejoin="round"' + (i === 2 ? ' stroke-dasharray="5 4"' : '') + '/>';
+    if (i < 2) p.forEach((q, n) => { if (n && q[0] === p[n - 1][0]) { const z = l[i].st.find(z => z.from - 1 >= q[0] - 0.01), T = z && TYRES[z.k]; if (T) g += '<circle cx="' + X(q[0]).toFixed(1) + '" cy="' + Y(q[1]).toFixed(1) + '" r="8" fill="#120d0e" stroke="' + T[1] + '" stroke-width="2"/><text class="t" x="' + X(q[0]).toFixed(1) + '" y="' + (Y(q[1]) + 4).toFixed(1) + '" text-anchor="middle" style="fill:' + T[1] + '">' + T[0] + '</text>'; } }); });
+  L.forEach((p, i) => { let y = Y(p[p.length - 1][1]) + 4; while (used.some(u => Math.abs(u - y) < 14)) y += 14; if (y > H - 4) { y = Y(p[p.length - 1][1]) + 4; while (used.some(u => Math.abs(u - y) < 14)) y -= 14; } used.push(y); g += '<text class="e" x="' + (W - P.r + 7) + '" y="' + y.toFixed(1) + '" style="fill:' + C[i] + '">' + l[i].st.map(z => T1L[z.k]).join('-') + '</text>'; });
+  return '<svg class="stCh" viewBox="0 0 ' + W + ' ' + H + '"><title>' + LT('위로 갈수록 앞섬(초). 뚝 떨어지는 곳이 피트입니다', 'Higher is ahead (seconds). The drops are pit stops') + '</title><defs><linearGradient id="stG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f0cf86" stop-opacity=".22"/><stop offset="1" stop-color="#f0cf86" stop-opacity="0"/></linearGradient></defs>' + g + '</svg>';
+}
+// ---- 비 대응 (4.47): 계산은 STRAT.pace · STRAT.rain. 2초마다 보고, 바꿀 때가 되면 알림 줄 · 소리 · 「레이스 전략」 단추 색으로 알린다
+const RAIN = { at: 0, uid: '', v: {}, hist: [], on: (() => { try { const o = JSON.parse(localStorage.getItem('tr.rnOn')); if (o && o.i >= 1.02 && o.w > o.i) return o; } catch (e) { } return Object.assign({}, STRAT.ON0); })() };
+const RCLS = { D: LT('마른 타이어', 'slicks'), I: LT('인터', 'inters'), W: LT('웻', 'wets') };
+function rainWatch(st, s, cars, x, race, li) {
+  if (!race || !s || !st.live) { RAIN.v = {}; return; }
+  if (RAIN.uid !== st.uid) { RAIN.uid = st.uid; RAIN.hist = []; RAIN.v = {}; RAIN.at = 0; RAIN.skip = {}; RAIN.wet = null; }
+  { const w = (s.weather || 0) >= 3; if (RAIN.wet != null && RAIN.wet !== w) { cars.forEach(c => RAIN.skip[c.i] = Math.max(RAIN.skip[c.i] || 0, c.lap - 1)); RAIN.hist = []; } RAIN.wet = w; }   // 비가 시작되거나 그친 순간보다 앞선 랩은 지금 노면의 기록이 아니다
+  if (s.sc === 1 || s.sc === 2) cars.forEach(c => RAIN.skip[c.i] = c.lap);
+  if (Date.now() - RAIN.at < 2000) return; RAIN.at = Date.now();
+  const act = cars.filter(c => c.rs === 2), wx = s.weather || 0, any = act.some(c => c.tyre === 7 || c.tyre === 8), fc = (s.forecast || []).filter(f => f[5] == null || f[5] === s.type), nxt = STRAT.rainAt(fc.filter(f => f[0] > 0));
+  RAIN.active = any || wx >= 3; RAIN.wx = wx; RAIN.next = nxt; RAIN.fc = fc; RAIN.p = STRAT.pace(act, s.sc, RAIN.skip);
+  // 추세: 앞쪽 차의 랩 진행에 따른 비율 → 기준에 닿는 랩 어림
+  const lead = act.reduce((m, c) => Math.max(m, c.dist || 0), 0) / (s.trackLength || 1), hl = RAIN.hist[RAIN.hist.length - 1]; if (RAIN.active && (!hl || lead - hl.x > 0.15)) { RAIN.hist.push({ x: lead, D: RAIN.p.D.n ? RAIN.p.D.r : 0, I: RAIN.p.I.n ? RAIN.p.I.r : 0, W: RAIN.p.W.n ? RAIN.p.W.r : 0 }); if (RAIN.hist.length > 60) RAIN.hist.shift(); }
+  const v = {}; for (const c of [x.k1, x.k2]) { if (!c || c.rs !== 2) continue; const cur = STRAT.WCLS(c.tyre), lapS = c.best > 0 ? c.best / 1000 : 0; if (!cur || !lapS || !li) continue;
+    const old = RAIN.v[c.i], r = RAIN.active && !c.pit && !c.la ? STRAT.rain({ pace: RAIN.p, own: RAIN.p.by[c.i] || 0, cur, lapS, loss: li.eff || li.loss, left: Math.max(0, s.totalLaps - c.lap + 1), on: RAIN.on, wx, planned: mustStopAgain(c, s, x) }) : { cur, to: '', adv: 0, go: false };
+    // 한 번 스친 값으로 울리지 않게: 두 번(4초) 이어질 때만 「바꿀 때」로 본다. 세이프티카 중에는 비교할 수 없어 앞의 판단을 그대로 둔다
+    if (s.sc === 1 || s.sc === 2) { if (old && old.cur === cur) { v[c.i] = old; continue; } }
+    r.hits = r.go ? (old && old.to === r.to && old.cur === cur ? old.hits || 0 : 0) + 1 : 0; r.box = r.hits >= 2; if (r.box && !(old && old.box && old.to === r.to)) { sndPlay('wet'); rlAdd('wet', LT(nameOf(c) + ': ' + RCLS[r.to] + ' 타이어로 바꿀 때', nameOf(c) + ': time to switch to ' + RCLS[r.to]), c.lap); }
+    v[c.i] = r; }
+  RAIN.v = v; $('stBtn').classList.toggle('on', Object.values(v).some(r => r.box));
+}
+function rainLines(cars) { return Object.keys(RAIN.v).filter(i => RAIN.v[i].box).map(i => { const c = cars.find(q => q.i === +i), r = RAIN.v[i]; return c ? '<b>' + esc(nameOf(c)) + '</b> · <span style="color:#5ab0ff">' + LT(RCLS[r.to] + ' 타이어로 바꿀 때 — 랩당 약 ' + r.adv.toFixed(1) + '초 빠름' + (r.src === 'est' ? ' (추정)' : ''), 'switch to ' + RCLS[r.to] + ' — about ' + r.adv.toFixed(1) + ' s per lap faster' + (r.src === 'est' ? ' (estimate)' : '')) + '</span>' : ''; }).filter(Boolean); }
+// 전략 창 안의 비 대응 칸. ds = [이름표, 차, 계산 재료, 마른 노면 전략들]
+function rainHtml(ds, s, x, li) {
+  const n = RAIN.next, soon = n && ds.some(d => d[1] && n.from * 60 / Math.max(60, (d[1].best || 90000) / 1000) < s.totalLaps - d[1].lap + 1); if (!RAIN.active && !soon) return '';
+  const f1 = v => v.toFixed(1), lapOf = (c, min) => Math.round(min * 60 / ((paceNow(c) || c.best / 1000) || 90)), p = RAIN.p; let h = '<h4>' + LT('비 대응', 'Rain') + '<small>' + LT('지금 ', 'now ') + (WX[RAIN.wx] || '') + '</small></h4><div class="rnGrid">';
+  for (const [lb, c, o, all, nm] of ds) { if (!c || c.rs !== 2) continue; const r = RAIN.v[c.i], left = s.totalLaps - c.lap + 1; let cls = '', a = '', b = '';
+    const fcT = () => { const on = STRAT.rainAt((RAIN.fc || []).map(f => f[0] ? f : [0, RAIN.wx, 0, 0, f[4]])); return RAIN.wx >= 3 && on && on.from === 0 ? on.to ? LT(' · 비는 약 ' + on.to + '분 뒤 그칠 예보', ' · rain should stop in about ' + on.to + ' min') : LT(' · 비가 계속될 예보', ' · rain is forecast to continue') : RAIN.wx < 3 && n ? LT(' · 약 ' + n.from + '분 뒤 다시 비 예보', ' · more rain in about ' + n.from + ' min') : ''; };
+    if (RAIN.active && r && r.src) {
+      const ms = r.src === 'meas', T = RCLS[r.to], how = ms ? LT('달리는 차들의 실측 (' + T + ' ' + r.n + '대)', 'measured from cars on track (' + r.n + ' on ' + T + ')') : LT('비교할 차가 없어 기준 비율로 추정', 'no cars to compare with, estimated from the set thresholds');
+      if (r.go) { cls = ' r'; a = LT(T + ' 타이어로 바꾸세요', 'Switch to ' + T); b = LT('랩당 약 ' + f1(r.adv) + '초 빠름 · ' + (r.pay < left ? '피트 손실을 되찾는 데 약 ' + Math.ceil(r.pay) + '랩' : '어차피 한 번은 피트해야 합니다') + ' · ', 'about ' + f1(r.adv) + ' s per lap faster · ' + (r.pay < left ? 'pays back the stop in about ' + Math.ceil(r.pay) + ' laps' : 'you must stop once anyway') + ' · ') + how; }
+      else if (r.adv > 0.3) { cls = ' y'; a = LT('아직은 그대로', 'Stay out for now'); b = LT(T + '가 랩당 약 ' + f1(r.adv) + '초 빠르지만, 남은 ' + left + '랩으로는 피트 손실을 되찾지 못합니다 · ', T + ' are about ' + f1(r.adv) + ' s per lap faster, but ' + left + ' laps are not enough to pay back the stop · ') + how + fcT(); }
+      else { a = LT('아직은 지금 타이어가 맞습니다', 'Your tyre is still the right one'); b = (r.adv > -90 ? LT(T + '보다 랩당 약 ' + f1(Math.abs(r.adv)) + '초 빠름 · ', 'about ' + f1(Math.abs(r.adv)) + ' s per lap faster than ' + T + ' · ') : '') + how;
+        // 추세: 최근 1.5랩의 기울기로 기준에 닿는 랩
+        const k = r.cur, H = RAIN.hist.filter(q => q[k] > 0).slice(-12), th = k === 'D' ? RAIN.on.i : k === 'I' ? (RAIN.wx >= 3 ? RAIN.on.w : RAIN.on.i) : RAIN.on.w; if (H.length >= 5 && H[H.length - 1].x - H[0].x > 0.8) { const g = (H[H.length - 1][k] - H[0][k]) / (H[H.length - 1].x - H[0].x), to = (th - H[H.length - 1][k]) / g; if (Math.abs(g) > 0.004 && to > 0 && to < 8 && to < left) b += LT(' · 지금 추세면 약 ' + Math.max(1, Math.round(to)) + '랩 뒤 바꿀 때', ' · at this trend, time to switch in about ' + Math.max(1, Math.round(to)) + ' laps'); }
+        b += fcT(); }
+    } else if (RAIN.active) { const nb = p.raw || (!p.D.n && !p.I.n && !p.W.n && c.cu && !c.cu.some(t => STRAT.DRY.includes(t))); a = nb ? LT('아직 견줄 차가 없습니다', 'No cars to compare yet') : LT('비교하는 중', 'Comparing'); b = nb ? LT('비로 출발해 마른 노면 기록이 없습니다. 다른 타이어로 바꾼 차가 2대 이상 나오면 그 차들과 견줍니다', 'Wet start, so there is no dry reference. Once two or more cars run another tyre, they are compared') : LT(s.sc === 1 || s.sc === 2 ? '세이프티카 · VSC 중에는 랩 타임을 견줄 수 없습니다' : '젖은 노면에서 한 랩을 마치면 계산합니다', s.sc === 1 || s.sc === 2 ? 'lap times cannot be compared under a safety car' : 'calculated after one lap on the wet track'); }
+    else { const L = lapOf(c, n.from), at = c.lap + L; a = LT('약 ' + n.from + '분 뒤 비 (' + at + '랩쯤, 확률 ' + n.pct + '%)', 'Rain in about ' + n.from + ' min (around lap ' + at + ', ' + n.pct + '%)');
+      if (all && all.length && L >= 1 && at < s.totalLaps) { const m = STRAT.byLap(all), top = all[0], p1 = top.stops ? top.st[0].to : 0, wAt = (o.w + o.rate[o.tyre] * L) * o.q;
+        if (!p1 || p1 >= at) b = LT('마른 노면 전략의 피트가 비보다 늦습니다. 비가 올 때 피트하면 한 번으로 끝납니다.', 'Your dry pit stop is later than the rain. Stopping when the rain arrives makes it one stop.');
+        else { const t = m.get(Math.min(at, s.totalLaps - 1)), ex = t != null ? t - top.t : 99; if (wAt < 80 && ex < li.loss * n.pct / 100) { cls = ' y'; b = LT('예정한 ' + p1 + '랩에 피트하지 말고 버티는 쪽이 낫습니다. 비가 오면 피트 한 번(' + f1(li.loss) + '초)을 아끼고, 버티는 손해는 약 ' + f1(ex) + '초입니다 (확률 ' + n.pct + '%를 넣어 계산, 그때 마모 ' + wAt.toFixed(0) + '%)', 'Skip the planned stop on lap ' + p1 + ' and wait: rain would save one stop (' + f1(li.loss) + ' s) and waiting costs about ' + f1(ex) + ' s (weighted by the ' + n.pct + '% chance, wear then ' + wAt.toFixed(0) + '%)'); }
+          else b = wAt >= 80 ? LT('비가 올 때까지 버티기에는 마모가 큽니다 (그때 ' + Math.min(100, wAt).toFixed(0) + '%). 예정대로 ' + p1 + '랩에 피트하세요', 'Wear is too high to wait for the rain (' + Math.min(100, wAt).toFixed(0) + '% by then). Stop on lap ' + p1 + ' as planned') : LT('확률 ' + n.pct + '%로는 버티는 손해(약 ' + f1(ex) + '초)가 더 큽니다. 예정대로 ' + p1 + '랩에 피트하세요', 'At ' + n.pct + '% the cost of waiting (about ' + f1(ex) + ' s) is higher. Stop on lap ' + p1 + ' as planned'); } }
+      else b = LT('예보는 바뀔 수 있습니다.', 'The forecast can change.'); }
+    h += '<div class="rnCard' + cls + '">' + (r && r.go ? stTyre(r.to === 'I' ? 7 : r.to === 'W' ? 8 : 17) : '<span class="ic">' + (RAIN.active ? (WXI[RAIN.wx] || '') : '🌧️') + '</span>') + '<div><small class="who">' + lb + ' · ' + nm + '</small><b>' + a + '</b><small>' + b + '</small></div>' + (r && r.go ? ' <button class="sm" data-to="' + esc(c.mateId || '') + '" data-ty="' + (r.to === 'D' ? '' : r.to) + '">' + LT('지시', 'Order') + '</button>' : '') + '</div>'; }
+  h += '</div>';
+  // 젖은 정도 눈금: 마른 노면 베스트 = 100%. 세로 금은 인터 · 웻으로 바꾸는 기준, 원은 지금 달리는 타이어별 중앙값
+  if (RAIN.active && !p.raw && (p.D.n || p.I.n || p.W.n)) { const lo = 98, hi = Math.max(130, ...['D', 'I', 'W'].map(k => p[k].n ? p[k].r * 100 + 4 : 0)), at = v => (Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100).toFixed(1) + '%', i1 = RAIN.on.i * 100, w1 = RAIN.on.w * 100;
+    h += '<div class="rnG"><div class="gb" style="background:linear-gradient(90deg,#5b4a2c 0,#8a6d35 ' + at(i1) + ',#1f6b45 ' + at(i1) + ',#2b8a5a ' + at(w1) + ',#1f4f8f ' + at(w1) + ',#2f6fc4 100%)"><span style="left:0;width:' + at(i1) + '">' + RCLS.D + '</span><span style="left:' + at(i1) + ';width:calc(' + at(w1) + ' - ' + at(i1) + ')">' + RCLS.I + '</span><span style="left:' + at(w1) + ';right:0">' + RCLS.W + '</span></div>' + ['D', 'I', 'W'].filter(k => p[k].n).map(k => '<i style="left:' + at(p[k].r * 100) + ';--c:' + TYRES[k === 'I' ? 7 : k === 'W' ? 8 : 17][1] + '"><b>' + (p[k].r * 100).toFixed(0) + '%</b><small>' + RCLS[k] + ' ' + LT(p[k].n + '대', '×' + p[k].n) + '</small></i>').join('') + '</div><div class="rnCap">' + LT('각 차의 마른 노면 베스트를 100%로 본 지금 랩 타임입니다. 색 칸은 그 구간에서 보통 빠른 타이어입니다.', 'Current lap time, with each car\'s own dry best as 100%. The coloured zones show which tyre is normally faster there.') + '</div>'; }
+  if (RAIN.fc && RAIN.fc.length) h += '<div class="rnF">' + RAIN.fc.slice().sort((a, b) => a[0] - b[0]).map(f => '<div class="' + (f[1] >= 3 ? 'w' : '') + '"><small>' + (f[0] ? '+' + f[0] + LT('분', ' min') : LT('지금', 'now')) + (f[0] && ds[0] && ds[0][1] ? ' · L' + Math.min(s.totalLaps, ds[0][1].lap + lapOf(ds[0][1], f[0])) : '') + '</small><span>' + (WXI[f[1]] || '') + '</span><b>' + f[4] + '%</b><i style="height:' + f[4] + '%"></i></div>').join('') + '</div>';
+  return h;
+}
+function rnOpt() { const e = $('rnOpt'), h = '<span>' + LT('비 기준 (마른 노면 베스트 대비)', 'Rain thresholds (vs dry best)') + '</span><label>' + LT('인터로 바꾸는 때 ', 'to inters ') + '<input class="num" id="rnI" type="number" step="1" min="103" max="130" value="' + Math.round(RAIN.on.i * 100) + '">%</label><label>' + LT('웻으로 바꾸는 때 ', 'to wets ') + '<input class="num" id="rnW" type="number" step="1" min="106" max="150" value="' + Math.round(RAIN.on.w * 100) + '">%</label>'; if (!e.firstChild) e.innerHTML = h; }
+$('rnOpt').addEventListener('input', () => { const i = +$('rnI').value / 100, w = +$('rnW').value / 100; if (i >= 1.03 && i <= 1.3 && w > i && w <= 1.5) { RAIN.on = { i, w }; localStorage.setItem('tr.rnOn', JSON.stringify(RAIN.on)); RAIN.at = 0; STU.key = ''; } });
+// ---- 레이스 메모와 자동 기록 (4.47): 이 브라우저에만 남는다 (다른 사람에게 보내지 않는다). 세션 요약의 「레이스 보고서」가 함께 보여 준다
+const RL = { uid: '', o: null, open: false, c: {}, sc: 0, cmd: {}, seen: false };
+const rlKey = uid => 'tr.rlog.' + uid;
+function rlLoad(uid) { try { const o = JSON.parse(localStorage.getItem(rlKey(uid))); if (o && Array.isArray(o.l)) return o; } catch (e) { } return null; }
+function rlAdd(k, t, lap, id) {
+  if (!RL.uid) return; const o = rlLoad(RL.uid) || RL.o; if (!o) return; if (id ? o.l.some(e => e.id === id) : o.l.some(e => e.k === k && e.t === t && e.lap === lap && Date.now() - e.at < 60000)) return;   // 같은 화면을 두 창에 띄워도 한 번만
+  o.l.push({ k, t, lap: lap || 0, at: Date.now(), id }); if (o.l.length > 400) o.l.splice(o.l.findIndex(e => e.k !== 'note'), 1); o.t1 = Date.now(); RL.o = o; rlSave(); rlDraw();
+}
+function rlSave() { try { localStorage.setItem(rlKey(RL.uid), JSON.stringify(RL.o)); } catch (e) { } }
+function rlPrune() { const l = Object.keys(localStorage).filter(k => k.startsWith('tr.rlog.')).map(k => { let t = 0; try { t = JSON.parse(localStorage.getItem(k)).t0 || 0; } catch (e) { } return [t, k]; }).sort((a, b) => b[0] - a[0]); l.slice(20).forEach(q => localStorage.removeItem(q[1])); }   // 최근 20번의 레이스만
+function rlWatch(resp, st, s, cars, x, race) {
+  const b = $('memoBtn'); b.style.display = race ? '' : 'none'; if (!race || !s || !st.uid || !st.live) { if (!race && RL.open) memoShow(false); return; }
+  if (RL.uid !== st.uid) { RL.uid = st.uid; RL.c = {}; RL.cmd = {}; RL.sc = s.sc || 0; RL.o = rlLoad(st.uid) || { t0: Date.now(), t1: Date.now(), track: s.track, laps: s.totalLaps, demo: st.demo ? 1 : 0, l: [] }; rlSave(); rlPrune(); rlDraw(); }
+  const sc = s.sc || 0, lapNow = (x.k1 && x.k1.lap) || (cars[0] && cars[0].lap) || 0;
+  if (sc !== RL.sc) { const a = RL.sc; RL.sc = sc; if (sc === 1 || sc === 2) rlAdd('sc', sc === 2 ? LT('VSC 시작', 'VSC out') : LT('세이프티카 시작', 'Safety car out'), lapNow); else if (a === 1 || a === 2) rlAdd('sc', LT('트랙 정상', 'Track clear'), lapNow); }
+  for (const c of [x.k1, x.k2]) { if (!c) continue; const o = RL.c[c.i], inP = !!(c.pit || c.la), n = nameOf(c), pn = (c.pen || 0) + ',' + (c.dt || 0) + ',' + (c.sg || 0), q = RL.c[c.i] = { inP, pos: c.pos, ty: c.tyre, pn, rs: c.rs, l0: o ? o.l0 : 0, p0: o ? o.p0 : c.pos, t0: o ? o.t0 : c.tyre }; if (!o) continue;
+    if (inP && !o.inP) { q.p0 = o.pos; q.t0 = o.ty; q.l0 = c.lap; }
+    if (!inP && o.inP) rlAdd('pit', n + ': ' + LT('피트 ', 'stop ') + ((TYRES[o.t0] || ['?'])[0]) + ' → ' + ((TYRES[c.tyre] || ['?'])[0]) + ' · P' + o.p0 + ' → P' + c.pos, o.l0 || c.lap);
+    if (pn !== o.pn) { const v = pn.split(',').map(Number), w = o.pn.split(',').map(Number), t = []; if (v[0] > w[0]) t.push('+' + (v[0] - w[0]) + LT('초 페널티', ' s penalty')); if (v[1] > w[1]) t.push(LT('드라이브스루', 'drive-through')); if (v[2] > w[2]) t.push(LT('스톱앤고', 'stop-go')); if (t.length) rlAdd('pen', n + ': ' + t.join(' · '), c.lap); }
+    if (c.rs !== o.rs && c.rs >= 3) rlAdd('end', n + ': ' + (c.rs === 3 ? LT('완주 P', 'finished P') + c.pos : 'DNF'), c.lap); }
+  (resp.team || []).forEach(t => (t.cmd || []).forEach(c => { const id = 'c' + c.n, m = CMDS.find(q => q[0] === c.k); if (!m) return; const old = RL.cmd[id]; if (old === c.s) return; RL.cmd[id] = c.s;
+    const tx = LT('지시 → ', 'Order → ') + (t.name || '') + ': ' + (window.trT ? trT(m[1]) : m[1]) + (c.t ? ' ' + c.t : '') + (c.s === 2 ? ' ✓' : ''); if (old === undefined) rlAdd('cmd', tx, lapNow, id); else { const o = rlLoad(RL.uid) || RL.o, e = o.l.find(q => q.id === id); if (e) { e.t = tx; RL.o = o; rlSave(); rlDraw(); } } }));
+}
+const RLI = { sc: '🚨', pit: '🔧', pen: '⚠', cmd: '📣', wet: '🌧', end: '🏁', note: '✎' };
+function rlDraw() { if (!RL.open) return; const l = RL.o ? RL.o.l : []; putH('memoList', l.length ? l.map((e, i) => '<div class="' + (e.k === 'note' ? 'n' : '') + '"><span class="l">L' + e.lap + '</span><span>' + (RLI[e.k] || '·') + '</span><span class="x" data-notr>' + esc(e.t) + '</span>' + (e.k === 'note' ? '<button data-del="' + e.at + '" title="' + LT('이 메모 지우기', 'Delete this note') + '">✕</button>' : '') + '</div>').reverse().join('') : '<div class="dim">' + LT('아직 기록이 없습니다', 'Nothing yet') + '</div>'); }
+function memoShow(on) { RL.open = on; $('memoBox').classList.toggle('on', on); if (on) { cmdShow(false); sndShow(false); rlDraw(); $('memoIn').focus(); } }
+function memoSave(t) { t = String(t || '').trim(); if (!t || !RL.uid) return; const c = last && (last.view.cars || []).find(q => q.isPlayer || q.mateId) || {}; rlAdd('note', t.slice(0, 200), c.lap || 0, 'n' + Date.now() + Math.random()); $('memoIn').value = ''; }
+$('memoBtn').textContent = LT('메모', 'Notes'); $('memoBtn').title = LT('레이스 중 메모를 남깁니다. 피트 · 세이프티카 · 페널티 · 지시는 자동으로 기록됩니다', 'Write notes during the race. Pit stops, safety cars, penalties and orders are logged for you');
+$('memoT').textContent = LT('레이스 메모', 'Race notes'); $('memoAdd').textContent = LT('저장', 'Save'); $('memoIn').placeholder = LT('메모를 쓰고 Enter', 'Type a note, then Enter'); $('memoNote').textContent = LT('이 브라우저에만 저장되고 최근 20번의 레이스가 남습니다. 레이스가 끝나면 세션 요약의 「레이스 보고서」에서 함께 볼 수 있습니다.', 'Saved only in this browser, for the last 20 races. After the race, see them in "Race report" on the Summary page.');
+$('memoTags').innerHTML = [['그립 좋음', 'Good grip'], ['그립 없음', 'No grip'], ['차량 손상', 'Car damage'], ['앞차에 막힘', 'Stuck in traffic'], ['실수', 'Mistake'], ['브레이크 문제', 'Brake issue']].map(q => '<button class="sm" data-tag="1">' + LT(q[0], q[1]) + '</button>').join('');
+$('memoBtn').addEventListener('click', () => memoShow(!RL.open)); $('memoX').addEventListener('click', () => memoShow(false)); $('memoAdd').addEventListener('click', () => memoSave($('memoIn').value));
+$('memoIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) memoSave(e.target.value); }); $('memoTags').addEventListener('click', e => { if (e.target.dataset.tag) memoSave(e.target.textContent); });
+$('memoList').addEventListener('click', e => { const d = e.target.dataset.del; if (!d) return; const o = rlLoad(RL.uid) || RL.o; o.l = o.l.filter(q => !(q.k === 'note' && String(q.at) === d)); RL.o = o; rlSave(); rlDraw(); });
 // 두 드라이버 조율: 같은 랩에 겹쳐 들어가면 뒤차가 기다린다. 나눠 들어가는 것과 어느 쪽이 빠른지, 자리를 바꿀 만한지
-function stPair(own, st, x, li, dName) {
+function stPair(own, st, x, li) {
   const [A, B] = own, a = A[1], b = B[1], gap = Math.abs(a._g - b._g) / 1000, stop = st.pitStop > 0 ? st.pitStop : st.stopSaved > 0 ? st.stopSaved : 2.6, box = stop + 2, r = STRAT.pair(A[3], B[3], gap, box);
-  let h = '<h4>두 드라이버 조율<small>지금 두 차의 간격 ' + (gap > 90 ? '1랩쯤' : gap.toFixed(1) + '초') + '</small></h4>';
+  let h = '<section class="stCard pr"><div class="hdr"><strong>두 드라이버 조율</strong><span class="sp"></span><span>지금 두 차의 간격 ' + (gap > 90 ? '1랩쯤' : gap.toFixed(1) + '초') + '</span></div>';
   if (!A[3][0].stops || !B[3][0].stops) h += '<div class="stTip dim">' + (!A[3][0].stops && !B[3][0].stops ? '두 드라이버 모두' : (!A[3][0].stops ? A[0] : B[0]) + ' 은(는)') + ' 더 피트하지 않는 것이 가장 빨라, 순서를 나눌 필요가 없습니다.</div>';
   else if (r && r.length > 1) {
-    const nm = { same: '같은 랩에 함께', a: A[0] + ' 먼저', b: B[0] + ' 먼저' }, top = r[0], ab = r.filter(e => e.k !== 'same'), same = r.find(e => e.k === 'same');
+    const nm = { same: '같은 랩에 함께', a: A[0] + ' 먼저', b: B[0] + ' 먼저' }, top = r[0], ab = r.filter(e => e.k !== 'same');
     // 차이가 0.5초도 안 되면, 바로 뒤에 다른 팀 차가 붙어 있는 쪽을 먼저 (언더컷 방지)
-    const near = c => { const q = x.ppc.act.filter(o => o !== c && o !== a && o !== b && o._g > c._g).map(o => (o._g - c._g) / 1000); return q.length ? Math.min(...q) : 99; }, na = near(a), nb = near(b), tie = ab.length > 1 && Math.abs(ab[0].t - ab[1].t) < 0.5 && Math.abs(na - nb) > 0.5 && Math.min(na, nb) < 3;
+    const near = c => { const q = x.ppc.act.filter(o => o !== a && o !== b && o._g > c._g).map(o => (o._g - c._g) / 1000); return q.length ? Math.min(...q) : 99; }, na = near(a), nb = near(b), tie = ab.length > 1 && Math.abs(ab[0].t - ab[1].t) < 0.5 && Math.abs(na - nb) > 0.5 && Math.min(na, nb) < 3;
     const first = tie ? (na < nb ? 'a' : 'b') : ab[0].k; let pick = top.k === 'same' ? top : r.find(e => e.k === first);
     const kp = r.find(e => e.k === STU.pick); if (kp && kp.d < pick.d + 0.6 && !tie) pick = kp; STU.pick = pick.k;   // 0.6초 안쪽 차이로 추천이 왔다 갔다 하지 않게
-    h += '<div class="stHead"><b>' + nm[pick.k] + '</b> — ' + (pick.k === 'same' ? pick.pa + '랩 끝에 함께' + (pick.wait > 0.05 ? ' (뒤차가 약 ' + pick.wait.toFixed(1) + '초 기다림)' : ' (간격이 넉넉해 기다리지 않음)') : A[0] + ' ' + pick.pa + '랩 · ' + B[0] + ' ' + pick.pb + '랩') +
-      '<small>' + (tie && pick.k !== 'same' ? '두 순서의 차이가 0.5초 안쪽이라, 바로 뒤에 다른 차가 ' + Math.min(na, nb).toFixed(1) + '초로 붙은 쪽을 먼저 넣습니다' : '두 차가 결승선까지 쓰는 시간을 더해 가장 짧은 순서입니다') + '</small></div>';
-    h += '<div class="sw"><table><thead><tr><th>방법</th><th>피트할 랩</th><th>두 차 합계 차이</th><th>뒤차 대기</th></tr></thead><tbody>' + r.map(e => '<tr class="' + (e === pick ? 'top' : '') + '"><td><b>' + nm[e.k] + '</b></td><td>' + A[0] + ' ' + e.pa + '랩 · ' + B[0] + ' ' + e.pb + '랩</td><td>' + (e.d < 0.05 ? '<b class="green">가장 빠름</b>' : '+' + e.d.toFixed(1) + '초') + '</td><td>' + (e.k === 'same' ? (e.wait > 0.05 ? '<span class="orange">약 ' + e.wait.toFixed(1) + '초</span>' : '없음') : '없음') + '</td></tr>').join('') + '</tbody></table></div>';
-    if (same && gap < box) h += '<div class="stTip dim" style="font-size:14px">정지 ' + stop.toFixed(1) + '초에 자리를 비우는 2초를 더해, 간격이 ' + box.toFixed(1) + '초보다 좁으면 뒤차가 기다린다고 봅니다.</div>';
+    h += '<div class="prG">' + [pick].concat(r.filter(e => e !== pick)).map(e => '<div class="' + (e === pick ? 'top' : '') + '"><b>' + nm[e.k] + '</b><span class="lp">' + A[0] + ' <em>L' + e.pa + '</em></span><span class="lp">' + B[0] + ' <em>L' + e.pb + '</em></span><span class="df ' + (e.d < 0.05 ? 'green' : '') + '">' + (e.d < 0.05 ? '가장 빠름' : '+' + e.d.toFixed(1) + '초') + '</span><small>' + (e.k === 'same' ? (e.wait > 0.05 ? '<span class="orange">' + LT('뒤차가 약 ' + e.wait.toFixed(1) + '초 기다림', 'second car waits about ' + e.wait.toFixed(1) + ' s') + '</span>' : LT('간격이 넉넉해 기다리지 않음', 'gap is big enough, no waiting')) : LT('기다리지 않음', 'no waiting')) + '</small></div>').join('') + '</div><div class="stTip dim">' + (tie && pick.k !== 'same' ? '두 순서의 차이가 0.5초 안쪽이라, 바로 뒤에 다른 차가 ' + Math.min(na, nb).toFixed(1) + '초로 붙은 쪽을 먼저 넣습니다' : '두 차가 결승선까지 쓰는 시간을 더해 가장 짧은 순서입니다') + (gap < box ? ' · <span>' + LT('정지 ' + stop.toFixed(1) + '초 + 자리 비우기 2초로 계산', 'assumes a ' + stop.toFixed(1) + ' s stop + 2 s to clear the box') + '</span>' : '') + '</div>';
   } else h += '<div class="stTip dim">둘 중 한 드라이버가 더 피트하지 않아 순서를 나눌 필요가 없습니다.</div>';
   const F0 = a._g <= b._g ? A : B, R0 = F0 === A ? B : A, f = F0[1], q = R0[1], dv = paceNow(f) - paceNow(q);
-  h += '<div class="stTip"><b>자리 바꾸기</b> — ' + (gap < 2.5 && dv > 0.3 ? '<span class="yellow">' + R0[0] + ' 이(가) ' + gap.toFixed(1) + '초 뒤에서 랩당 약 ' + dv.toFixed(1) + '초 빠릅니다. 바꾸는 것을 생각해 보세요.</span> <button class="sm" data-to="' + esc(f.mateId || '') + '">' + F0[0] + '에게 지시</button>' : '<span class="dim">지금은 필요 없습니다 (' + (gap >= 2.5 ? '두 차가 떨어져 있음' : '뒤에 있는 드라이버가 뚜렷하게 빠르지 않음') + ').</span>') + '</div>';
+  h += '<div class="stTip"><b>자리 바꾸기</b> — ' + (gap < 2.5 && dv > 0.3 ? '<span class="yellow">' + R0[0] + ' 이(가) ' + gap.toFixed(1) + '초 뒤에서 랩당 약 ' + dv.toFixed(1) + '초 빠릅니다. 바꾸는 것을 생각해 보세요.</span> <button class="sm" data-to="' + esc(f.mateId || '') + '">' + F0[0] + '에게 지시</button>' : '<span class="dim">지금은 필요 없습니다 (' + (gap >= 2.5 ? '두 차가 떨어져 있음' : '뒤에 있는 드라이버가 뚜렷하게 빠르지 않음') + ').</span>') + '</div></section>';
   return h;
 }
 // ---- 드라이버에게 지시 (4.45): 문구 이름만 보낸다. 방장 PC가 비밀번호 방인지 · 드라이버가 받기를 켰는지 다시 확인한다
@@ -910,12 +1040,13 @@ function drawCmd(resp) {
 }
 async function cmdSend(k) {
   let e = 'net'; try { const r = await fetch('/cmd?to=' + encodeURIComponent(CMDU.to) + '&m=' + k + '&t=' + (k.startsWith('box') ? CMDU.tyre : '') + '&name=' + encodeURIComponent(localStorage.getItem('tr.eng') || ''), { method: 'POST', headers: { 'X-TeamRadio': '1' }, cache: 'no-store' }); if (r.ok) { const j = await r.json(); e = j.ok ? '' : j.err; } else if (r.status === 405 || r.status === 404) e = 'old'; } catch (x) { }
-  CMDU.note = e ? { e, at: Date.now() } : null; if (last) drawCmd(last);
+  CMDU.note = e ? { e, at: Date.now() } : null; if (!e && k.startsWith('box')) CMDU.tyre = '';   // 다음 피트 지시에 앞의 타이어가 따라가지 않게
+ if (last) drawCmd(last);
 }
 $('cmdBtn').addEventListener('click', () => cmdShow(!CMDU.open)); $('cmdX').addEventListener('click', () => cmdShow(false));
-$('cmdBox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.to) { CMDU.to = b.dataset.to; } else if (b.dataset.ty !== undefined) CMDU.tyre = b.dataset.ty; else if (b.dataset.cmd) { cmdSend(b.dataset.cmd); return; } else return; if (last) drawCmd(last); });
+$('cmdBox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.to) { if (CMDU.to !== b.dataset.to) CMDU.tyre = ''; CMDU.to = b.dataset.to; } else if (b.dataset.ty !== undefined) CMDU.tyre = b.dataset.ty; else if (b.dataset.cmd) { cmdSend(b.dataset.cmd); return; } else return; if (last) drawCmd(last); });
 // ---- 알림 소리 (4.45): 소리 파일 없이 브라우저가 만든 음을 쓴다. 종류마다 음이 다르다 → 화면을 안 봐도 무엇인지 안다
-const SNK = [['front', '앞차가 피트로 들어감', [[880, 0, .13], [1175, .16, .2]]], ['back', '뒷차가 피트로 들어감', [[1175, 0, .13], [880, .16, .13], [660, .32, .22]]], ['sc', '세이프티카 · VSC 시작과 끝', [[740, 0, .22], [554, .26, .22], [740, .52, .22], [554, .78, .26]]], ['pen', '내 페널티', [[330, 0, .16], [330, .22, .16], [330, .44, .34]]], ['ack', '드라이버가 지시를 확인함', [[1047, 0, .08], [1568, .1, .16]]]];
+const SNK = [['front', '앞차가 피트로 들어감', [[880, 0, .13], [1175, .16, .2]]], ['back', '뒷차가 피트로 들어감', [[1175, 0, .13], [880, .16, .13], [660, .32, .22]]], ['sc', '세이프티카 · VSC 시작과 끝', [[740, 0, .22], [554, .26, .22], [740, .52, .22], [554, .78, .26]]], ['pen', '내 페널티', [[330, 0, .16], [330, .22, .16], [330, .44, .34]]], ['ack', '드라이버가 지시를 확인함', [[1047, 0, .08], [1568, .1, .16]]], ['wet', '비 · 마름에 맞춰 타이어를 바꿀 때', [[523, 0, .12], [659, .14, .12], [784, .28, .12], [1047, .42, .26]]]];
 const SND = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('tr.snd') || '{}'); } catch (e) { } return { on: !!o.on, vol: o.vol >= 5 && o.vol <= 100 ? o.vol : 50, off: Array.isArray(o.off) ? o.off : [], ctx: null, key: '', c: {}, sc: 0 }; })();
 function sndSave() { localStorage.setItem('tr.snd', JSON.stringify({ on: SND.on, vol: SND.vol, off: SND.off })); sndBtn(); }
 // 브라우저는 화면을 한 번 누르기 전에는 소리를 막는다 → 단추에 「눌러 켜기」로 알린다
@@ -953,7 +1084,7 @@ function sndWatch(st, s, cars, x, race) {
 }
 sndBtn();
 // 두 창은 제목을 잡고 끌어 옮긴다 (가린 카드를 볼 때)
-for (const id of ['cmdBox', 'sndBox']) { const b = $(id), h = b.querySelector('h3'); h.style.cursor = 'move'; h.style.touchAction = 'none';
+for (const id of ['cmdBox', 'sndBox', 'memoBox']) { const b = $(id), h = b.querySelector('h3'); h.style.cursor = 'move'; h.style.touchAction = 'none';
   h.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = b.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; h.setPointerCapture(e.pointerId);
     const mv = m => { b.style.left = Math.max(0, Math.min(innerWidth - r.width, m.clientX - dx)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - 60, m.clientY - dy)) + 'px'; b.style.right = b.style.bottom = 'auto'; };
     h.addEventListener('pointermove', mv); h.addEventListener('pointerup', () => h.removeEventListener('pointermove', mv), { once: true }); }); }
@@ -1125,7 +1256,9 @@ function duelCtx(x, act) {
 // 피트 직후에는 최근 랩에 헌 타이어 랩이 섞여 있으므로, 피트 전 페이스에서 타이어 손해를 뺀 값을 쓴다
 function paceNow(c) { const e = ENG[c.i]; return e && e.paceB && (c._in || (c.stops > 0 && c.age <= 3)) ? e.paceB / 1000 - (e.cost || 0) : paceOf(c) / 1000; }
 // 앞으로 피트가 더 필요한가: (10랩 이상에서) 아직 한 번도 안 했거나, 지금 타이어로 끝까지 가면 마모가 75%를 넘을 것으로 보일 때
-function needStop(c, x) { if (!x.totalLaps || (!c.stops && x.totalLaps >= 10)) return true;   // 10랩 미만 레이스는 의무 피트가 없다고 본다
+// 다른 종류의 타이어를 꼭 써야 하나: 자동 = 10랩 이상 레이스. 스프린트처럼 규칙이 다르면 「레이스 전략」 창에서 고른다 (게임이 알려 주지 않는다)
+function mustTwo(c, T) { const m = localStorage.getItem('tr.stMust') || 'a'; if (m === 'n' || (m === 'a' && !(T >= 10))) return false; const cu = c.cu; if (cu && (cu.includes(7) || cu.includes(8))) return false; return cu ? cu.length === 1 && (!c.stops || c.cuf <= 1) : !c.stops; }
+function needStop(c, x) { if (!x.totalLaps || mustTwo(c, x.totalLaps)) return true;
   const w0 = tyreW(c), w = w0 == null ? (c.age || 0) * x.wrate : w0, r = w0 != null && c.age >= 3 ? w0 / c.age : x.wrate; return w + r * Math.max(0, x.totalLaps - c.lap + 1 - (c.ld || 0) / (x.len || 1)) > 75; }
 // 한쪽이라도 더 들어갈 필요가 없으면 언더컷 · 오버컷 싸움이 아니다 → 그 이유를 글로 보여 준다
 function duelNone(R, C, x) {
@@ -1275,7 +1408,7 @@ function engPanel(st, s, cars, x, li) {
   putH('engBody', col('f', '▲ 앞차') + col('b', '▼ 뒷차'));
   // 내 차의 페널티 · 경고는 드물어서 칸을 따로 두지 않고, 있을 때만 제목 옆에 빨간 글씨로 알린다
   const meTxt = all.filter(gr => gr.side === 'me').map(gr => (refs.length > 1 ? nameOf(gr.car) + ' ' : '') + gr.items.map(it => plain(it.frag)).join(' · ')).join(' / ');
-  warmBar();
+  WARM.lines.push(...rainLines(cars)); warmBar();
   putH('engInfo', refs.length ? '기준: ' + esc(refs.map(r => r[0] + ' ' + nameOf(r[1])).join(' · ')) + (meTxt ? ' · <b class="red">내 차: ' + esc(meTxt) + '</b>' : '') : '기준 드라이버 없음');
 }
 
@@ -2048,7 +2181,7 @@ function render(resp) {
     if (!c) return;
     c.mate = t.name || tc.name || '팀원'; c.mateId = t.id;
     if (t.id === resp.viewId) return;
-    ['tsN', 'tsU', 'tsG', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt', 'tya', 'bt', 'hv', 'hl', 'hc', 'hx'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
+    ['tsN', 'tsU', 'tsG', 'tsW', 'cu', 'cuf', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt', 'tya', 'bt', 'hv', 'hl', 'hc', 'hx'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
   });
 
   const specCar = st.spec >= 0 ? cars.find(c => c.i === st.spec) : null;
@@ -2100,7 +2233,6 @@ function render(resp) {
   const leaderBest = cars.length ? cars[0].best : 0;
   const li = s ? lossInfo(st, s) : null;
   if (race && s) pitModel(st, cars, s, li);
-  if (li && li.sc) { const f = $('hFlag').querySelector('.flag'); if (f) f.insertAdjacentHTML('beforeend', ' · 피트 이득 ' + li.sc.gain.toFixed(1) + '초'); }
   const fs = [0, 1, 2].map(k => cars.reduce((m, c) => (c.bs && c.bs[k] && (!m || c.bs[k] < m)) ? c.bs[k] : m, 0));
   const topTrap = cars.reduce((m, c) => Math.max(m, c.trap || 0), 0);
   const x = { p1, p2, r1: p1 && o1 ? t1 : null, r2: p2 && o2 ? t2 : null, t1, t2, d1, d2: d2s, n1, n2: n2s, l1, k1, k2, kl1, foc, vw: cars.find(c => c.mateId && c.mateId === resp.viewId) || null, totalLaps: s ? s.totalLaps : 0, ppc: race && s && li ? { act: cars.filter(c => c.rs === 2), loss: li.eff, sc: li.sc, total: s.totalLaps || 0, len: s.trackLength || 0 } : null, overall, race, fs, topTrap, len: s ? s.trackLength : 0,
@@ -2120,7 +2252,7 @@ function render(resp) {
     for (const id of ['qCmpBox', 'qSec']) { const el = $(id); if (el.parentElement !== want) want.insertBefore(el, ref); } }
   x.last = qBar(st, s, cars, x, race, qm);
   if (qm) qualiPanel(st, s, cars, x, race);
-  finalPanel(st); sndWatch(st, s, cars, x, race);
+  finalPanel(st); sndWatch(st, s, cars, x, race); rlWatch(resp, st, s, cars, x, race); rainWatch(st, s, cars, x, race, li);
   drawMap(s, cars, x);
   $('engCard').style.display = race && !qm ? '' : 'none';
   if (race && !qm) engPanel(st, s, cars, x, li); else if (WARM.lines.length) { WARM.lines = []; warmBar(); }

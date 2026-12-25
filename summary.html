@@ -71,6 +71,8 @@
   .small { font-size: 13px; color: var(--dim); display: block; }
 </style>
 <script src="/i18n.js"></script>
+<script src="/strat.js"></script>
+<script src="/report.js" defer></script>
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
@@ -290,7 +292,7 @@ function render() {
   const opt = (sel, none) => (none ? '<option value="">비교할 드라이버 선택…</option>' : '') + M.cars.map(c => `<option value="${c.idx}" ${c.idx === sel ? 'selected' : ''}>P${c.pos || '–'} ${esc(c.name)} — ${esc(c.team)}${c.isPlayer ? ' (나)' : ''}</option>`).join('');
   let h = `<section class="card"><div class="top"><h1>${esc(String(M.track).replace(/_/g, ' '))}</h1><span class="chip">${esc(String(M.type).replace(/_/g, ' '))}</span><span class="chip">${esc(String(M.date).slice(0, 16))}</span>
     ${M.weather ? `<span class="chip">${esc(M.weather)}${M.trackTemp != null ? ' · 노면 ' + M.trackTemp + '°C' : ''}</span>` : ''}${M.ai ? `<span class="chip">AI ${M.ai}</span>` : ''}${race && M.totalLaps ? `<span class="chip">${M.totalLaps}랩</span>` : ''}
-    <label style="margin-left:auto"><span><i class="dotc" style="background:var(--us)"></i>분석할 드라이버</span><select id="selF">${opt(F.idx)}</select></label>
+    ${race && F.laps.length >= 3 ? '<button id="rpBtn" class="on">' + (window.TR_LANG === 'en' ? 'Race report' : '레이스 보고서') + '</button>' : ''}<label style="margin-left:auto"><span><i class="dotc" style="background:var(--us)"></i>분석할 드라이버</span><select id="selF">${opt(F.idx)}</select></label>
     <label><span><i class="dotc" style="background:var(--them)"></i>비교 대상</span><select id="selK">${opt(K ? K.idx : null, true)}</select></label></div></section>`;
 
   // ---- 핵심 요약
@@ -368,6 +370,7 @@ function render() {
   if (M.src === 'own' && !F.laps.some(l => l.pos)) h += '<div class="note">이 세션은 이전 버전으로 저장되어 랩별 순위 · 연료 · 최고속도 · 대미지가 없습니다. 새로 주행하는 세션부터 모든 항목이 채워집니다.</div>';
   $('main').innerHTML = h;
 
+  if ($('rpBtn')) $('rpBtn').onclick = () => REPORT.open(S.M, F, K);
   $('selF').onchange = e => { S.focus = +e.target.value; if (S.cmp === S.focus) S.cmp = null; render(); };
   $('selK').onchange = e => { S.cmp = e.target.value === '' ? null : +e.target.value; if (S.cmp === S.focus) S.cmp = null; render(); };
   $('chkClean').onchange = e => { S.clean = e.target.checked; render(); };

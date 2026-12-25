@@ -50,7 +50,7 @@
     var el = function (e) { if (e.nodeType !== 1) return; for (var i = 0; i < ATTR.length; i++) { var a = e.getAttribute(ATTR[i]); if (a && KO.test(a)) { var r = tr(a); if (r !== a) e.setAttribute(ATTR[i], r); } }
       if (e.tagName === 'INPUT' && (e.type === 'button' || e.type === 'submit') && KO.test(e.value)) { var v = tr(e.value); if (v !== e.value) e.value = v; } };
     var walk = function (n) { if (n.nodeType === 3) { var t = n.nodeValue; if (t && KO.test(t)) { var r = tr(t); if (r !== t) n.nodeValue = r; } return; }
-      if (n.nodeType !== 1 || SKIP[n.tagName]) return; if (n.isContentEditable) return; el(n); for (var c = n.firstChild; c; c = c.nextSibling) walk(c); };
+      if (n.nodeType !== 1 || SKIP[n.tagName]) return; if (n.isContentEditable || (n.hasAttribute && n.hasAttribute('data-notr'))) return; el(n); for (var c = n.firstChild; c; c = c.nextSibling) walk(c); };
     var mo = new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var m = ms[i];
         if (m.type === 'characterData') { var t = m.target.nodeValue; if (t && KO.test(t) && !(m.target.parentNode && SKIP[m.target.parentNode.tagName])) { var r = tr(t); if (r !== t) m.target.nodeValue = r; } }
         else if (m.type === 'attributes') el(m.target);
