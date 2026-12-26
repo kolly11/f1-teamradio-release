@@ -5124,6 +5124,7 @@ window.TR_EN = {
 "두 차의 타이어 마모. 처음엔 꺼짐: 버튼으로 켜세요": "Tyre wear of two cars. Off at first: use a button",
 "마모 · 온도 · 대미지. 처음엔 꺼짐, 버튼으로 켜세요": "Wear, temps, damage. Off at first; use a button",
 "추천 배치로": "Suggested layout",
+"RECHARGE 와 DEPLOY 막대는 지금 충전하고 쓰는 세기이고, 350 kW 에서 가득 찹니다. 쓰면서 동시에 충전하면 둘이 함께 움직입니다.": "The RECHARGE and DEPLOY bars show how hard the battery is charging or deploying right now and are full at 350 kW. If the car charges while deploying, both move together.",
 "결과 카드와 중계 도우미": "Result cards and broadcast helper",
 "1위가 결승선을 지나면 우승 카드가, 이어서 1~3위와 최고 랩이 나옵니다. 관전 중에는 레이스를 기다리는 동안 퀄리파잉 순서로 출발 순서를 보여 줍니다.": "When the leader crosses the line a winner card appears, followed by the top three and the fastest lap. While you are spectating and waiting for the race, the starting order is shown from the qualifying result.",
 "중계 도우미는 관전 중에 지금 볼 만한 차를 추천합니다. 중계하는 사람에게만 보이고 녹화와 방송에는 나가지 않습니다. 첫 방송 전에 짧게 시험 녹화해서 확인하세요.": "The broadcast helper suggests which car to watch while you are spectating. Only the person broadcasting sees it; it is left out of recordings and streams. Make a short test recording before your first broadcast to check.",
