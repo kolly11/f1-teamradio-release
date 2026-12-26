@@ -5124,6 +5124,7 @@ window.TR_EN = {
 "두 차의 타이어 마모. 처음엔 꺼짐: 버튼으로 켜세요": "Tyre wear of two cars. Off at first: use a button",
 "마모 · 온도 · 대미지. 처음엔 꺼짐, 버튼으로 켜세요": "Wear, temps, damage. Off at first; use a button",
 "추천 배치로": "Suggested layout",
+"미니맵에는 피트를 나와 아직 출발선을 지나지 않은 아웃랩 차도 실제 위치에 나옵니다.": "On the mini map, cars on an out lap that have not crossed the start line yet are shown at their real position too.",
 "앞의 배치로": "Previous layout",
 ". 모든 요소를 함께 켜도 겹치지 않는 자리로 옮깁니다. 헤일로와 TV pod 계기는 그대로 둡니다. 한 번 더 누르면 앞의 배치로 돌아갑니다.": ". Moves every element to a spot where nothing overlaps even with all of them on. The halo and TV pod HUDs stay where they are. Press again to go back.",
 "「추천 배치로」를 누르면 모든 요소를 함께 켜도 겹치지 않는 자리로 옮깁니다. 한 번 더 누르면 앞의 배치로 돌아갑니다.": "Press \"Suggested layout\" to move every element to a spot where nothing overlaps even with all of them on. Press again to go back.",
