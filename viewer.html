@@ -1970,7 +1970,7 @@ function setMode(m){
 $('modeBar').addEventListener('click', e=>{ const b=e.target.closest('button[data-m]'); if(b) setMode(b.dataset.m); });
 // 새로고침: 저장된 랩 목록과 세션 기록을 지금 다시 읽는다 (자동 갱신이 늦거나 안 될 때)
 $('reload').addEventListener('click', async ()=>{ const b=$('reload'); b.disabled=true; b.textContent='읽는 중…';
-  try{ S.cache.clear(); R.cache.clear(); await loadIndex(); H.list=[]; await loadSessions(); if(R.mode==='rec'){ R.rows=[]; await initRec(); } else if(R.mode==='setup') setupMount(); else if(S.A&&S.B) await select(); await pollStatus(); }catch(e){}
+  try{ S.cache.clear(); R.cache.clear(); SUV.base=null; await loadIndex(); H.list=[]; await loadSessions(); if(R.mode==='rec'){ R.rows=[]; await initRec(); } else if(R.mode==='setup') setupMount(); else if(S.A&&S.B) await select(); await pollStatus(); }catch(e){}
   b.disabled=false; b.textContent='↻ 새로고침 ✓'; setTimeout(()=>{ b.textContent='↻ 새로고침'; },1500); });
 async function initRec(){
   if(!H.list.length) await loadSessions();
