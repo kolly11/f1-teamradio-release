@@ -125,6 +125,7 @@
       <label class="sub"><input type="checkbox" id="oDir" checked> 방향 표시</label>
       <label class="sub"><input type="checkbox" id="oFut" checked> 이후 경로</label>
       <label class="sub" title="잔디 · 연석 · 출발선 · 섹터 선 · 코너 번호 · 브레이킹 보드 · 방호벽 · 나무 · 건물. 실제 값이 없는 트랙은 연석과 보드 위치를 추정합니다"><input type="checkbox" id="oScn" checked> 트랙 배경</label>
+      <label class="sub" title="자동: 차와 지나온 길을 가리는 건물만 바닥 윤곽으로 낮춥니다. 고급 그래픽에서만 나옵니다">건물 <select id="oBld"><option value="auto">가리면 낮춤</option><option value="all">모두 표시</option><option value="none">모두 낮춤</option></select></label>
       <label class="sub" title="트랙 전체에서 지금 위치를 오른쪽 위에 보여 줍니다"><input type="checkbox" id="oMap" checked> 트랙 지도</label>
       <label class="sub" title="차체를 팀 색 조합으로 칠합니다. 끄면 A 파랑 · B 주황"><input type="checkbox" id="oLiv" checked> 팀 도색</label>
       <label class="sub" title="A · B 의 쓰로틀 · 브레이크 · 배터리 게이지와 핸들을 화면 아래에 보여 줍니다"><input type="checkbox" id="oHud" checked> 입력 표시</label>
@@ -714,6 +715,10 @@ function glDraw(D, st, fr, bd, W, H, scn) {
   if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
   gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   const real = scn && bd && bd.real ? sceneGpu(bd.real) : null, env = trackEnv(D.meta.track), C = CAMV, A0 = st[0], gy = real ? real.gy : (A0 ? A0.y : 0) - 0.4, foc = S.tgt, plain = scn ? 0 : 1;
+  if (real) { const near = D.cars.map((c, k) => ({ s: c.hide ? null : st[k], k })).filter(o => o.s).map(o => ({ p: [o.s.x, o.s.y + 0.2, o.s.z], k: o.k, d: Math.hypot(o.s.x - foc[0], o.s.z - foc[2]) })).filter(o => o.d < Math.max(120, S.dist * 1.6)).sort((a, b) => a.d - b.d), pts = near.map(o => o.p); X.cars = pts.slice(0, 6);
+    const rr = Math.min(26, S.dist * 0.24); pts.push([foc[0], foc[1], foc[2]]); for (let q = 0; q < 6; q++) pts.push([foc[0] + rr * Math.cos(q * 1.0472), foc[1], foc[2] + rr * Math.sin(q * 1.0472)]);   // 보고 있는 곳 둘레
+    if (!D.meta.lapMode) for (let k = 0; k < Math.min(2, D.cars.length); k++) { const r = D.cars[k].r; if (!r || D.cars[k].hide) continue; let lt = S.tNow; for (let q = fr.i; q >= 0 && S.tNow - D.t[q] < 4; q--) if (lt - D.t[q] >= 0.4 && r.x[q] != null) { lt = D.t[q]; if (Math.hypot(RX(r, q) - foc[0], r.z[q] - foc[2]) < S.dist * 1.2) pts.push([RX(r, q), r.y[q], r.z[q]]); } }   // A · B 가 지나온 4초
+    sceneBlock(real, $('oBld').value, pts); }
   const use = pr => { gl.useProgram(pr.p); const u = pr.u; gl.uniform3fv(u.uCam, C.pos); gl.uniform3fv(u.uR, C.r); gl.uniform3fv(u.uU, C.u); gl.uniform3fv(u.uF, C.f); gl.uniform4f(u.uProj, 2 * C.fl / W, 2 * C.fl / H, 0.4, 8000); if (u.uSun) gl.uniform3fv(u.uSun, SUN); const E = trackEnv(D.meta.track); for (const k of ['uSk1', 'uSk2', 'uGc1', 'uGc2', 'uKc']) if (u[k]) gl.uniform3fv(u[k], E[k]); if (u.uEnv) gl.uniform2f(u.uEnv, E.night, E.mow); return u; };
   // 하늘과 땅
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(false);
@@ -1527,7 +1532,7 @@ function tick(now) { const D = S.data; if (!S.playing || !D || D.meta.live) retu
 $('tT').oninput = e => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.t0 + (D.t1 - D.t0) * e.target.value / 1000; schedule(); };
 $('toHit').onclick = () => { const D = S.data; if (!D || D.meta.live) return; S.tNow = D.tHit - 0.05; schedule(); };
 for (const b of document.querySelectorAll('button.cam')) b.onclick = () => camMode(b.dataset.cam); $('camCar').onchange = e => camSet(e.target.value === '' ? null : +e.target.value);
-$('oFollow').onchange = e => { S.follow = e.target.checked; if (S.follow) S.off = [0, 0]; schedule(); }; $('oDir').onchange = schedule; $('oFut').onchange = schedule; $('oScn').onchange = schedule; $('oMap').onchange = schedule; $('oLiv').onchange = schedule; $('oHud').onchange = schedule;
+$('oFollow').onchange = e => { S.follow = e.target.checked; if (S.follow) S.off = [0, 0]; schedule(); }; $('oDir').onchange = schedule; $('oFut').onchange = schedule; $('oScn').onchange = schedule; $('oMap').onchange = schedule; { const b = $('oBld'); try { const v = localStorage.getItem('tr.bld'); if ([...b.options].some(o => o.value === v)) b.value = v; } catch (e) { } b.onchange = () => { try { localStorage.setItem('tr.bld', b.value); } catch (e) { } schedule(); }; } $('oLiv').onchange = schedule; $('oHud').onchange = schedule;
 { const og = $('oGl'); og.checked = localStorage.getItem('tr.incGl') !== '0'; og.onchange = () => { localStorage.setItem('tr.incGl', og.checked ? '1' : '0'); schedule(); }; }
 $('flip').onclick = () => { S.flip = !S.flip; S.yaw = -S.yaw; S.rel = -S.rel; S.off = [-S.off[0], S.off[1]]; S.hd = null; localStorage.setItem('tr.incFlip', S.flip ? '1' : '0'); S.tgt[0] = -S.tgt[0]; schedule(); };
 { const cv = $('cv'); let d = null;
