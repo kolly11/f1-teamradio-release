@@ -53,6 +53,7 @@
   #verdictRb { border-left-color: #7aa7ff; }
   .chn { border: 1px solid #cf4446; background: rgba(207,68,70,.14); border-radius: 6px; padding: 6px 9px; margin: 6px 0; } #info .mj td { vertical-align: top; } #info .mj .sc { color: #ffb86b; }
   .hitb { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13.5px; color: inherit; background: var(--surface2); border: 1px solid transparent; border-radius: 6px; padding: 6px 9px; margin: 3px 0; cursor: pointer; } .hitb:hover { border-color: #555b66; } .hitb.on { border-color: var(--accent, #d6b36a); } .hitb .hv { color: #ff8a80; white-space: nowrap; } .hitb .hv.y { color: #ffd60a; }
+  #rep { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.62); display: flex; align-items: flex-start; justify-content: center; padding: 28px 14px; overflow: auto; } #rep[hidden] { display: none; } #rep .rbx { background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; padding: 14px 18px 16px; width: min(620px, 100%); font-size: 15px; } #rep .rh { display: flex; justify-content: space-between; align-items: center; font-size: 18px; } #rep label { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; margin: 9px 0; } #rep label.tx { align-items: start; } #rep input, #rep textarea { font: inherit; color: var(--text); background: var(--surface2); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 9px; width: 100%; box-sizing: border-box; resize: vertical; } #rep p.sub { margin: 4px 0 8px; line-height: 1.55; }
   .vbox[hidden] { display: none; } #verdictRb td:first-child { width: 36%; white-space: normal; }
   /* 영어는 문구가 길어 오른쪽 칸 · 목록이 넘쳤다: 이름표는 줄을 바꾸고, 목록의 꼬리표는 아래 줄로 내린다 */
   html[lang="en"] #info td:first-child, html[lang="en"] #info th { white-space: normal; } html[lang="en"] #info td:first-child { min-width: 92px; } html[lang="en"] #info td { overflow-wrap: anywhere; } html[lang="en"] #info .nowT td:first-child { min-width: 0; }
@@ -141,6 +142,7 @@
     <div id="iBody" class="sub">게임 데이터를 기다리는 중…</div>
   </div>
 </div>
+<div id="rep" hidden></div>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -269,10 +271,12 @@ function camSetup(W, H) {
   let f = [S.tgt[0] - pos[0], S.tgt[1] - pos[1], S.tgt[2] - pos[2]]; const fl = Math.hypot(f[0], f[1], f[2]); f = f.map(v => v / fl);
   let r = [-f[2], 0, f[0]]; const rl = Math.hypot(r[0], r[2]) || 1; r = [r[0] / rl, 0, r[2] / rl];   // f × up
   const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-  CAMV = { pos, f, r, u, W, H, fl: H * 1.15 };
+  // 입력 칸이 아래를 덮는 만큼 중심을 위로 (4.70). 칸 사이가 넓은 큰 화면에서는 조금만
+  const hudH = $('oHud').checked && S.data && S.data.cars.length ? (H < 460 ? 108 : 178) + 24 : 0, up = hudH / 2 * Math.max(0, Math.min(1, (2 * Math.min(290, (W - 30) / 2) + 20) / W * 1.5 - 0.2));
+  CAMV = { pos, f, r, u, W, H, fl: H * 1.15, up, cy: H / 2 - up };
 }
 function P(x, y, z) { const c = CAMV, dx = x - c.pos[0], dy = y - c.pos[1], dz = z - c.pos[2], d = dx * c.f[0] + dy * c.f[1] + dz * c.f[2]; if (d < 0.6) return null;
-  return [c.W / 2 + c.fl * (dx * c.r[0] + dy * c.r[1] + dz * c.r[2]) / d, c.H / 2 - c.fl * (dx * c.u[0] + dy * c.u[1] + dz * c.u[2]) / d, d]; }
+  return [c.W / 2 + c.fl * (dx * c.r[0] + dy * c.r[1] + dz * c.r[2]) / d, c.cy - c.fl * (dx * c.u[0] + dy * c.u[1] + dz * c.u[2]) / d, d]; }
 // 화면 크기는 바뀔 때만 잰다 (매 장면 재면 그때마다 화면 배치를 다시 계산해 10 ms 가까이 든다)
 const SZ = { r: null }; function putT(el, s) { if (el.__t !== s) { el.__t = s; el.textContent = s; } }
 function setup(cv) { if (!SZ.ro && window.ResizeObserver) { SZ.ro = new ResizeObserver(e => { const b = cv.getBoundingClientRect(); if (!SZ.r || Math.abs(b.width - SZ.r.width) > 0.4 || Math.abs(b.height - SZ.r.height) > 0.4) { SZ.r = null; schedule(); } }); SZ.ro.observe(cv); }
@@ -719,10 +723,10 @@ function glDraw(D, st, fr, bd, W, H, scn) {
     const rr = Math.min(26, S.dist * 0.24); pts.push([foc[0], foc[1], foc[2]]); for (let q = 0; q < 6; q++) pts.push([foc[0] + rr * Math.cos(q * 1.0472), foc[1], foc[2] + rr * Math.sin(q * 1.0472)]);   // 보고 있는 곳 둘레
     if (!D.meta.lapMode) for (let k = 0; k < Math.min(2, D.cars.length); k++) { const r = D.cars[k].r; if (!r || D.cars[k].hide) continue; let lt = S.tNow; for (let q = fr.i; q >= 0 && S.tNow - D.t[q] < 4; q--) if (lt - D.t[q] >= 0.4 && r.x[q] != null) { lt = D.t[q]; if (Math.hypot(RX(r, q) - foc[0], r.z[q] - foc[2]) < S.dist * 1.2) pts.push([RX(r, q), r.y[q], r.z[q]]); } }   // A · B 가 지나온 4초
     sceneBlock(real, $('oBld').value, pts); }
-  const use = pr => { gl.useProgram(pr.p); const u = pr.u; gl.uniform3fv(u.uCam, C.pos); gl.uniform3fv(u.uR, C.r); gl.uniform3fv(u.uU, C.u); gl.uniform3fv(u.uF, C.f); gl.uniform4f(u.uProj, 2 * C.fl / W, 2 * C.fl / H, 0.4, 8000); if (u.uSun) gl.uniform3fv(u.uSun, SUN); const E = trackEnv(D.meta.track); for (const k of ['uSk1', 'uSk2', 'uGc1', 'uGc2', 'uKc']) if (u[k]) gl.uniform3fv(u[k], E[k]); if (u.uEnv) gl.uniform2f(u.uEnv, E.night, E.mow); return u; };
+  const use = pr => { gl.useProgram(pr.p); const u = pr.u; gl.uniform3fv(u.uCam, C.pos); gl.uniform3fv(u.uR, C.r); gl.uniform3fv(u.uU, C.u.map((v, i) => v + C.f[i] * C.up / C.fl)); gl.uniform3fv(u.uF, C.f); gl.uniform4f(u.uProj, 2 * C.fl / W, 2 * C.fl / H, 0.4, 8000); if (u.uSun) gl.uniform3fv(u.uSun, SUN); const E = trackEnv(D.meta.track); for (const k of ['uSk1', 'uSk2', 'uGc1', 'uGc2', 'uKc']) if (u[k]) gl.uniform3fv(u[k], E[k]); if (u.uEnv) gl.uniform2f(u.uEnv, E.night, E.mow); return u; };
   // 하늘과 땅
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(false);
-  { const u = use(X.bg); gl.uniform1f(u.uGy, gy); gl.uniform1f(u.uPlain, plain); gl.uniform4f(u.uHill, env.hill[0], env.hill[1], real ? 1 : 0, env.hill[3]); gl.bindVertexArray(X.vBg.a); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  { const u = use(X.bg); gl.uniform3fv(u.uU, C.u); gl.uniform3fv(u.uF, C.f.map((v, i) => v - C.u[i] * C.up / C.fl)); gl.uniform1f(u.uGy, gy); gl.uniform1f(u.uPlain, plain); gl.uniform4f(u.uHill, env.hill[0], env.hill[1], real ? 1 : 0, env.hill[3]); gl.bindVertexArray(X.vBg.a); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   // 트랙
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); if (real) { gl.depthMask(true); sceneTerDraw(real, use, env, foc); }
   if (bd) { if (X.trkFor !== bd || X.trkScn !== scn) { const m = glTrackMesh(bd, scn); gl.bindBuffer(gl.ARRAY_BUFFER, X.vTrk.b); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.DYNAMIC_DRAW); X.trkM = m; X.trkFor = bd; X.trkScn = scn; }
@@ -804,7 +808,7 @@ function draw() {
   const scn = $('oScn').checked, GLon = $('oGl').checked && glInit();
   $('gl').style.visibility = GLon ? 'visible' : 'hidden'; if (GLX.ok === false && !$('oGl').disabled) { $('oGl').disabled = true; $('oGl').checked = false; $('oGl').parentNode.title = '이 PC의 브라우저에서 WebGL2 를 쓸 수 없어 기본 그래픽으로 보여 줍니다'; }
   // 하늘과 땅
-  if (scn && !GLon) { const yh = H / 2 - CAMV.fl * Math.tan(S.pitch), y0 = Math.max(0, Math.min(H, yh)); if (y0 > 0) { const gr = g.createLinearGradient(0, 0, 0, y0); gr.addColorStop(0, '#0b1422'); gr.addColorStop(1, '#22364e'); g.fillStyle = gr; g.fillRect(0, 0, W, y0); }
+  if (scn && !GLon) { const yh = CAMV.cy - CAMV.fl * Math.tan(S.pitch), y0 = Math.max(0, Math.min(H, yh)); if (y0 > 0) { const gr = g.createLinearGradient(0, 0, 0, y0); gr.addColorStop(0, '#0b1422'); gr.addColorStop(1, '#22364e'); g.fillStyle = gr; g.fillRect(0, 0, W, y0); }
     const gg = g.createLinearGradient(0, y0, 0, H); gg.addColorStop(0, '#1d3a24'); gg.addColorStop(1, '#16301c'); g.fillStyle = gg; g.fillRect(0, y0, W, H - y0); }
   // 땅 격자 (20 m)
   if (!GLon) { const y = (A ? A.y : 0) - 0.4, gx = Math.round(S.tgt[0] / 20) * 20, gz = Math.round(S.tgt[2] / 20) * 20, R = Math.min(400, Math.max(120, S.dist * 2.5)); g.strokeStyle = scn ? 'rgba(255,255,255,.045)' : 'rgba(255,255,255,.05)'; g.lineWidth = 1;
@@ -1372,6 +1376,7 @@ function evHtml(D) {
   bandSync(D); D.jc = null; const E = evidence(D), m = D.meta, AJ = allJudge(D);
   const shortV = k => { const j = AJ[k].J; if (!j) return ['–']; return !j || j.hold ? ['판단 보류'] : j.fault ? [esc((j.fault === 'att' ? j.att : j.fault === 'def' ? j.def : j.third).name), 1] : ['레이싱 인시던트']; };
   let h = `<div class="sub">${esc(m.date || '')} · ${esc(m.track || '')} ${esc((m.sessionType || '').replace(/_/g, ' '))}${m.lap ? ' · ' + lapNm(m.lap) : ''}</div>`;
+  if (D.cars.length && D.n) h += '<div class="row" style="margin:8px 0 2px"><button data-rep="1" title="리그 신고 양식(본인 · 사고 유발자 · 손해)을 기록에서 채워 줍니다">📋 신고 자료 만들기</button></div>';
   if (D.hits.length) h += `<div class="secn">충돌 ${D.hits.length}건 <span style="font-weight:400">(눌러서 고르기 · 오른쪽은 FIA 기준 책임)</span></div>` + D.hits.map((x, k) => { const nn = i => esc((D.cars.find(c => c.i === i) || {}).name || '?');
     return `<button class="hitb${k === D.hk ? ' on' : ''}" data-k="${k}"${x.pen ? ' title="게임이 충돌은 알리지 않고 충돌 페널티만 준 접촉"' : ''}><span>${nn(x.a)} ↔ ${nn(x.b)} <span class="sub">${(x.t - D.hits[0].t >= 0 ? '+' : '−') + Math.abs(x.t - D.hits[0].t).toFixed(1)}초</span></span>${(v => `<span class="hv${v[1] ? '' : ' y'}">${v[0]}${AJ[k].chain ? ' <span class="bdg" title="연쇄 사고의 최초 과실자">가중</span>' : ''}</span>`)(shortV(k))}</button>`; }).join('');
   const evs = D.ev.filter(e => e.type === 'PENA' || !(e.b >= 0));
@@ -1417,6 +1422,58 @@ function evHtml(D) {
     <div class="sub" style="margin-top:6px">FIA 「F1 드라이빙 표준 가이드라인」(v4.1, 2025)의 위치 기준을 기록된 위치 · 입력 숫자에 적용한 참고 의견입니다. 가이드라인은 규정이 아닌 지침이고, 트랙 이탈 여부 · 통제된 주행인지 · 앞선 상황 · 노면과 타이어 상태는 반영되지 않습니다. 최종 판단은 화면을 보고 사람이 내려야 합니다.${E.tA == null ? ' 이 트랙의 저장된 랩이 없어 「옆 이동」은 계산하지 못했습니다.' : ''}</div></div>`;
   return h;
 }
+// ---------------------------------------------------------------- 신고 자료 (4.70): 본인 · 사고 유발자 · 손해를 기록에서 채운다. 보내지는 않고 복사만 한다
+const L2 = (k, e) => window.TR_LANG === 'en' ? e : k;
+const repNm = c => c.name === 'Player' && tnm(c) ? 'Player (' + tnm(c) + ')' : c.name;   // 온라인에서 이름을 숨긴 드라이버는 팀으로 구분한다
+const DMGN = [['프런트 윙 왼쪽', 'front wing left'], ['프런트 윙 오른쪽', 'front wing right'], ['리어 윙', 'rear wing'], ['플로어', 'floor'], ['디퓨저', 'diffuser'], ['사이드포드', 'sidepod']];
+function repWhere(D, c, t) {   // 접촉한 곳: 가까운 코너 이름과 한 바퀴 중 위치(0~1)
+  if (!D.n) return null; const G = D.band && D.band.G, s = carAt(c, frameAt(D, t)); if (!G || !G.closed || !s) return null; let bi = 0, bd = 1e18; for (let i = 0; i < G.n; i++) { const e = (G.cl[i][0] - s.x) ** 2 + (G.cl[i][1] - s.z) ** 2; if (e < bd) { bd = e; bi = i; } } if (bd > 3600) return null;
+  let b = null, bm = 1e9; for (const k of G.corners) { let e = Math.abs(k.i - bi); e = Math.min(e, G.n - e) * 3; if (e < bm) { bm = e; b = k; } } return { f: bi / G.n, name: b && bm <= 150 ? b.name : '' };
+}
+function repLoss(D, c, ses, t) {   // 그 차의 손해: 순위 · 사고 랩과 다음 랩에서 잃은 시간 · 피트인 · 리타이어 · 데미지
+  const m = (D.meta.cars || []).find(x => x.i === c.i) || {}, o = { p0: m.pos0 > 0 ? m.pos0 : 0, p1: m.pos > 0 ? m.pos : 0, d: [], lap: m.lap || D.meta.lap || 0 }, race = /race/i.test(D.meta.sessionType || '') && !/quali|shootout/i.test(D.meta.sessionType || '');
+  if (m.d0 && m.d1) DMGN.forEach((n, k) => { if (m.d1[k] - m.d0[k] >= 1) o.d.push(L2(n[0], n[1]) + ' ' + m.d0[k] + ' → ' + m.d1[k] + '%'); });
+  if (!race) { o.p0 = o.p1 = 0; }
+  { const a = repWhere(D, c, t), b = repWhere(D, c, D.t1 - 0.1); if (a && b && a.f > 0.8 && b.f < 0.4) o.lap--; }   // 기록이 끝나기 전에 출발선을 넘었으면 사고는 앞 랩에서 났다
+  const sc = ses && (ses.cars || []).find(x => x.idx === c.i && (x.name === c.name || x.name === 'Player' || c.name === 'Player')) || ses && (ses.cars || []).find(x => x.name === c.name && c.name !== 'Player'); if (!sc || !(o.lap > 0)) { o.no = true; return o; }
+  const laps = sc.laps || [], at = n => laps.find(x => x.n === n), clean = x => x && x.n > 1 && x.ms > 0 && !x.pit && !(x.sc > 0) && !(at(x.n - 1) || {}).pit, L = o.lap;
+  let bs = laps.filter(x => x.n >= L - 4 && x.n < L && clean(x)); if (bs.length < 2) bs = bs.concat(laps.filter(x => x.n > L + 1 && x.n <= L + 5 && clean(x))); const mn = Math.min(...bs.map(x => x.ms)); bs = bs.map(x => x.ms).filter(v => v < mn * 1.05).sort((a, b) => a - b); const base = bs.length >= 2 ? (bs[(bs.length - 1) >> 1] + bs[bs.length >> 1]) / 2 : 0;
+  let sum = 0, n = 0; for (const k of [L, L + 1]) { const x = at(k); if (x && x.pit && !o.pit) o.pit = k; if (x && x.sc > 0) o.sc = true; if (base && clean(x)) { sum += Math.max(0, x.ms - base); n++; } } if (n && sum >= 300) { o.lost = sum / 1000; o.lostN = n; }
+  if (race) { const e = at(L + 1); if (e && e.pos > 0) o.p2 = e.pos; const last = laps.length ? laps[laps.length - 1].n : 0, r = (sc.fin || {}).rs || sc.result; if ((r === 4 || r === 7) && last <= L + 1) o.dnf = true; }
+  return o;
+}
+function repText(o) {   // 손해를 한 줄로
+  const a = [], step = (p, q) => q > p ? L2(` (${q - p}계단 잃음)`, ` (${q - p} lost)`) : '';
+  if (o.d.length) a.push(L2('데미지: ', 'damage: ') + o.d.join(', ')); if (o.dnf) a.push(L2('리타이어', 'retired'));
+  if (o.p0 && o.p1 && o.p1 > o.p0) a.push(L2('순위 ', 'position ') + `P${o.p0} → P${o.p1}` + step(o.p0, o.p1)); if (o.p0 && o.p2 && !o.dnf && o.p2 > o.p0 && o.p2 !== o.p1) a.push(L2(`다음 랩이 끝났을 때 P${o.p2}`, `P${o.p2} at the end of the next lap`));
+  if (o.lost) a.push(L2(`${o.lostN === 2 ? '사고 랩과 다음 랩' : '사고 전후 한 랩'}에서 약 ${o.lost.toFixed(1)}초 손실`, `about ${o.lost.toFixed(1)} s lost over ${o.lostN} lap${o.lostN > 1 ? 's' : ''}`)); if (o.pit) a.push(L2(`${o.pit}랩 피트인`, `pitted on lap ${o.pit}`));
+  return a.join(', ');
+}
+async function repOpen() {
+  const D = S.data; if (!D || D.meta.live || D.meta.lapMode || !D.cars.length || !D.n) return; const m = D.meta, h = D.hits[D.hk], t = h ? h.t : D.tHit, AJ = D.hits.length ? allJudge(D)[D.hk] : null, F = AJ && AJ.J ? faultCar(AJ.J) : null, A = D.cars.find(c => h && c.i === h.a) || D.cars[0], B = D.cars.find(c => h && c.i === h.b) || D.cars.find(c => c !== A);
+  let ses = null; try { const r = await fetch('/api/session?f=' + encodeURIComponent(m.session || ''), { cache: 'no-cache' }); if (r.ok) ses = await r.json(); } catch (e) { } if (S.data !== D) return;
+  const mine = D.cars.find(c => c.me && (c === A || c === B)), me = mine || (F === A ? B : F === B ? A : null), who = F && F !== me ? F : me && (me === A ? B : A) || null, w = repWhere(D, A, t), el = $('rep');
+  const opt = (sel, z) => '<option value="">' + z + '</option>' + D.cars.map(c => `<option value="${c.i}"${c === sel ? ' selected' : ''}>${esc(c.name)}${tnm(c) ? ' · ' + esc(tnm(c)) : ''}</option>`).join('');
+  el.innerHTML = `<div class="rbx"><div class="rh"><b>${L2('신고 자료 만들기', 'Incident report')}</b><button data-x="1">${L2('닫기', 'Close')}</button></div>
+    <p class="sub">${L2('기록에서 채운 초안입니다. 틀린 곳은 고친 뒤 복사하세요. 자동으로 보내지는 않습니다.', 'This is a draft filled in from the recording. Correct anything that is wrong, then copy it. Nothing is sent automatically.')}</p>
+    <label>${L2('본인', 'You')}<select id="rMe">${opt(me, L2('고르세요', 'Choose'))}</select></label><label>${L2('사고 유발자', 'Driver who caused it')}<select id="rWho">${opt(who, L2('고르세요', 'Choose'))}</select></label>
+    <p class="sub">${F ? L2(`FIA 기준 참고 판단은 ${esc(repNm(F))} 쪽입니다 (신뢰도 ${AJ.J.conf}). 최종 판단은 스튜어드가 합니다.`, `The FIA-based reference points to ${esc(repNm(F))}. The stewards decide.`) : L2('기록만으로는 누구 책임인지 정하지 못했습니다. 직접 고르세요.', 'The recording alone does not show who is at fault. Choose the driver yourself.')}</p>
+    <label class="tx">${L2('손해', 'Damage or loss')}<textarea id="rLoss" rows="3"></textarea></label><p class="sub" id="rNote"></p>
+    <label>${L2('영상 링크', 'Video link')}<input id="rUrl" type="text" placeholder="https://"></label>
+    <label class="tx">${L2('복사될 내용', 'Text to copy')}<textarea id="rOut" rows="8" readonly></textarea></label>
+    <div class="row"><button id="rCopy" class="on">${L2('복사', 'Copy')}</button><button id="rVid">${L2('1배속으로 영상 저장', 'Save video at 1x')}</button></div>
+    <p class="sub">${L2(`3D 영상은 약 ${Math.round(D.t1 - D.t0)}초입니다. 리그가 게임 화면 영상을 요구하면 직접 녹화한 영상을 쓰세요.`, `The 3D video is about ${Math.round(D.t1 - D.t0)} s long. If the league wants game footage, use your own recording.`)}</p></div>`;
+  const car = id => D.cars.find(c => String(c.i) === $(id).value), out = () => { const p = car('rMe'), q = car('rWho'), url = $('rUrl').value.trim(), nx = L2('기록 없음', 'not recorded');
+    $('rOut').value = [`1. ${L2('본인', 'You')} : ${p ? repNm(p) : ''}`, `2. ${L2('사고 유발자', 'Driver who caused it')} : ${q ? repNm(q) : ''}`, `3. ${L2('그로 인한 손해', 'Damage or loss')} : ${$('rLoss').value.trim() || nx}`, '', `${L2('영상', 'Video')} : ${url}`,
+      `${L2('상황', 'Details')} : ${[(m.track || '').replace(/_/g, ' '), (m.sessionType || '').replace(/_/g, ' '), $('rep').__lap ? lapNm($('rep').__lap) : '', w && w.name ? L2(w.name + ' 부근', 'near ' + w.name) : '', (m.date || '').slice(0, 16)].filter(Boolean).join(' · ')}`].join('\n'); };
+  const fill = () => { const p = car('rMe'), o = p ? repLoss(D, p, ses, t) : null; el.__lap = o ? o.lap : m.lap; $('rLoss').value = o ? repText(o) : ''; const nt = []; if (!p) nt.push(L2('본인을 고르면 손해를 계산합니다.', 'Choose yourself and the loss is worked out.')); else { if (!o.d.length) { const mc = (m.cars || []).find(x => x.i === p.i) || {}; nt.push(mc.d1 ? L2('기록된 데미지 변화가 없습니다.', 'No change in damage was recorded.') : L2('데미지 값이 없는 기록입니다. 4.70부터 저장하고, 비공개 드라이버의 값은 게임이 보내지 않습니다. 직접 적으세요.', 'This recording has no damage values. They are saved since 4.70, and the game does not send them for drivers with private telemetry. Add them yourself.')); } if (o.no) nt.push(L2('랩 기록이 없어 잃은 시간은 계산하지 못했습니다.', 'There are no lap records, so the time lost could not be worked out.')); else if (o.lost) nt.push(L2('잃은 시간은 평소 랩과 비교한 추정값이고, 같은 랩에서 난 다른 사고나 실수도 섞입니다.', 'Time lost is an estimate against the usual laps. Other incidents or mistakes on the same lap are included.')); if (o.sc) nt.push(L2('세이프티카 랩은 시간 계산에서 뺐습니다.', 'Safety car laps are left out of the time.')); } $('rNote').textContent = nt.join(' '); out(); };
+  $('rMe').onchange = () => { const p = $('rMe').value; if (p && p === $('rWho').value) $('rWho').value = ''; fill(); }; $('rWho').onchange = $('rLoss').oninput = $('rUrl').oninput = out; el.querySelector('[data-x]').onclick = repClose; fill(); el.hidden = false;
+  $('rCopy').onclick = async () => { const a = $('rOut'), b = $('rCopy'); let ok = false; try { await navigator.clipboard.writeText(a.value); ok = true; } catch (e) { a.select(); try { ok = document.execCommand('copy'); } catch (x) { } } b.textContent = ok ? L2('복사했습니다', 'Copied') : 'Ctrl+C'; setTimeout(() => { b.textContent = L2('복사', 'Copy'); }, 1600); };
+  $('rVid').onclick = () => { repClose(); if (REC) return; const s = $('spd'); S.spdBack = s.value; s.value = '1'; $('recBtn').onclick(); };
+}
+function repClose() { const el = $('rep'); el.hidden = true; el.innerHTML = ''; }
+$('rep').addEventListener('mousedown', e => { if (e.target.id === 'rep') repClose(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rep').hidden) repClose(); });
+$('iBody').addEventListener('click', e => { if (e.target.closest('[data-rep]')) repOpen(); });
 function liveInfo(D, st) {   // 오른쪽 칸: 실시간일 때는 지금 수치, 사고 재생일 때는 지금 순간의 입력
   const rows = D.cars.map((c, k) => { const s = st[k]; if (!s) return ''; return `<tr><td><span class="sw" style="background:${c.col}"></span>${c.lab ? c.lab + ' · ' : ''}${esc(c.name)}${c.me ? ' ★' : ''}${tnm(c) ? ' <span class="sub" style="display:block;white-space:nowrap">' + esc(tnm(c)) + '</span>' : ''}</td><td>${Math.round(s.v)}</td><td>${c.tel ? Math.round(s.thr * 100) : '–'}</td><td>${c.tel ? Math.round(s.brk * 100) : '–'}</td><td>${c.tel ? (Math.abs(s.str) < 0.04 ? '0' : (s.str > 0 ? '→' : '←') + Math.round(Math.abs(s.str) * 100)) : '–'}</td><td>${s.bat == null ? '–' : Math.round(s.bat * 100) + '%'}</td></tr>`; }).join('');
   const tbl = `<div class="secn">${D.meta.live ? '지금' : '이 순간'}</div><table class="nowT"><thead><tr><th>차량</th><th>km/h</th><th>쓰로틀</th><th>브레이크</th><th>핸들</th><th>배터리</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -1548,7 +1605,7 @@ $('flip').onclick = () => { S.flip = !S.flip; S.yaw = -S.yaw; S.rel = -S.rel; S.
 // 영상 저장: 3D 화면(차 · 이름표 · 입력 표시 포함)을 처음부터 끝까지 재생하면서 파일로 만든다
 let REC = null;
 function recFrame() { if (!REC) return; const a = $('gl'), b = $('cv'), x = REC.x, c = REC.c; x.fillStyle = '#16181d'; x.fillRect(0, 0, c.width, c.height); if (a.style.visibility !== 'hidden' && a.width) x.drawImage(a, 0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); }
-function recStop() { if (!REC) return; const R = REC; REC = null; S.playing = false; $('play').textContent = '▶ 재생'; $('recBtn').textContent = '● 영상 저장'; $('recBtn').classList.remove('on'); try { R.mr.stop(); } catch (e) { } }
+function recStop() { if (!REC) return; const R = REC; REC = null; S.playing = false; if (S.spdBack) { $('spd').value = S.spdBack; S.spdBack = null; } $('play').textContent = '▶ 재생'; $('recBtn').textContent = '● 영상 저장'; $('recBtn').classList.remove('on'); try { R.mr.stop(); } catch (e) { } }
 $('recBtn').onclick = () => {
   if (REC) { recStop(); return; }
   const D = S.data; if (!D || D.meta.live) return;
