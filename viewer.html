@@ -223,7 +223,7 @@
     </div>
   </div>
   <aside class="cmp">
-    <div class="row" id="modeBar" style="margin-bottom:10px"><button data-m="rec">기록 기반 구간 비교</button><button data-m="tel">텔레메트리 랩 비교</button><button data-m="setup" title="내 랩 여러 개의 평균으로 잃는 구간을 찾고, 셋업을 바꿔야 하는지 알려 줍니다">셋업 분석</button><button id="reload" title="저장된 랩 · 세션 목록을 지금 다시 읽습니다" style="margin-left:auto">↻ 새로고침</button></div>
+    <div class="row" id="modeBar" style="margin-bottom:10px"><button data-m="rec">기록 기반 구간 비교</button><button data-m="tel">텔레메트리 랩 비교</button><button data-m="setup" title="내 랩 여러 개의 평균으로 잃는 구간을 찾고, 셋업을 바꿔야 하는지 알려 줍니다">셋업 분석</button><button data-m="rq" title="퀄리파잉 한 번을 코너별로 복기하고, 다듬을 곳과 바꿔 볼 셋업을 알려 줍니다">퀄리파잉 분석</button><button data-m="rr" title="레이스 한 번을 랩과 코너별로 복기하고, 다듬을 곳과 바꿔 볼 셋업을 알려 줍니다">레이스 분석</button><button id="reload" title="저장된 랩 · 세션 목록을 지금 다시 읽습니다" style="margin-left:auto">↻ 새로고침</button></div>
     <div class="sub" id="diag" style="margin:-4px 0 8px"></div>
     <div id="recSide">
       <div class="sub" style="margin-bottom:4px">트랙</div>
@@ -344,6 +344,7 @@
 <script src="scene3d.js"></script>
 <script src="coach.js"></script>
 <script src="setup.js"></script>
+<script src="review.js"></script>
 <script src="mate.js"></script>
 <script>
 "use strict";
@@ -1961,16 +1962,16 @@ const TRACK_NAMES=[...new Set(Object.keys(window.TRACKMAPS||{}).concat(['Madrid'
 function trackOf(label){ const u=label.replace(/ /g,'_'); for(const n of TRACK_NAMES){ if(u===n||u.endsWith('_'+n)||u.startsWith(n+'_')) return n; } return ''; }
 function setMode(m){
   R.mode=m; for(const b of $('modeBar').children) b.classList.toggle('on', b.dataset.m===m);
-  $('recSide').style.display=m==='rec'?'':'none'; $('telSide').style.display=m==='tel'?'':'none'; $('suSide').style.display=$('suMain').style.display=m==='setup'?'':'none';
+  $('recSide').style.display=m==='rec'?'':'none'; $('telSide').style.display=m==='tel'?'':'none'; $('suSide').style.display=$('suMain').style.display=['setup','rq','rr'].includes(m)?'':'none';
   $('recMain').style.display=m==='rec'?'':'none';
   if(m==='rec'){ $('empty').style.display='none'; $('content').style.display='none'; initRec(); }
-  else if(m==='setup'){ $('empty').style.display='none'; $('content').style.display='none'; setupMount(); }
+  else if(m==='setup'||m==='rq'||m==='rr'){ $('empty').style.display='none'; $('content').style.display='none'; SUV.busy++; const rv=typeof RV!=='undefined'; if(rv) RV.busy++; if(m==='setup') setupMount(); else if(rv) rvMount(m==='rq'?'q':'r'); else $('suMain').innerHTML='<div class="card">'+say2('업데이트한 뒤 TeamRadio 를 껐다가 다시 켜면 쓸 수 있습니다.','Restart TeamRadio after the update to use this.')+'</div>'; }
   else { if(S.cmp){ $('content').style.display='flex'; schedule(); } else $('empty').style.display='block'; }
 }
 $('modeBar').addEventListener('click', e=>{ const b=e.target.closest('button[data-m]'); if(b) setMode(b.dataset.m); });
 // 새로고침: 저장된 랩 목록과 세션 기록을 지금 다시 읽는다 (자동 갱신이 늦거나 안 될 때)
 $('reload').addEventListener('click', async ()=>{ const b=$('reload'); b.disabled=true; b.textContent='읽는 중…';
-  try{ S.cache.clear(); R.cache.clear(); SUV.base=null; await loadIndex(); H.list=[]; await loadSessions(); if(R.mode==='rec'){ R.rows=[]; await initRec(); } else if(R.mode==='setup') setupMount(); else if(S.A&&S.B) await select(); await pollStatus(); }catch(e){}
+  try{ S.cache.clear(); R.cache.clear(); SUV.base=null; await loadIndex(); H.list=[]; await loadSessions(); if(R.mode==='rec'){ R.rows=[]; await initRec(); } else if(R.mode==='setup') setupMount(); else if(R.mode==='rq'||R.mode==='rr') rvMount(R.mode==='rq'?'q':'r'); else if(S.A&&S.B) await select(); await pollStatus(); }catch(e){}
   b.disabled=false; b.textContent='↻ 새로고침 ✓'; setTimeout(()=>{ b.textContent='↻ 새로고침'; },1500); });
 async function initRec(){
   if(!H.list.length) await loadSessions();
