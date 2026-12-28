@@ -69,7 +69,8 @@
   .wx small { color: var(--dim); font-size: 13px; min-width: 34px; } .wx i { font-style: normal; font-size: 17px; }
   .wx .rain { font-weight: 700; min-width: 52px; text-align: right; }
   #team { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 드라이버 한 명 = 반 칸, 두 명 = 반반 */
-  @media (max-width: 700px) { #team { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { #team { grid-template-columns: 1fr; } header { position: static; } }
+  table.phone { width: max-content; font-size: 14px; } table.phone :is(th, td):nth-child(-n+2) { position: sticky; left: 0; z-index: 1; background: var(--panel); } table.phone :is(th, td):nth-child(2) { left: var(--c1, 34px); border-right: 1px solid var(--line); } table.phone .drv > div { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 480px) { #wxCard #fc { overflow-x: auto; } #wxCard #fc .wxg { min-width: 410px; } h2 .legend { display: block; white-space: normal; margin: 2px 0 0; } }   /* 휴대폰 폭: 날씨 예보 6칸은 옆으로 밀어 보기 */
   #team .mate { border-bottom: 0; border-right: 1px solid var(--line); } #team .mate:nth-child(2n) { border-right: 0; }
   #team .note { grid-column: 1 / -1; }
@@ -927,7 +928,7 @@ function stInput(c, s, x, li, rt, fast) {
 function stTraffic(c, x, o) {
   const m = new Map(); if (!x.ppc || !c.pp || c._in) return m; const base = o.pace - STRAT.K * o.w * o.pace / 90, act = x.ppc.act.filter(q => q !== c), pr = paceOf(c);
   for (let p = o.lap; p <= Math.min(o.total - 2, o.lap + 12); p++) {
-    const k = Math.max(0, p - c.lap) + Math.max(0, 1 - (c.ld || 0) / (x.len || 1)), T = c._g + o.loss * 1000; let lost = 0, n = 0;
+    const k = Math.max(0, p - c.lap) + Math.max(0, 1 - (c.ld || 0) / (x.len || 1)), T = c._g + (p === c.lap && o.lossNow != null ? o.lossNow : o.loss) * 1000; let lost = 0, n = 0;
     const L = act.map(q => { const po = paceOf(q); return { q, d: T - (q._eff + (pr && po ? k * (po - pr) : 0)), v: paceNow(q) }; }).filter(e => e.d > 0 && e.d < 3000 && e.v > 0).sort((a, b) => a.d - b.d);
     for (const e of L) { const dv = e.v - base; if (dv <= 0.2 || n >= 3) continue; n++; const reach = e.d / 1000 / dv; if (reach > 4) continue; lost += dv > 1.5 ? dv * 0.6 : dv * 2; }
     if (lost > 0.1) m.set(p, Math.min(6, lost) * Math.max(0.3, 1 - 0.07 * (p - o.lap)));
@@ -1517,9 +1518,9 @@ function paceOf(c) {
 }
 // ref 가 lap 랩 끝에 피트했을 때의 복귀 위치 (다른 차량은 그 사이 피트하지 않는다고 가정)
 function ppAt(ref, x, lap) {
-  const pc = x.ppc, pr = paceOf(ref);
+  const pc = x.ppc, pr = paceOf(ref);   // 세이프티 카 · VSC 의 짧은 손실은 이번 랩에만 준다: 다음 랩에도 이어질지 알 수 없다 (전략 창과 같은 기준, 4.75)
   const k = Math.max(0, lap - ref.lap) + (pc.len ? Math.max(0, 1 - (ref.ld || 0) / pc.len) : 0);   // 피트 입구까지 남은 랩 수
-  const T = ref._g + pc.loss * 1000, proj = o => { const po = paceOf(o); return o._eff + (pr && po ? k * (po - pr) : 0); };
+  const T = ref._g + (lap > ref.lap && pc.base != null ? pc.base : pc.loss) * 1000, proj = o => { const po = paceOf(o); return o._eff + (pr && po ? k * (po - pr) : 0); };
   const others = pc.act.filter(o => o !== ref).map(o => ({ o, e: proj(o) })).sort((a, b) => a.e - b.e);
   let pos = 1, ahead = null, behind = null;
   for (const q of others) { if (q.e < T) { pos++; ahead = q; } else { behind = q; break; } }
@@ -1538,12 +1539,12 @@ function ppOne(ref, x) {
   let strip = '';
   if (pc && !ref.pp.inPit) {   // 앞으로 6랩: 랩마다 피트했을 때의 복귀 순위 (누르면 그 랩 기준으로 본다)
     const to = Math.min(tot ? tot - 1 : cur + 5, cur + 5), cells = [];
-    for (let L = cur; L <= to; L++) { const q = ppAt(ref, x, L); cells.push('<button class="sm pplap' + (L === at ? ' on' : '') + '" data-pplap="' + (L === at ? 0 : L) + '" title="' + L + '랩 끝에 피트하면 P' + q.pos + ' 복귀' + (L === at ? ' (다시 누르면 해제)' : '') + '"><small>L' + L + '</small><b>P' + q.pos + '</b></button>'); }
+    for (let L = cur; L <= to; L++) { const q = ppAt(ref, x, L); cells.push('<button class="sm pplap' + (L === at ? ' on' : '') + '" data-pplap="' + (L === at ? 0 : L) + '" title="' + L + '랩 끝에 피트하면 P' + q.pos + ' 복귀' + (pc.sc ? L === cur ? LT(' · ' + pc.sc.name + ' 중의 손실', ' · loss under ' + pc.sc.name) : LT(' · ' + pc.sc.name + ' 가 끝났다고 볼 때', ' · assuming ' + pc.sc.name + ' is over') : '') + (L === at ? ' (다시 누르면 해제)' : '') + '"><small>' + (pc.sc && L === cur ? '<b class="yellow">' + (pc.sc.name === 'VSC' ? 'VSC' : 'SC') + '</b> ' : '') + 'L' + L + '</small><b>P' + q.pos + '</b></button>'); }
     if (cells.length) strip = '<div class="ppstrip">' + cells.join('') + '</div>';
   }
   return (ref.pp.inPit
       ? '<div class="kv"><span>트랙 복귀까지</span><span class="big">' + Math.ceil(ref.pp.rem) + '<small style="font-size:13px"> 초</small></span></div>'
-      : '<div class="kv"><span>' + (at ? '<b class="yellow">' + at + '랩 끝</b>에 피트인하면' : '지금 피트인하면') + '</span>' + (pc && pc.sc ? '<span class="yellow" title="' + pc.sc.name + ' 중 피트 손실 · 평소 손실과의 차이">손실 ' + pc.sc.loss.toFixed(1) + '초 (' + pc.sc.gain.toFixed(1) + '초 이득)</span>' : '<span class="dim">레인 통과 약 ' + Math.round(p.lane) + '초</span>') + '</div>') +
+      : '<div class="kv"><span>' + (at ? '<b class="yellow">' + at + '랩 끝</b>에 피트인하면' : '지금 피트인하면') + '</span>' + (pc && pc.sc && !(at > cur) ? '<span class="yellow" title="' + pc.sc.name + ' 중 피트 손실 · 평소 손실과의 차이">손실 ' + pc.sc.loss.toFixed(1) + '초 (' + pc.sc.gain.toFixed(1) + '초 이득)</span>' : '<span class="dim">레인 통과 약 ' + Math.round(p.lane) + '초</span>') + '</div>') +
     (ppLap && !at && !ref.pp.inPit ? '<div class="dim" style="font-size:12px;margin:2px 0"><span class="yellow">피트할 랩 ' + ppLap + '</span> 은 ' + (ppLap < cur ? '이미 지난 랩' : '레이스 랩 수를 넘는 값') + '이라 지금 기준으로 표시합니다 (현재 ' + cur + '랩).</div>' : '') +
     strip +
     '<div class="kv"><span>예상 복귀 순위</span><span class="big">P' + p.pos + ' <small class="dim" style="font-size:12px">현재 P' + ref.pos + (!at && ref.pp.posN ? ' · 평소면 P' + ref.pp.posN : '') + '</small></span></div>' +
@@ -2013,6 +2014,9 @@ const FIT = new WeakMap();
 function fitStandings() {
   const fixedH = document.body.classList.contains('fit') && matchMedia('(min-width:1500px) and (min-height:700px)').matches;
   for (const t of document.querySelectorAll('.left .scroll > table')) { const sc = t.parentElement; if (!sc.clientWidth) continue;
+    // 휴대폰: 줄이면 글자가 겹쳐 읽을 수 없다. 제 크기로 두고 옆으로 밀어 본다. 순위 · 이름 두 칸은 왼쪽에 고정 (4.75)
+    if (innerWidth < 700) { if (!t.classList.contains('phone')) { t.classList.add('phone'); t.classList.remove('tight'); const cg = t.querySelector(':scope > colgroup[data-lock]'); if (cg) cg.remove(); t.style.zoom = t.style.width = t.style.tableLayout = ''; t.style.setProperty('--rh', 'auto'); sc.style.overflow = 'auto'; FIT.delete(t); } if (t.tHead && t.tHead.rows[0]) { for (const h of t.tHead.rows[0].cells) h.style.minWidth = ''; t.style.setProperty('--c1', t.tHead.rows[0].cells[0].offsetWidth + 'px'); } continue; }
+    if (t.classList.contains('phone')) { t.classList.remove('phone'); sc.style.overflow = ''; FIT.delete(t); }
     const ov0 = sc.style.overflow; sc.style.overflow = 'hidden';   // 스크롤바가 떠 있으면 폭 · 높이가 15px 작게 재어진다 → 재는 동안은 숨긴다
     const w = sc.clientWidth, hgt = sc.clientHeight, nRow = t.tBodies[0] ? t.tBodies[0].rows.length : 0, card = t.closest('.card'), side = document.querySelector('main > aside'), key = w + '|' + (fixedH ? hgt : 'a' + (side ? side.offsetHeight : 0) + '/' + innerWidth) + '|' + nRow + '|' + (t.tHead ? t.tHead.textContent : '') + '|' + (t.__wres || '');
     const st = FIT.get(t), sig = t.tHead ? t.tHead.textContent : '';
@@ -2327,7 +2331,7 @@ function render(resp) {
   if (race && s) pitModel(st, cars, s, li);
   const fs = [0, 1, 2].map(k => cars.reduce((m, c) => (c.bs && c.bs[k] && (!m || c.bs[k] < m)) ? c.bs[k] : m, 0));
   const topTrap = cars.reduce((m, c) => Math.max(m, c.trap || 0), 0);
-  const x = { p1, p2, r1: p1 && o1 ? t1 : null, r2: p2 && o2 ? t2 : null, t1, t2, d1, d2: d2s, n1, n2: n2s, l1, k1, k2, kl1, foc, vw: cars.find(c => c.mateId && c.mateId === resp.viewId) || null, totalLaps: s ? s.totalLaps : 0, ppc: race && s && li ? { act: cars.filter(c => c.rs === 2), loss: li.eff, sc: li.sc, total: s.totalLaps || 0, len: s.trackLength || 0 } : null, overall, race, fs, topTrap, len: s ? s.trackLength : 0,
+  const x = { p1, p2, r1: p1 && o1 ? t1 : null, r2: p2 && o2 ? t2 : null, t1, t2, d1, d2: d2s, n1, n2: n2s, l1, k1, k2, kl1, foc, vw: cars.find(c => c.mateId && c.mateId === resp.viewId) || null, totalLaps: s ? s.totalLaps : 0, ppc: race && s && li ? { act: cars.filter(c => c.rs === 2), loss: li.eff, base: li.loss, sc: li.sc, total: s.totalLaps || 0, len: s.trackLength || 0 } : null, overall, race, fs, topTrap, len: s ? s.trackLength : 0,
     gap: c => race ? c.gap : (c.best && leaderBest ? c.best - leaderBest : 0),
     interval: c => {
       if (race) return gapT(c.int);
@@ -2561,10 +2565,10 @@ function colResizer(o) {
   if(new URLSearchParams(location.search).get('pop')==='1') document.documentElement.classList.add('popmin'); })();</script>
 <script>
 // 새 사고 알림: 사고가 새로 기록되면 위 「사고 분석」 버튼에 빨간 숫자를 붙이고 잠깐 알림을 띄운다 (배치는 바꾸지 않는다)
-(function(){ const link=[...document.querySelectorAll('header a.nav')].find(a=>a.getAttribute('href')==='/incident'); if(!link) return; let base=-1, dot=null, tip=null, hide=0;
+(function(){ const link=[...document.querySelectorAll('header a.nav')].find(a=>a.getAttribute('href')==='/incident'); if(!link) return; let lastF=null, k=0, dot=null, tip=null, hide=0;
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  async function poll(){ try{ const r=await fetch('/api/incident/list',{cache:'no-cache'}); if(!r.ok) return; const tx=await r.text(); window.dispatchEvent(new CustomEvent('tr-inc',{detail:tx})); const L=tx.split('\n').filter(x=>x.trim()), n=L.length; if(base<0){ base=n; return; } if(n<base){ base=n; return; } if(n===base+(dot?+dot.textContent:0)) return;
-      const k=n-base; if(k<=0) return; let m=null; try{ m=JSON.parse(L[n-1]); }catch(e){}
+  async function poll(){ try{ const r=await fetch('/api/incident/list',{cache:'no-cache'}); if(!r.ok) return; const tx=await r.text(); window.dispatchEvent(new CustomEvent('tr-inc',{detail:tx})); const L=tx.split('\n').filter(x=>x.trim()), n=L.length, F=x=>{ const q=/"file":"([^"]*)"/.exec(x||''); return q?q[1]:''; }, f=F(L[n-1]);   // 목록은 최근 500건만 오므로 줄 수가 아니라 마지막 파일로 새 사고를 안다 (4.75)
+      if(f===lastF) return; const i=lastF==null?-2:lastF===''?-1:L.findIndex(x=>F(x)===lastF); lastF=f; if(i===-2||(i<0&&n>0&&L.length>20)||!n) return; k+=n-1-i; if(k<=0) return; let m=null; try{ m=JSON.parse(L[n-1]); }catch(e){}
       if(!dot){ link.style.position='relative'; link.href='/incident#rec'; dot=document.createElement('span'); dot.style.cssText='position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#e02424;color:#fff;font:700 11px/16px "Segoe UI",sans-serif;text-align:center;padding:0 3px;box-sizing:border-box;pointer-events:none'; link.appendChild(dot); }
       dot.textContent=k;
       if(!tip){ tip=document.createElement('a'); tip.href='/incident#rec'; tip.style.cssText='position:fixed;top:52px;right:14px;z-index:9999;max-width:420px;background:#1f1416;border:1px solid #cf4446;border-left:4px solid #e02424;border-radius:8px;padding:9px 14px;color:#fff;font-size:14px;line-height:1.45;text-decoration:none;box-shadow:0 6px 24px rgba(0,0,0,.5)'; document.body.appendChild(tip); }

@@ -113,12 +113,12 @@ const SETUP = (() => {
     if (o.qTurn >= 1.4) out.push(say2('핸들을 더 빠르게 꺾기', 'turn the wheel more quickly')); else if (o.qTurn <= 0.7) out.push(say2('핸들을 더 부드럽게 꺾기', 'turn the wheel more smoothly')); if (o.dv <= -4) out.push(say2(`최저속도 +${r(o.dv)} km/h`, `minimum speed +${r(o.dv)} km/h`)); if (o.dThr >= 8) out.push(say2(`풀 스로틀 ${r(o.dThr)} m 일찍`, `full throttle ${r(o.dThr)} m earlier`)); return out.filter(Boolean).slice(0, 3);
   }
   // ---- 셋업 만들기 (4.68): 기준 셋업을 랩에서 찾은 증상만큼 고쳐 전체 값을 낸다
-  const CAP = { fw: 10, rw: 10, off: 30, fa: 6, ra: 8, bb: 2, bp: 20 }, lim = k => [P[k][2], P[k][3]];
+  const CAP = { fw: 10, rw: 10, on: 20, off: 30, fa: 6, ra: 8, bb: 2, bp: 20 }, lim = k => [P[k][2], P[k][3]];
   // base = 기준, sym = 증상, scale = 반영하는 정도(0~1), driven = 그 증상이 나온 셋업(모르면 null), o = { stable, parc, only }
-  // 달린 셋업이 어느 기준에서 나왔나: 가장 가까운 기준이고, 고치는 항목 말고는 같고, 고친 폭도 한도 안이면 그 값을 이어서 쓴다 (좋아진 뒤에 기준으로 되돌아가지 않게)
+  // 달린 셋업이 어느 기준에서 나왔나: 다른 기준에 세 배 넘게 가깝지 않고(추천대로 고치면 다른 기준 쪽으로도 조금 가까워진다), 고치는 항목 말고는 같고, 고친 폭도 한도 안이면 그 값을 이어서 쓴다 (좋아진 뒤에 기준으로 되돌아가지 않게)
   function goOn(T, kd, d) {
-    if (!d || !T[kd]) return null; const K = ['fw', 'rw', 'off', 'ra', 'bb'], F = ['on', 'fc', 'rc', 'ft', 'rt', 'fs', 'rs', 'fa', 'fh', 'rh'], b = T[kd], pq = kd === 'pf' && T.pfq || {}, far = x => K.reduce((a, k) => a + Math.min(Math.abs(d[k] - x[k]), x === T.pf && T.pfq && T.pfq[k] != null ? Math.abs(d[k] - T.pfq[k]) : 99) / CAP[k], 0);
-    if (['pf', 'q', 'r'].some(k => k !== kd && T[k] && far(T[k]) < far(b) - 1e-9) || F.some(k => b[k] != null && Math.abs(d[k] - b[k]) > 0.011) || K.some(k => Math.abs(d[k] - b[k]) > CAP[k] && d[k] !== pq[k])) return null;
+    if (!d || !T[kd]) return null; const b = T[kd], K = ['fw', 'rw', 'on', 'off', 'fa', 'ra', 'bb', 'bp'].filter(k => b[k] != null && d[k] != null), F = ['fc', 'rc', 'ft', 'rt', 'fs', 'rs', 'fh', 'rh'], pq = kd === 'pf' && T.pfq || {}, far = x => K.reduce((a, k) => x[k] == null ? a : a + Math.min(Math.abs(d[k] - x[k]), x === T.pf && T.pfq && T.pfq[k] != null ? Math.abs(d[k] - T.pfq[k]) : 99) / CAP[k], 0);
+    if (['pf', 'q', 'r'].some(k => k !== kd && T[k] && far(T[k]) * 3 < far(b) - 1e-9) || F.some(k => b[k] != null && Math.abs(d[k] - b[k]) > 0.011) || K.some(k => Math.abs(d[k] - b[k]) > CAP[k] && d[k] !== pq[k])) return null;
     const o = {}; for (const k of K) if (d[k] !== b[k] && d[k] !== pq[k]) o[k] = d[k]; return Object.keys(o).length ? o : null;
   }
   function make(base, sym, scale, driven, o) {
