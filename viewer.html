@@ -359,7 +359,7 @@ async function api(path){
   const u=new URL(path,'http://x'), f=u.searchParams.get('f'); let file=null, text=null; const no={ok:false,text:async()=>'',json:async()=>({})};
   switch(u.pathname){
     case '/api/index': file=LOCAL.index; if(!file) text=''; break;
-    case '/api/lap': file=LOCAL.laps.get(f); break;
+    case '/api/lap': file=LOCAL.laps.get(f)||LOCAL.laps.get(f+'.gz'); break;
     case '/api/session': file=LOCAL.own.get(f); break;
     case '/api/png': file=LOCAL.png.get(f); break;
     case '/api/sessions': text=JSON.stringify({pngDir:'', own:[...LOCAL.own.keys()], png:[...LOCAL.png.keys()].map(k=>({f:k,size:0}))}); break;
