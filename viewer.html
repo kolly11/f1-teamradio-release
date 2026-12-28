@@ -85,6 +85,7 @@
   .barcell{position:relative;min-width:150px;text-align:left!important}
   .bar{position:absolute;top:50%;height:12px;margin-top:-6px;border-radius:2px;opacity:.6}
   @media (max-width:1250px){ .mid{grid-template-columns:1fr} #app{grid-template-columns:var(--side,400px) minmax(0,1fr)} .mid>.rsz,.histgrid>.rsz{display:none} }
+  @media (max-width:800px){ #app{display:block!important;height:auto!important;overflow:visible!important} #app>aside,#app>main{overflow:visible!important;height:auto!important;max-height:none!important;min-width:0} #app>.rsz{display:none} }   /* 휴대폰: 위아래로 놓는다 */
   .barval{position:relative}
   .chartwrap{position:relative}
   .chart{width:100%;display:block}
