@@ -27,21 +27,14 @@ const REVIEW = (() => {
       if (slow && un) o.sym.push(['us', 'um', 'uf'][o.c]); else if (slow && o.b.v >= 165) o.sym.push('gr');
       if (o.pt[2] > 0.015 && (o.co >= 0.3 || o.lf >= 0.35)) o.sym.push(o.c === 2 ? 'xf' : 'xs'); if (o.ci >= 0.3 && o.pt[0] + o.pt[1] > 0.015) o.sym.push('en'); if (o.dec < 0.94) o.sym.push('br'); if (ok(o.a.bal) && o.a.bal < -1.2) o.sym.push('os'); }
   }
-  // 증상 → 바꿔 볼 항목 [항목, 칸 수, 무게]. 뒤 안티롤 바와 날개를 먼저 쓴다: 근거가 약한 오프 스로틀 디퍼런셜은 자동으로 추천하지 않는다
-  const LV = { us: [['ra', 2, 1], ['bb', -1, .7], ['fa', -2, .5]], um: [['ra', 2, 1], ['fw', 2, .8]], uf: [['fw', 3, 1], ['ra', 2, .6]], gr: [['fw', 3, 1], ['rw', 3, .9]], xs: [['ra', -3, 1], ['rw', 2, .6]], xf: [['rw', 4, 1], ['ra', -2, .7]], en: [['bb', 1, 1], ['rw', 3, .7]], os: [['ra', -2, 1], ['rw', 3, .8]], br: [['bp', 5, 1]], drag: [['rw', -3, 1], ['fw', -2, .6]], rwear: [['ra', -3, 1], ['rw', 2, .6]], fwear: [['fw', 2, 1], ['fa', -2, .6]] };
-  const LIM = Object.assign({}, ...Object.keys(P).map(k => ({ [k]: [P[k][2], P[k][3]] })), { bb: [50, 70] });
-  // S = [{ id, k: 코너 줄 목록, w: 손실 }]. 같은 항목을 당기는 증상을 모으고, 반대로 당기는 코너와 견줘 순서를 정한다
+  // 증상 → 항목 표와 합치는 규칙은 setup.js 의 SETUP.LV · SETUP.plan 에 있다 (셋업 만들기와 같은 기준)
+  const LV = SETUP.LV, LIM = Object.assign({}, ...Object.keys(P).map(k => ({ [k]: SETUP.lim(k) })));
   function guide(rows, extra, cur, o) {
-    const by = {}; for (const r of rows) for (const id of r.sym) (by[id] = by[id] || []).push(r); const S = Object.entries(by).map(([id, k]) => ({ id, k, w: k.reduce((a, r) => a + Math.max(0, r.loss), 0) })).concat(extra), V = {};
-    for (const s of S) for (const [k, d, w] of LV[s.id]) { const v = V[k] = V[k] || { k, up: [], dn: [], wu: 0, wd: 0 }; (d > 0 ? v.up : v.dn).push({ s, d }); v[d > 0 ? 'wu' : 'wd'] += s.w * w; }
-    const rec = [], clash = [], weak = [], cnt = a => new Set(a.flatMap(x => x.s.k)).size;
-    for (const v of Object.values(V)) { const up = v.wu >= v.wd, A = up ? v.up : v.dn, B = up ? v.dn : v.up, w = up ? v.wu : v.wd, x = up ? v.wd : v.wu; if (B.length && w < x * 1.6) { clash.push({ k: v.k, a: v.up, b: v.dn }); continue; }
-      const nc = cnt(A), wide = A.some(q => q.s.wide), mag = Math.max(...A.map(q => Math.abs(q.d))), sure = o.n >= 3 && (nc >= 2 || wide); let d = Math.max(1, Math.round(mag * (sure ? clamp(0.6 + w / 0.4, 0.7, 1.3) : 0.5))) * (up ? 1 : -1), L = LIM[v.k], c = cur && ok(cur[v.k]) ? cur[v.k] : null; if (v.k === 'bp') d = 5; if (c == null && o.bs && ok(o.bs[v.k])) { d = clamp(o.bs[v.k] + d, L[0], L[1]) - o.bs[v.k]; if (!d) continue; } if (c != null) { d = clamp(c + d, L[0], L[1]) - c; if (!d) continue; }
-      (sure ? rec : weak).push({ k: v.k, d, cur: c, for: A.map(q => q.s), against: B.map(q => q.s), w, nc }); }
-    // 같은 증상에 값을 셋씩 바꾸면 무엇이 들었는지 알 수 없다: 증상마다 둘까지, 모두 넷까지
-    const use = new Map(), top = rec.sort((a, b) => b.w - a.w).filter(r => { const f = r.for.filter(s => (use.get(s) || 0) < 2); if (!f.length) return false; for (const s of r.for) use.set(s, (use.get(s) || 0) + 1); return true; }).slice(0, 4);
-    return { rec: top, weak: weak.sort((a, b) => b.w - a.w).filter(r => !top.some(t => t.k === r.k)).slice(0, 3), clash, S };
+    const by = {}; for (const r of rows) for (const id of r.sym) (by[id] = by[id] || []).push(r); const S = Object.entries(by).map(([id, k]) => ({ id, k, w: k.reduce((a, r) => a + Math.max(0, r.loss), 0) })).concat(extra);
+    return Object.assign(SETUP.plan(S, { cur, bs: o.bs, n: o.n }), { S });
   }
+  // 타이어 마모에서 셋업 증상: 다른 차들보다 뒤(앞)가 뚜렷하게 더 닳을 때만
+  function wearSym(W) { const d = W.dr - W.df; return W.dr > 0.15 && d > 0.1 ? { id: 'rwear', k: [], w: 0.1 + W.dr * 0.3, wide: d > 0.2 ? 1 : 0 } : W.df > 0.15 && d < -0.1 ? { id: 'fwear', k: [], w: 0.1 + W.df * 0.3, wide: 0 } : null; }
 
   // ---- 레이스: 세션 기록에서 랩마다 앞차와의 간격 · 피트 · 세이프티 카 · 손상을 읽는다
   function raceInfo(J, me) {
@@ -114,7 +107,7 @@ const REVIEW = (() => {
     else how = o.dv > 3 ? tip('정점은 빠른데 탈출에서 잃습니다. 진입 속도를 조금 줄이고 차를 먼저 돌린 다음 가속하세요.', 'You are fast at the apex but lose on exit. Give up a little entry speed, rotate the car first, then accelerate.') : o.co > 0.2 || o.lf > 0.2 ? tip('스로틀을 열었다가 다시 줄입니다. 핸들을 푸는 만큼만 스로틀을 열고, 한 단 높은 기어도 써 보세요.', 'You open the throttle and lift again. Add throttle only as you unwind the wheel, and try one gear higher.') : tip('정점을 지나면 바로 핸들을 풀면서 스로틀을 끝까지 여세요. 탈출 연석까지 폭을 다 쓰세요.', 'Start unwinding the wheel right after the apex and go to full throttle, using all the road to the exit kerb.');
     return { w, T: T.slice(0, 3), how };
   }
-  return { pick, race, quali, guide, corners, symptoms, coach, selfSay, blame, wear, raceInfo, LV, LIM, cls, ok, mad, okLap };
+  return { pick, race, quali, guide, corners, symptoms, coach, selfSay, blame, wear, wearSym, raceInfo, LV, LIM, cls, ok, mad, okLap };
 })();
 
 // ------------------------------------------------------------------ 화면 (기록 보기 → 랩 비교 분석 → 퀄리파잉 분석 · 레이스 분석)
@@ -170,7 +163,7 @@ async function rvRace(cur, oth, all, st, gone) {
   const A = await rvLoad(uni, segs, n, gone, i => say(i, total)); if (!A) return; const B = await rvLoad(files, segs, n, gone, i => say(uni.length + i, total)); if (!B) return; if (A.length < 3) return rvWait(el, say2('쓸 수 있는 랩이 3개보다 적어 레이스를 분석할 수 없습니다.', 'Fewer than 3 usable laps, so this race cannot be analysed.'));
   const car = J && J.cars.find(c => c.isPlayer), R = REVIEW.race(A, B, J, car, segs, n); if (R.good.length < 3) return rvWait(el, say2('피트 · 세이프티 카 · 첫 랩을 빼면 평소대로 달린 랩이 3개보다 적습니다.', 'Fewer than 3 normal laps remain after leaving out pit, safety car and first laps.'));
   // 셋업 증상: 코너 + 타이어 마모 + 직선
-  const ex = [], N = R.good.length; if (R.W) { const d = R.W.dr - R.W.df; if (R.W.dr > 0.15 && d > 0.1) ex.push({ id: 'rwear', at: R.cor.filter(o => o.a.co + o.a.lf >= 0.25).sort((a, b) => b.a.co + b.a.lf - a.a.co - a.a.lf).slice(0, 3), k: [], w: 0.1 + R.W.dr * 0.3, wide: d > 0.2 ? 1 : 0 }); else if (R.W.df > 0.15 && d < -0.1) ex.push({ id: 'fwear', k: [], w: 0.1 + R.W.df * 0.3, wide: 0 }); }
+  const ex = [], N = R.good.length; const ws = R.W && REVIEW.wearSym(R.W); if (ws) ex.push(ws.id === 'rwear' ? Object.assign(ws, { at: R.cor.filter(o => o.a.co + o.a.lf >= 0.25).sort((a, b) => b.a.co + b.a.lf - a.a.co - a.a.lf).slice(0, 3) }) : ws);
   if (R.hasRef && !slowRef) { const f = R.free.slice(0, 8).map(l => l.m), g = R.RG.slice().sort((a, b) => a.ms - b.ms).slice(0, 8).map(l => l.m), X = await rvLoad(f, null, 0, gone), Y = await rvLoad(g, null, 0, gone); if (gone()) return; ex.push(...rvDrag(X, Y)); }
   const su = await rvSetup(cur, (A.find(l => l.m.su) || { m: {} }).m.su), BS = await suBase(), T0 = BS && BS.tracks[cur.tr], G = REVIEW.guide(R.cor, ex, su.v, { n: R.free.length, bs: T0 && (T0.pf || T0.r) }), P0 = await rvPrev(cur, all, 'r', segs, n, gone), tm = await rvLoad([seed], null, 0, gone); if (gone()) return;
   RV.last = { kind: 'r', cur, R, G, su, segs, J, car }; const E = rvEvents(R, J, car, segs), nm = R.hasRef ? use.map(x => x.d).join(', ') : say2('그 코너를 잘 돈 내 랩', 'my own best runs through each corner'), pre = P0 ? segs.map((g, k) => SETUP.med(R.good.map(l => l.T[k])) - P0.T[k]) : null;

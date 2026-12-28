@@ -1632,7 +1632,7 @@ $('iBody').addEventListener('click', e => { const b = e.target.closest('[data-lk
 for (const b of document.querySelectorAll('button.ai')) b.onclick = () => { LAP.aiMode = b.dataset.ai; localStorage.setItem('tr.lapAi', LAP.aiMode); lapAi(); lapBuild(true); };
 $('oTime').onchange = schedule;
 window.addEventListener('resize', () => { SZ.r = null; schedule(); });
-if (new URLSearchParams(location.search).get('lap') === '1') { document.body.classList.add('lap'); S.mode = 'lap'; S.dist = 46; S.pitch = 0.55; $('oDir').checked = false; lapLoad(); } else setMode(location.hash === '#rec' ? 'rec' : 'live');
+if (new URLSearchParams(location.search).get('lap') === '1') { document.body.classList.add('lap'); S.mode = 'lap'; S.dist = 46; S.pitch = 0.55; $('oDir').checked = false; lapLoad(); } else { let f; try { f = localStorage.getItem('tr.incOpen') || undefined; localStorage.removeItem('tr.incOpen'); } catch (e) { } setMode(location.hash === '#rec' ? 'rec' : 'live', f); }   // 전략 화면의 사고 기록에서 고른 사고를 바로 연다
 </script>
 </body>
 </html>
