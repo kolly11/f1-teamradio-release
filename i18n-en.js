@@ -4775,6 +4775,8 @@ window.TR_EN = {
 "용어 풀이": "Glossary",
 "「자세히 보기」를 누르면 랩과 코너별 표가 더 나옵니다.": "\"Full view\" adds the tables by lap and by corner.",
 "자세히 보기에서 나오는 표 (이름은 가상)": "Tables in Full view (made-up names)",
+"시험해 볼 선택지": "Optional experiment",
+": 뒤가 미끄러지거나 뒤타이어가 많이 닳을 때만 나오는 파란 표시 카드입니다. 디퍼렌셜 온 스로틀을 10%씩, 80%까지 낮춰 봅니다. 1번 카드를 먼저 해 본 뒤에 시험하고, 느려지면 되돌리세요.": ": the card with a blue label, shown only when the rear slides or the rear tyres wear fast. It lowers the on-throttle differential 10% at a time, to 80% at most. Try card 1 first, and go back if it is slower.",
 "셋업 분석 화면": "Setup analysis view",
 "▼ 사용 중": "▼ using",
 "▲ 충전 중": "▲ charging",
