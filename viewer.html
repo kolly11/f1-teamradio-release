@@ -207,7 +207,7 @@
     <button id="fitBtn" title="누를 때마다 바뀝니다. 한눈에 보기 = 라이브 타이밍을 스크롤 없이 한 화면에 맞춤 · 크게 보기 = 글자와 카드를 크게, 아래로 스크롤">화면</button>
     <a class="nav" href="/guide" target="_blank" title="처음 쓰는 분을 위한 사용법 (새 탭)" style="font-size:14px;padding:3px 10px">? 사용법</a>
     <button id="helpBtn"title="과거 기록 파일이 어디에 있고 어떻게 불러오는지">기록 파일 경로 안내</button>
-    <label class="sub" style="cursor:pointer" id="dirLbl" title="레코더가 꺼져 있을 때: Pits n' Giggles 의 data 폴더나 TeamRadio 의 laps 폴더를 선택"><input type="file" id="dir" webkitdirectory multiple style="display:none"><span class="pill">📁 기록 폴더 열기</span></label>
+    <label class="sub" style="cursor:pointer" id="dirLbl" title="레코더가 꺼져 있을 때: TeamRadio 의 laps 폴더를 선택"><input type="file" id="dir" webkitdirectory multiple style="display:none"><span class="pill">📁 기록 폴더 열기</span></label>
     <label class="sub" style="cursor:pointer"><input type="file" id="imp" accept=".json,.zip,.gz" multiple style="display:none"><span class="pill">받은 파일 불러오기</span></label>
   </header>
   <div id="pgLive" class="page" style="display:none"><div id="liveBox"><div class="sub" style="padding:40px;text-align:center">텔레메트리를 기다리는 중…</div></div></div>
@@ -1383,15 +1383,14 @@ function pathHelpHtml(open){
   if(S.remote) return '';
   const nOwn=H.list.filter(x=>x.src==='own').length, nPng=H.list.filter(x=>x.src==='png').length, code=s=>`<code style="background:var(--surface2);padding:1px 5px;border-radius:4px;word-break:break-all">${esc(s)}</code>`;
   const now = OFF
-    ? `<p><b>지금 상태</b>: 프로그램(TeamRadio.exe)이 꺼져 있어 폴더를 직접 골라야 합니다. 불러온 기록: 이 프로그램 ${nOwn}개 · Pits n' Giggles ${nPng}개.</p>`
-    : `<p><b>지금 자동으로 불러오는 경로</b><br>① 이 프로그램의 녹화: ${code(H.lapsDir||'TeamRadio\\laps')} — 세션 ${nOwn}개<br>② Pits n' Giggles 기록: ${H.pngDir?code(H.pngDir):'<span class="warn">설정되지 않음</span>'} — 세션 파일 ${nPng}개</p>`;
-  const body=`<p><b>먼저 알아둘 점</b><br>F1 25 / F1 26 게임은 주행 데이터(텔레메트리)를 파일로 남기지 않습니다. 게임이 달리는 동안 보내는 UDP 데이터를 <b>그때 켜져 있던 프로그램이 받아 저장한 파일</b>만 과거 기록으로 볼 수 있습니다. 그래서 TeamRadio(또는 Pits n' Giggles)를 켜지 않고 달린 세션은 나중에 불러올 수 없습니다.</p>${now}
-    <p><b>1. 이 프로그램으로 녹화한 기록</b> (Pits n' Giggles 없이도 됨)<br>위치: TeamRadio 폴더 안의 ${code('laps')} 폴더. 프로그램을 켜고 달린 세션이 ${code('laps\\날짜_시각_트랙_세션\\')} 로 자동 저장되고, 다음에 켜면 자동으로 다시 불러옵니다. 랩 타임라인·TURN·BOOST/OT/SM 분석은 이 기록에서만 됩니다.</p>
-    <p><b>2. Pits n' Giggles 기록</b> (쓰는 사람만)<br>위치: Pits n' Giggles 가 저장하는 ${code('data')} 폴더 (그 안에 ${code('날짜\\race-info\\*.json')}).<br>경로 지정: TeamRadio 폴더의 ${code('settings.txt')} 에 ${code('png-data=C:\\경로\\data')} 한 줄을 적고 프로그램을 다시 실행. 적지 않으면 ${code('바탕화면\\data')} 를 찾습니다.</p>
-    <p><b>3. 다른 사람에게 받은 기록</b><br>· 「세션 기록」의 <b>📤 내보내기</b>로 만든 zip 을 받았으면: 오른쪽 위 「받은 파일 불러오기」로 zip 을 그대로 고릅니다(압축을 풀지 않아도 됨). 폴더를 직접 넣으려면 압축을 풀고, 나온 폴더를 통째로 내 ${code('laps')} 폴더 안에 넣은 뒤 새로고침. 「세션 기록」과 「랩 비교 분석」 양쪽에 자동으로 나타납니다.<br>· 랩 파일(.json)도 「받은 파일 불러오기」로 불러옵니다. 받은 랩은 내 기록 폴더에 저장되어 다음에도 남아 있습니다.</p>
-    <p><b>3-1. 내 기록을 다른 사람에게 줄 때</b><br>「세션 기록」에서 세션을 고르고 오른쪽 위 <b>📤 내보내기</b> → 이름을 적고 저장 → 만들어진 zip 파일을 보냅니다.</p>
-    <p><b>4. 프로그램을 켜지 않고 볼 때</b><br>${code('viewer.html')} 을 직접 열고 오른쪽 위 「📁 기록 폴더 열기」에서 ${code('laps')} 폴더 또는 Pits n' Giggles 의 ${code('data')} 폴더를 선택합니다 (열 때마다 다시 선택).</p>
-    <p><b>불러올 수 없는 것</b><br>게임이 직접 남기는 파일 — ${code('문서\\My Games\\F1 25')} 폴더의 리플레이·세이브 등은 게임 전용 형식이라 읽을 수 없습니다. 과거 기록은 위 1·2번 폴더에 있는 것만 볼 수 있습니다.</p>
+    ? `<p><b>지금 상태</b>: 프로그램(TeamRadio.exe)이 꺼져 있어 폴더를 직접 골라야 합니다. 불러온 기록: ${nOwn+nPng}개.</p>`
+    : `<p><b>지금 자동으로 불러오는 경로</b><br>${code(H.lapsDir||'TeamRadio\\laps')} — 세션 ${nOwn}개</p>`;
+  const body=`<p><b>먼저 알아둘 점</b><br>F1 25 / F1 26 게임은 주행 데이터(텔레메트리)를 파일로 남기지 않습니다. 게임이 달리는 동안 보내는 UDP 데이터를 <b>그때 켜져 있던 프로그램이 받아 저장한 파일</b>만 과거 기록으로 볼 수 있습니다. 그래서 TeamRadio 를 켜지 않고 달린 세션은 나중에 불러올 수 없습니다.</p>${now}
+    <p><b>1. 이 프로그램으로 녹화한 기록</b><br>위치: TeamRadio 폴더 안의 ${code('laps')} 폴더. 프로그램을 켜고 달린 세션이 ${code('laps\\날짜_시각_트랙_세션\\')} 로 자동 저장되고, 다음에 켜면 자동으로 다시 불러옵니다. 랩 타임라인·TURN·BOOST/OT/SM 분석은 이 기록에서만 됩니다.</p>
+    <p><b>2. 다른 사람에게 받은 기록</b><br>· 「세션 기록」의 <b>📤 내보내기</b>로 만든 zip 을 받았으면: 오른쪽 위 「받은 파일 불러오기」로 zip 을 그대로 고릅니다(압축을 풀지 않아도 됨). 폴더를 직접 넣으려면 압축을 풀고, 나온 폴더를 통째로 내 ${code('laps')} 폴더 안에 넣은 뒤 새로고침. 「세션 기록」과 「랩 비교 분석」 양쪽에 자동으로 나타납니다.<br>· 랩 파일(.json)도 「받은 파일 불러오기」로 불러옵니다. 받은 랩은 내 기록 폴더에 저장되어 다음에도 남아 있습니다.</p>
+    <p><b>2-1. 내 기록을 다른 사람에게 줄 때</b><br>「세션 기록」에서 세션을 고르고 오른쪽 위 <b>📤 내보내기</b> → 이름을 적고 저장 → 만들어진 zip 파일을 보냅니다.</p>
+    <p><b>3. 프로그램을 켜지 않고 볼 때</b><br>${code('viewer.html')} 을 직접 열고 오른쪽 위 「📁 기록 폴더 열기」에서 ${code('laps')} 폴더를 선택합니다 (열 때마다 다시 선택).</p>
+    <p><b>불러올 수 없는 것</b><br>게임이 직접 남기는 파일 — ${code('문서\\My Games\\F1 25')} 폴더의 리플레이·세이브 등은 게임 전용 형식이라 읽을 수 없습니다. 과거 기록은 위의 laps 폴더에 있는 것만 볼 수 있습니다.</p>
     <p><b>앞으로 기록을 남기려면</b><br>게임 → 설정 → 텔레메트리 설정에서 UDP 텔레메트리를 켜고, 달리기 전에 TeamRadio 를 실행해 두세요. 프로그램 창에 「게임 데이터 수신 중」이 뜨면 그 세션은 ${code('laps')} 폴더에 자동 저장됩니다.</p>`;
   if(open==='body') return body;
   return `<details class="sub" style="margin-top:10px;line-height:1.6"${open?' open':''}><summary style="cursor:pointer;color:var(--text)">📂 과거 기록을 불러오는 경로</summary>${body}</details>`;
@@ -1408,7 +1407,7 @@ async function loadSessions(){
   renderHistList();
 }
 // "Monza Short Qualifying" -> ["Monza", "Short Qualifying"] (the track is the longest known track name the label starts with)
-// Pits n' Giggles files are named the other way round ("Short Qualifying Monza"), so the track is looked for at both ends.
+// Older imported files are named the other way round ("Short Qualifying Monza"), so the track is looked for at both ends.
 function splitLabel(label, trackLast){ const n=String(label||'').trim(), lo=n.toLowerCase();
   for(const t of TRACK_NAMES){ const tt=t.replace(/_/g,' '), tl=tt.toLowerCase(); if(lo===tl||lo.startsWith(tl+' ')) return [tt, n.slice(tt.length).trim()]; }
   for(const t of TRACK_NAMES){ const tt=t.replace(/_/g,' '), tl=tt.toLowerCase(); if(lo.endsWith(' '+tl)) return [tt, n.slice(0,n.length-tt.length).trim()]; }
@@ -1426,8 +1425,8 @@ function renderHistList(){
   const b1=base.filter(x=>!ft||x.track===ft), yc=countBy(b1,x=>x.type), fy=fillSel('hType',[...yc.keys()].sort((a,b)=>a.localeCompare(b)).map(k=>[k,k+' ('+yc.get(k)+')']),'전체 세션');
   const b2=b1.filter(x=>!fy||x.type===fy), dc=countBy(b2,x=>x.date.slice(0,10)), fd=fillSel('hDate',PER_OPTS.concat([...dc.keys()].sort().reverse().map(k=>[k,k+' ('+dc.get(k)+')'])),'전체 날짜');
   const items=b2.filter(x=>inPeriod(x.date.slice(0,10),fd));
-  $('hList').innerHTML = `<div class="sub" style="margin-bottom:4px">${items.length}개 세션 · ★ = 이 프로그램이 직접 기록 · PnG = Pits n' Giggles 저장 파일</div>` +
-    items.slice(0,600).map(x=>`<div class="hrow ${H.sel===x.src+':'+x.f?'on':''}" data-k="${esc(x.src+':'+x.f)}"><b>${esc(x.label)}</b>${x.jic?'<span class="tag">중간저장</span>':''}<br><span class="sub">${esc(x.date)} · ${x.src==='own'?'★ 직접 기록':'PnG'}</span></div>`).join('');
+  $('hList').innerHTML = `<div class="sub" style="margin-bottom:4px">${items.length}개 세션 · ★ = 이 프로그램이 직접 기록</div>` +
+    items.slice(0,600).map(x=>`<div class="hrow ${H.sel===x.src+':'+x.f?'on':''}" data-k="${esc(x.src+':'+x.f)}"><b>${esc(x.label)}</b>${x.jic?'<span class="tag">중간저장</span>':''}<br><span class="sub">${esc(x.date)} · ${x.src==='own'?'★ 직접 기록':'예전 기록'}</span></div>`).join('');
 }
 for(const id of ['hTrack','hType','hDate','hJic']) $(id).addEventListener('change', renderHistList);
 $('hList').addEventListener('click', async e=>{ const it=e.target.closest('.hrow'); if(!it) return; H.sel=it.dataset.k; renderHistList();
@@ -1437,7 +1436,7 @@ $('hList').addEventListener('click', async e=>{ const it=e.target.closest('.hrow
     H.sess = src==='own' ? j : normPng(j); H.driver=null; renderSession(H.sess, $('hDetail'), false, 'driver'); }
   catch(err){ $('hDetail').innerHTML='<div class="card warn">오류: '+esc(err.message)+'</div>'; } });
 
-// per-lap battery figures stored by Pits n' Giggles (snapshot taken when each lap ends)
+// per-lap battery figures stored in older imported files (snapshot taken when each lap ends)
 function addPngErs(laps, info){
   const pl=new Map(); for(const p of info||[]) pl.set(p['lap-number'],p);
   for(const l of laps){ const p=pl.get(l.n); if(!p||!p['ers-stats']) continue; const e=p['ers-stats'], cs=p['car-status-data']||{}, cap=cs['ers-max-capacity']||4e6, q=pl.get(l.n-1), qs=q&&q['car-status-data'];
@@ -1980,7 +1979,7 @@ async function initRec(){
   const counts=new Map(); for(const x of H.list){ if(x.jic) continue; const t=trackOf(x.label); if(t) counts.set(t,(counts.get(t)||0)+1); }
   const sel=$('rTrack'), prev=sel.value||R.track; const arr=[...counts.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
   sel.innerHTML=arr.map(([t,n])=>`<option value="${t}">${t.replace(/_/g,' ')} (${n}세션)</option>`).join('');
-  if(!arr.length){ $('rProg').textContent=''; $('rLaps').querySelector('tbody').innerHTML=''; $('recMain').innerHTML='<div id="recEmpty" style="padding:60px 20px;text-align:center;color:var(--text2)">'+(OFF?'저장된 기록을 불러오지 않았습니다.<br><br>오른쪽 위 <b>「📁 기록 폴더 열기」</b>를 눌러 Pits n\' Giggles 의 <b>data</b> 폴더(또는 백업 폴더)나 TeamRadio 의 <b>laps</b> 폴더를 선택하세요.<br>파일은 이 컴퓨터 안에서만 읽습니다.<br><br><b>매번 고르지 않으려면</b> 바탕화면의 <b>TeamRadio</b> 바로가기(TeamRadio.exe)로 실행하세요. 기록 폴더를 자동으로 불러옵니다.':'저장된 세션 기록이 없습니다.')+'<div style="text-align:left;max-width:760px;margin:20px auto 0">'+pathHelpHtml(true)+'</div></div>'; return; }
+  if(!arr.length){ $('rProg').textContent=''; $('rLaps').querySelector('tbody').innerHTML=''; $('recMain').innerHTML='<div id="recEmpty" style="padding:60px 20px;text-align:center;color:var(--text2)">'+(OFF?'저장된 기록을 불러오지 않았습니다.<br><br>오른쪽 위 <b>「📁 기록 폴더 열기」</b>를 눌러 TeamRadio 의 <b>laps</b> 폴더를 선택하세요.<br>파일은 이 컴퓨터 안에서만 읽습니다.<br><br><b>매번 고르지 않으려면</b> 바탕화면의 <b>TeamRadio</b> 바로가기(TeamRadio.exe)로 실행하세요. 기록 폴더를 자동으로 불러옵니다.':'저장된 세션 기록이 없습니다.')+'<div style="text-align:left;max-width:760px;margin:20px auto 0">'+pathHelpHtml(true)+'</div></div>'; return; }
   if(arr.some(x=>x[0]===prev)) sel.value=prev; else { const latest=H.list.find(x=>!x.jic&&trackOf(x.label)); if(latest) sel.value=trackOf(latest.label); }
   if(sel.value!==R.track || !R.rows.length) loadTrackRows(sel.value); else renderRecList();
 }
@@ -2060,7 +2059,7 @@ async function renderRec(){
   const d=(x,y)=>(x>0&&y>0)?`<span class="${y-x>0?'lossT':'gainT'}">${sgn((y-x)/1000)}</span>`:'–';
   const nTel=S.index.length, tk=R.track.replace(/_/g,' '), nTrack=S.index.filter(m=>String(m.track||'').replace(/_/g,' ')===tk).length;
   box.innerHTML=`<div style="display:flex;flex-direction:column;gap:12px">
-    <div class="card" id="telNote" style="margin:0"><b>이 화면은 섹터 시간만 저장된 기록(Pits n' Giggles 등)의 비교입니다.</b> 이런 기록에는 스로틀 · 브레이크 · 시점별 ERS 값이 들어 있지 않아 재생 중 그래프로 보여 줄 수 없습니다.<br>
+    <div class="card" id="telNote" style="margin:0"><b>이 화면은 섹터 시간만 저장된 기록의 비교입니다.</b> 이런 기록에는 스로틀 · 브레이크 · 시점별 ERS 값이 들어 있지 않아 재생 중 그래프로 보여 줄 수 없습니다.<br>
       TeamRadio 를 켜고 달린 세션은 모든 드라이버 · 모든 랩이 저장되어 <b>「텔레메트리 랩 비교」</b>에서 재생 시점의 ERS · 스로틀 · 브레이크를 그래프로 볼 수 있습니다.
       <div class="row" style="margin-top:8px"><button id="goTel">텔레메트리 랩 비교 열기</button><span class="sub">${nTel?`저장된 텔레메트리 랩 ${nTel}개${nTrack?` · 이 트랙 ${nTrack}개`:' · 이 트랙의 랩은 아직 없음'}`:'아직 녹화된 랩이 없습니다 — TeamRadio 를 켠 채로 한 세션을 달리면 자동으로 쌓입니다'}</span></div></div>
     <div class="lapcards"><div class="card"><div class="sub"><span class="sw" style="background:var(--a)"></span>A · 기준 랩</div><div class="big">${fmtT(la.ms)}</div><div class="sub">${info(a)}</div></div>
@@ -2221,7 +2220,7 @@ $('rPut').addEventListener('click', e=>{ const b=e.target.closest('button'); if(
   if(!r){ alert(b.dataset.me==='1'?'이 범위에는 내 기록이 없습니다.':'이 범위에는 기록이 없습니다.'); return; } R[b.dataset.w]=r.id; R['p'+b.dataset.w]=true; pickRecDefault(); renderRecList(); renderRec(); });
 $('rAuto').addEventListener('click', ()=>{ R.pA=R.pB=false; pickRecDefault(); renderRecList(); renderRec(); });
 $('rLaps').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; R[b.dataset.w]=b.dataset.id; R['p'+b.dataset.w]=true; renderRecList(); renderRec(); });
-$('dir').addEventListener('change', async e=>{ const n=addLocalFiles(e.target.files); e.target.value=''; if(!n){ alert('이 폴더에서 세션 기록을 찾지 못했습니다. Pits n\' Giggles 의 data 폴더나 TeamRadio 의 laps 폴더를 선택하세요.'); return; }
+$('dir').addEventListener('change', async e=>{ const n=addLocalFiles(e.target.files); e.target.value=''; if(!n){ alert('이 폴더에서 세션 기록을 찾지 못했습니다. TeamRadio 의 laps 폴더를 선택하세요.'); return; }
   pollStatus(); R.cache.clear(); R.rows=[]; await loadIndex(); await loadSessions(); if(R.mode==='rec') initRec(); });
 window.addEventListener('resize', ()=>{ if(R.mode==='rec'&&H.page==='cmp') renderRec(); });
 if(!OFF) $('dirLbl').style.display='none';

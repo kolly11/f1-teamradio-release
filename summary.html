@@ -172,8 +172,8 @@ function renderList() {
   if (S.date && !from && !dates.includes(S.date)) S.date = '';
   $('selDate').innerHTML = '<option value="">전체 날짜 (' + byKind.length + '개)</option>' + Object.keys(PER).map(k => `<option value="${k}" ${k === S.date ? 'selected' : ''}>${PER[k][0]}</option>`).join('') + dates.map(d => `<option value="${d}" ${d === S.date ? 'selected' : ''}>${d} (${byKind.filter(x => x.date === d).length}개)</option>`).join('');
   const rows = byKind.filter(x => !S.date || (from ? x.date >= from : x.date === S.date)).slice(0, 400);
-  $('listInfo').textContent = rows.length ? 'TeamRadio = 이 프로그램이 저장한 기록 · PnG = 가져온 과거 기록' : '';
-  $('list').innerHTML = rows.length ? rows.map(x => `<div class="it ${S.cur && S.cur.id === x.id ? 'on' : ''}" data-id="${esc(x.id)}"><b>${esc(String(x.track).replace(/_/g, ' '))}</b><span class="tagk ${x.src === 'live' ? 'live' : x.kind}">${x.src === 'live' ? '지금 세션' : KIND[x.kind]}</span><small>${x.date} ${x.time} · ${esc(String(x.type || '').replace(/_/g, ' '))}${x.auto ? ' · 자동 저장' : ''}</small><small>${x.src === 'own' ? 'TeamRadio' : x.src === 'png' ? 'PnG' : ''}</small></div>`).join('')
+  $('listInfo').textContent = '';
+  $('list').innerHTML = rows.length ? rows.map(x => `<div class="it ${S.cur && S.cur.id === x.id ? 'on' : ''}" data-id="${esc(x.id)}"><b>${esc(String(x.track).replace(/_/g, ' '))}</b><span class="tagk ${x.src === 'live' ? 'live' : x.kind}">${x.src === 'live' ? '지금 세션' : KIND[x.kind]}</span><small>${x.date} ${x.time} · ${esc(String(x.type || '').replace(/_/g, ' '))}${x.auto ? ' · 자동 저장' : ''}</small><small>${x.src === 'own' ? 'TeamRadio' : x.src === 'png' ? '예전 기록' : ''}</small></div>`).join('')
     : S.list.length ? '<div class="note">고른 트랙 · 기간에 맞는 세션이 없습니다.</div>' : '<div class="note">저장된 세션이 없습니다. 레이스나 퀄리파잉을 한 번 끝내면 여기에 나타납니다.</div>';
 }
 $('kindSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.kind = b.dataset.k; localStorage.setItem('tr.sum.kind', S.kind); renderList(); };
@@ -486,7 +486,7 @@ window.addEventListener('resize', () => { if (S.M) { const M = S.M, F = M.cars.f
   await loadList();
   const want = new URLSearchParams(location.search).get('s');
   const first = (want && S.list.find(x => x.id === want)) || S.list.find(x => x.src === 'live') || S.list.find(x => x.kind === 'r') || S.list[0];
-  if (first) openSession(first); else $('main').innerHTML = '<div class="card empty"><b>저장된 세션이 없습니다</b><br>레이스나 퀄리파잉을 주행하면 자동으로 저장되고, 끝난 뒤 여기에서 요약을 볼 수 있습니다.<br>Pits n\' Giggles 로 저장해 둔 과거 기록(바탕화면 data 폴더)도 이 목록에 함께 나타납니다.</div>';
+  if (first) openSession(first); else $('main').innerHTML = '<div class="card empty"><b>저장된 세션이 없습니다</b><br>레이스나 퀄리파잉을 주행하면 자동으로 저장되고, 끝난 뒤 여기에서 요약을 볼 수 있습니다.</div>';
   setInterval(() => { if (!S.cur || S.cur.src !== 'live') loadList(); }, 30000);
 })();
 fetch('version.txt').then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (v) { document.querySelector('.brand').insertAdjacentHTML('beforeend', ' <small style="font-weight:400;letter-spacing:0;opacity:.6">v' + esc(v) + '</small>'); document.title += ' v' + v; } }).catch(() => {});
