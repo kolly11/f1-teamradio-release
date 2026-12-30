@@ -838,7 +838,7 @@ function draw() {
       // 브레이킹 보드: 파란 판에 남은 거리. 실제 자리를 아는 트랙은 그 자리에, 모르면 추정한 자리에. 가까이서는 3D 판이 보이므로 이름표를 뺀다
       for (const b of (G.boards || [])) { if (G.real && GLon && Math.hypot(b.x - CAMV.pos[0], b.z - CAMV.pos[2]) < 45) continue; sign(b.i, b.txt, '#5aa9ff', b.side, G.real ? b : null); }
     }
-    let tn = bd.real ? '트랙의 폭 · 높낮이 · 연석 · 바닥 · 방호벽 · 나무 자리와 브레이킹 보드(파란 숫자)는 게임 속 트랙에서 재 둔 값입니다. 건물과 나무의 생김새는 단순하게 그린 것입니다.' : bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : '트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로, 브레이킹 보드(파란 100 · 200 · 300)는 크게 감속하는 코너가 굽기 시작하는 곳에서 거꾸로 잰 것이라 실제 트랙과 다를 수 있습니다.'; { const E = trackEnv(D.meta.track); tn += ' 배경은 ' + ({ day: '주간', dusk: '해 질 녘', night: '야간' })[E.tm] + (E.note ? ' · ' + E.note : '') + ' 으로 그렸습니다(실제 그랑프리 기준, 게임에서 고른 시간대와 다를 수 있음).'; } putT($('trkNote'), tn); }
+    let tn = bd.real ? '트랙의 폭 · 높낮이 · 연석 · 바닥 · 방호벽 · 나무 자리와 브레이킹 보드(파란 숫자)는 게임 속 트랙에서 재 둔 값입니다. 건물은 자리와 대략의 크기만 맞고, 모양 · 높이 · 용도는 실제와 다를 수 있습니다. 나무의 생김새도 단순하게 그린 것입니다.' : bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : '트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로, 브레이킹 보드(파란 100 · 200 · 300)는 크게 감속하는 코너가 굽기 시작하는 곳에서 거꾸로 잰 것이라 실제 트랙과 다를 수 있습니다.'; { const E = trackEnv(D.meta.track); tn += ' 배경은 ' + ({ day: '주간', dusk: '해 질 녘', night: '야간' })[E.tm] + (E.note ? ' · ' + E.note : '') + ' 으로 그렸습니다(실제 그랑프리 기준, 게임에서 고른 시간대와 다를 수 있음).'; } putT($('trkNote'), tn); }
   // 지나온 길 (+ 이후 경로는 옅게)
   const fut = $('oFut').checked && !D.meta.live;
   if (GLon) glDraw(D, st, fr, bd, W, H, scn);
@@ -1619,7 +1619,9 @@ $('flip').onclick = () => { S.flip = !S.flip; S.yaw = -S.yaw; S.rel = -S.rel; S.
   cv.addEventListener('wheel', e => { e.preventDefault(); S.dist = Math.max(5, Math.min(900, S.dist * (e.deltaY < 0 ? 1 / 1.18 : 1.18))); schedule(); }, { passive: false }); }
 // 영상 저장: 3D 화면(차 · 이름표 · 입력 표시 포함)을 처음부터 끝까지 재생하면서 파일로 만든다
 let REC = null;
-function recFrame() { if (!REC) return; const a = $('gl'), b = $('cv'), x = REC.x, c = REC.c; x.fillStyle = '#16181d'; x.fillRect(0, 0, c.width, c.height); if (a.style.visibility !== 'hidden' && a.width) x.drawImage(a, 0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); }
+function recFrame() { if (!REC) return; const a = $('gl'), b = $('cv'), x = REC.x, c = REC.c; x.fillStyle = '#16181d'; x.fillRect(0, 0, c.width, c.height); if (a.style.visibility !== 'hidden' && a.width) x.drawImage(a, 0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+  // 받는 사람이 건물 모양을 실제로 믿지 않게 영상에도 적는다 (4.80)
+  if (GLX.scn && $('oScn').checked) { const k = c.width / Math.max(1, b.clientWidth || c.width); x.font = Math.round(11 * k) + 'px ' + F; x.textAlign = 'right'; x.textBaseline = 'alphabetic'; const t = L2('기록으로 다시 그린 3D · 건물 모양은 실제와 다를 수 있음', '3D redrawn from the recording · buildings may differ from the real ones'); x.lineWidth = 3 * k; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(t, c.width - 8 * k, c.height - 7 * k); x.fillStyle = '#d5d8de'; x.fillText(t, c.width - 8 * k, c.height - 7 * k); } }
 function recStop() { if (!REC) return; const R = REC; REC = null; S.playing = false; if (S.spdBack) { $('spd').value = S.spdBack; S.spdBack = null; } $('play').textContent = '▶ 재생'; $('recBtn').textContent = '● 영상 저장'; $('recBtn').classList.remove('on'); try { R.mr.stop(); } catch (e) { } }
 $('recBtn').onclick = () => {
   if (REC) { recStop(); return; }
