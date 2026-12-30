@@ -2411,9 +2411,10 @@ window.renderProgress=renderProgress;
 $('pgSel').addEventListener('change',()=>{ PG.pick=$('pgSel').value; renderProgress(); });
 
 // ---- 3D 분석: 지금 비교 중인 두 랩을 3D 화면(/incident?lap=1)에 넘긴다
-window.lap3dData = () => S.cmp;
+// 4.79: 퀄리파잉 · 레이스 분석 안의 3D 는 그 화면에서 고른 두 랩을 받는다 (w = 묻는 3D 창)
+window.lap3dData = w => w && window.rv3Of && rv3Of(w) ? RV3.cmp : S.cmp;
 // AI 제안(coach.js 카드가 계산한 것)을 3D 에도 넘긴다. 제안 랩을 A 로 놓고 보는 중에는 A 가 곧 제안이므로 넘기지 않는다
-window.lap3dCoach = () => { const el=$('coach'), c=S.cmp; if(!c||c.org) return {st:'no'}; if(el.__for!==c) return {st:'wait'}; if(el.__r) return el.__r3||(el.__r3={st:'ok',src:c,r:{lap:el.__r.r.lap,L:el.__r.L}}); return {st:el.__bad?'bad':'wait'}; };
+window.lap3dCoach = w => { if(w&&window.rv3Of&&rv3Of(w)) return {st:'no'}; const el=$('coach'), c=S.cmp; if(!c||c.org) return {st:'no'}; if(el.__for!==c) return {st:'wait'}; if(el.__r) return el.__r3||(el.__r3={st:'ok',src:c,r:{lap:el.__r.r.lap,L:el.__r.L}}); return {st:el.__bad?'bad':'wait'}; };
 (function(){ const fr=document.getElementById('l3d'), bt=document.getElementById('l3dOpen'); let last=null, pop=null;
   const wins=()=>[fr.contentWindow, pop&&!pop.closed?pop:null].filter(Boolean), each=(f,...a)=>{ for(const w of wins()) try{ if(w[f]) w[f](...a); }catch(e){} };
   const show=on=>{ fr.style.display=on?'block':'none'; if(on&&!fr.src) fr.src='/incident?lap=1'; bt.textContent=on?'3D 접기':'3D 로 보기'; if(on) window.lap3dNeed(); };
