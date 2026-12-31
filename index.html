@@ -2090,8 +2090,10 @@ window.addEventListener('resize', () => { if (colDrop.n && innerWidth !== colDro
 //  · gapRow: 앞차 · 뒷차와의 간격 한 줄 (레이스 = 트랙 위 시간 차, 퀄리파잉 = 최고 랩 차이). row = 순위표 안의 같은 차량, 없으면 생략
 //  · otBadge: OT(오버테이크 모드)를 받았는지 → ERS 줄에 붙인다
 //  · lapBadge: 퀄리파잉에서 지금 랩의 종류(OUT / FLYING / IN LAP) → 첫 줄에 붙인다
-function gapRow(row, cars, isRace, len) {
-  if (!row) return '';
+function gapRow(row, cars, isRace, len, why) {
+  // 순위표에서 이 드라이버의 차를 찾지 못해도 줄을 지우지 않고 이유를 적는다 (4.81)
+  if (!row) { const t = why ? LT('순위표가 아직 지난 세션이라 계산할 수 없습니다. 새 세션에서 차가 트랙에 나오면 바로 나옵니다', 'The standings still show the previous session. The gaps appear as soon as a car is on track in the new session') : LT('순위표에서 이 드라이버의 차를 찾지 못했습니다', 'This driver\'s car was not found in the standings'), n = '<span class="gapv"><span class="gs"><span class="fb">앞</span> <span class="dim">—</span></span><span class="gs"><span class="fb">뒤</span> <span class="dim">' + (why ? LT('지난 세션 표시 중', 'previous session') : '—') + '</span></span></span>', r = (x, k) => '<div class="kv gap' + k + '" title="' + t + '"><span>' + x + '</span>' + n + '</div>';
+    return r('<i class="hf">앞 / 뒤</i>', '') + (isRace ? r('<i class="hf">앞 / 뒤 배터리</i><i class="sf">⚡</i>', ' opt') : ''); }
   // 출발선 전 아웃랩(랩 거리 음수)도 트랙 위로 본다
   const AB = abbrs(cars), onTrk = c => c.pit !== 2 && c.ds !== 0 && c.ld != null && c.ld > -len && c.rs >= 2 && c.rs <= 3, W = c => ((c.ld % len) + len) % len;
   let fr = null, bk = null, dF = 0, dB = 0, track = false;
@@ -2173,7 +2175,7 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' + hvRow(c) +
       '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
-  $('teamInfo').textContent = resp.role === 'host' ? team.length + '명' : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
+  $('teamInfo').textContent = resp.role === 'host' ? LT(team.length + '명', team.length + (team.length > 1 ? ' drivers' : ' driver')) : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
   { const en = resp.engs || [], wt = resp.waiting || [], ti = $('teamInfo');
     if (wt.length) ti.textContent += (ti.textContent ? ' · ' : '') + '⚠ 자리 없음: ' + wt.join(', ');   // 드라이버 두 자리가 차서 들어오지 못한 드라이버
     if (en.length) ti.textContent += (ti.textContent ? ' · ' : '') + '엔지니어 ' + en.length + '명: ' + en.join(', ');
@@ -2191,7 +2193,7 @@ function teamPanel(resp, cars, s, x) {
     t.slot = 'D' + (ti + 1);   // 목록 순서대로 (방장 PC가 쉬는 중이면 서버가 목록에서 빼므로 달리는 드라이버가 D1부터)
     const sm = t.sum || {}, c = sm.car, on = t.online && sm.live;
     const nm = t.name || (c && c.name) || '드라이버';
-    const row = c && cars.find(k => k.mateId === t.id);
+    const held = !!(resp.view && resp.view.held), row = c && !held && cars.find(k => k.mateId === t.id) || null;   // 지난 세션 화면을 붙잡고 있을 때는 그 숫자로 계산하지 않는다 (4.81)
     let h = '<div class="mate' + (t.id === resp.viewId ? ' viewing' : '') + '"><h3><span class="dot' + (on ? ' on' : '') + '"></span><span class="nm" title="' + esc(nm) + (t.id === resp.self ? ' (이 PC)' : '') + '">' + esc(nm) + '</span>' +
       '<span class="tag tm">' + t.slot + '</span>' + (t.id === resp.self ? '<span class="tag me">이 PC</span>' : '') + '<span class="sp"></span>' +
       (t.id === resp.viewId ? '<span class="tag tm rf" title="지금 이 드라이버 기준으로 화면을 보고 있습니다">기준</span>' : '<button class="sm" data-view="' + esc(t.id) + '" title="이 드라이버 기준으로 화면 보기">선택</button>') + '</h3>';
@@ -2204,7 +2206,7 @@ function teamPanel(resp, cars, s, x) {
       c.isPlayer = true;
       h += '<div class="kv"><span>' + (TRACKS[sm.track] || '트랙') + ' · ' + (TYPES[sm.type] || '') + '</span><span><b>P' + c.pos + '</b> · ' + c.lap + '랩</span></div>' + lapBadge(c, sm.type >= 15 && sm.type <= 17) +
         '<div class="kv"><span>전랩 / 최고</span><span>' + lapT(c.last) + ' / <span class="green">' + lapT(c.best) + '</span></span></div>' +
-        gapRow(row, cars, sm.type >= 15 && sm.type <= 17, s ? s.trackLength : 0) +
+        gapRow(row, cars, sm.type >= 15 && sm.type <= 17, s ? s.trackLength : 0, held) +
         '<div class="kv"><span>타이어</span><span>' + tyreHtml(c) + '</span></div>' +
         '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
         '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
@@ -2276,7 +2278,7 @@ function render(resp) {
     const c = cars.find(k => k.team === tc.team && k.num === tc.num && (t.id === resp.viewId ? k.isPlayer : !k.isPlayer));
     if (!c) return;
     c.mate = t.name || tc.name || '팀원'; c.mateId = t.id;
-    if (t.id === resp.viewId) return;
+    if (t.id === resp.viewId || st.held) return;   // 지난 세션 표에 새 세션 값을 섞지 않는다 (4.81)
     ['tsN', 'tsU', 'tsG', 'tsW', 'cu', 'cuf', 'tyre', 'age', 'ers', 'ersMode', 'fuel', 'wear', 'dmg', 'otA', 'otOn', 'otL', 'tt', 'tya', 'bt', 'hv', 'hl', 'hc', 'hx'].forEach(k => { if (tc[k] !== undefined) c[k] = tc[k]; });
   });
 
