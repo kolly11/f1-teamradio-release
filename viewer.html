@@ -1172,9 +1172,16 @@ $('refMate').addEventListener('click',async()=>{ const b=$('refMate'), k=$('sess
   }catch(e){ refSay('팀메이트의 랩을 읽지 못했습니다.',true); } b.disabled=false; });
 $('refFile').addEventListener('click',()=>$('refImp').click());
 $('refSel').addEventListener('change',e=>{ const m=allMeta().find(x=>x.file===e.target.value); if(m){ MATE.setRef(m.track,m.file); refUse(m); } });
-async function refLoad(files){ if(!files.length) return; if(R.mode!=='tel') setMode('tel'); if(H.page!=='cmp') showPage('cmp'); refSay('파일을 불러오는 중…'); $('refFile').disabled=true;
+async function refLoad(files){ if(!files.length) return; if(H.page==='cmp'&&(R.mode==='rr'||R.mode==='rq')&&typeof rvOpen!=='undefined') return rvImport(files); if(R.mode!=='tel') setMode('tel'); if(H.page!=='cmp') showPage('cmp'); refSay('파일을 불러오는 중…'); $('refFile').disabled=true;
   const r=await MATE.load(files); $('refFile').disabled=false; S.cache.clear(); for(const m of r.laps){ const l=MATE.mem.get(m.file); if(l){ S.imported=S.imported.filter(x=>x.meta.file!==m.file); S.imported.push(l); } } await loadIndex();
   const top=MATE.best(r.laps), a=top&&(allMeta().find(m=>m.file===top.file)||top); if(a){ MATE.setRef(a.track,a.file); await refUse(a); } if(r.err.length) refSay((a?$('refMsg').innerHTML+'<br>':'')+r.err.map(esc).join('<br>'),!a); }
+// 퀄리파잉 분석 · 레이스 분석을 보다가 파일을 불러오면 그 세션을 바로 분석한다 (4.82)
+async function rvImport(files){ const k0=R.mode==='rr'?'r':'q', say=(k,t)=>{ RV[k].msg=t; }; RV.busy++; $('suMain').innerHTML=`<div class="card">${say2('파일을 불러오는 중…','Loading the file…')}</div>`;
+  let r; try{ r=await MATE.load(files); }catch(e){ r={laps:[],err:[String(e.message||e)]}; } S.cache.clear(); for(const m of r.laps){ const l=MATE.mem.get(m.file); if(l){ S.imported=S.imported.filter(x=>x.meta.file!==m.file); S.imported.push(l); } } await loadIndex();
+  const k=rvOpen(r.laps,k0)||'', er=r.err.map(esc).join('<br>'), n=r.laps.length;
+  say(k||k0,(k?(k!==k0?(k==='q'?say2('레이스가 아니라 퀄리파잉 기록이라 퀄리파잉 분석으로 열었습니다.','This file is a qualifying recording, so it was opened in Qualifying analysis.'):say2('퀄리파잉이 아니라 레이스 기록이라 레이스 분석으로 열었습니다.','This file is a race recording, so it was opened in Race analysis.')):say2(`받은 랩 ${n}개를 불러와 열었습니다.`,`Loaded ${n} received lap${n>1?'s':''}.`))
+    :n?say2(`<b>받은 랩 ${n}개를 저장했지만 분석할 수 없습니다.</b> 레이스 분석에는 한 드라이버의 랩이 3개 이상 필요합니다. 보낸 사람에게 세션 기록의 「내보내기」로 만든 zip 을 받으세요.`,`<b>Saved ${n} received lap${n>1?'s':''}, but that is not enough to analyse.</b> Race analysis needs at least 3 laps by one driver. Ask the sender for the zip made with "Export" in Session records.`):'')+(er?(n?'<br>':'')+er:''));
+  if(k&&k!==k0) setMode(k==='r'?'rr':'rq'); else rvMount(k0); }
 $('refImp').addEventListener('change',e=>{ const f=[...e.target.files]; e.target.value=''; refLoad(f); }); MATE.drop(refLoad);
 $('laps').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; S[b.dataset.w]=b.dataset.f; select(); });
 $('sess').addEventListener('change', ()=>{ $('drvF').value=''; renderLaps(); }); $('drvF').addEventListener('change', renderLaps); $('lapSort').addEventListener('change', renderLaps); $('lapPick').addEventListener('change', renderLaps);
