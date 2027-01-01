@@ -944,11 +944,13 @@ const FPS = { l: 0, a: [], v: 0, bad: 0 };
 function fpsMark(now) { const e = now - FPS.l; FPS.l = now; if (!(e > 0 && e < 1500)) { FPS.a = []; FPS.s = 0; return; } FPS.a.push(e); FPS.s = (FPS.s || 0) + e; if (FPS.a.length < 30 && !(FPS.a.length >= 5 && FPS.s > 600)) return; const av = FPS.a.reduce((p, q) => p + q, 0) / FPS.a.length; FPS.a = []; FPS.s = 0; FPS.v = Math.round(1000 / av); FPS.bad = FPS.v < (GLX.lite ? 56 : 50) ? FPS.bad + 1 : 0; if (FPS.bad >= (GLX.lite ? 1 : 3) && !document.hidden) { FPS.bad = 0; GLX.q = Math.max(GLX.lite ? 0.34 : 0.5, (GLX.q || 1) * (GLX.lite ? 0.88 : 0.8)); } }
 let raf = 0; function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 
-// ---------------------------------------------------------------- 랩 비교 3D: 랩 비교 화면에서 넘겨받은 두 랩(A = 기준, B = 내 랩)을 트랙 위에 올린다
+// ---------------------------------------------------------------- 랩 비교 3D: 랩 비교 화면에서 넘겨받은 두 랩(A = 기준, B = 비교할 랩)을 트랙 위에 올린다
 const AICOL = '#b8f53d';
 const LAP = { aiMode: ['off', 'line', 'car'].includes(localStorage.getItem('tr.lapAi')) ? localStorage.getItem('tr.lapAi') : 'line', ai: null, aiSt: 'no', prof: null, profKey: '', src: null, sync: localStorage.getItem('tr.lapSync') === 'time' ? 'time' : 'dist', R: null, L: 0, corners: [], pieces: [], cur: -2, edge: null };
 function lapHost() { try { if (window.parent !== window && parent.lap3dData) return parent; } catch (e) { } try { if (window.opener && opener.lap3dData) return opener; } catch (e) { } return null; }
-function lapLoad() { const h = lapHost(), c = h ? h.lap3dData(window) : null; if (!c || !c.lapA || !c.lapB || !c.lapA.x || !c.lapB.x) { LAP.src = null; S.data = null; $('lapList').innerHTML = ''; $('iTitle').textContent = '3D 분석'; $('iBody').className = 'sub'; $('iBody').textContent = '랩 비교 화면에서 두 랩을 고르세요.'; schedule(); return; } LAP.src = c; S.tNow = 0; LAP.ai = null; lapAi(); lapBuild(); }
+function lapLoad() { const h = lapHost(), c = h ? h.lap3dData(window) : null; if (!c || !c.lapA || !c.lapB || !c.lapA.x || !c.lapB.x) { LAP.src = null; S.data = null; $('lapList').innerHTML = ''; $('iTitle').textContent = '3D 분석'; $('iBody').className = 'sub'; $('iBody').textContent = '랩 비교 화면에서 두 랩을 고르세요.'; schedule(); return; }
+  const D = S.data, o = LAP.src, ds = D && D.meta.lapMode && o && o.lapA.meta.track === c.lapA.meta.track && D.cars[0] && D.cars[0].d.dist, q = ds ? frameAt(D, S.tNow) : null, m = q ? ds[q.i] + (ds[Math.min(ds.length - 1, q.i + 1)] - ds[q.i]) * q.f : 0;   // 같은 트랙에서 랩만 바꾸면 보던 지점을 그대로 둔다 (4.84)
+  LAP.src = c; S.tNow = 0; LAP.ai = null; lapAi(); lapBuild(); if (m > 30 && LAP.R) { S.tNow = Math.max(0, Math.min(S.data.t1, LAP.R[0].ts[Math.max(0, Math.min(LAP.L, Math.round(m)))] / 1000)); LAP.cur = -2; schedule(); } }
 window.lapLoad = lapLoad;
 // 4.37 AI 제안: 랩 비교 화면이 계산해 둔 제안 랩을 받아 세 번째 차(주행선)로 올린다
 function lapAi() { const h = lapHost(); let r = null; try { r = h && h.lap3dCoach ? h.lap3dCoach(window) : null; } catch (e) { } LAP.aiSt = r ? r.st : 'no'; if (r && r.st === 'ok' && r.src === LAP.src) { if (LAP.ai !== r) { LAP.ai = r; return true; } } return false; }
@@ -1026,7 +1028,7 @@ const lapXZ = (k, i) => { const R = LAP.R[k], q = Math.max(0, Math.min(LAP.L, Ma
 const lapLossCol = (v, a) => { const f = Math.min(1, Math.abs(v) / 0.05); return Math.abs(v) < 0.004 ? `rgba(150,156,166,${a})` : v > 0 ? `rgba(${Math.round(150 + 105 * f)},${Math.round(110 - 40 * f)},${Math.round(104 - 40 * f)},${a})` : `rgba(${Math.round(110 - 40 * f)},${Math.round(170 + 60 * f)},${Math.round(120 - 10 * f)},${a})`; };
 function lapInfo(ci) {   // 오른쪽 칸: 두 랩과 지금 코너에서의 차이 · 고칠 점
   const src = LAP.src; if (!src) return; const a = src.lapA.meta, b = src.lapB.meta, gap = (b.lapTimeMs - a.lapTimeMs) / 1000, f0 = v => Math.round(v);
-  let h = `<table class="t3"><tbody><tr><td><span class="ca">A · 기준</span></td><td class="nm">${esc(a.driver || '')}${a.lap ? ' L' + a.lap : ''}</td><td><b>${lapT(a.lapTimeMs / 1000)}</b></td></tr><tr><td><span class="cb">B · 내 랩</span></td><td class="nm">${esc(b.driver || '')}${b.lap ? ' L' + b.lap : ''}</td><td><b>${lapT(b.lapTimeMs / 1000)}</b></td></tr><tr><td>B − A</td><td></td><td><b class="${gap > 0 ? 'lossT' : 'gainT'}">${(gap >= 0 ? '+' : '−') + Math.abs(gap).toFixed(3)}</b></td></tr></tbody></table>`;
+  let h = `<table class="t3"><tbody><tr><td><span class="ca">A · 기준</span></td><td class="nm">${esc(a.driver || '')}${a.lap ? ' L' + a.lap : ''}</td><td><b>${lapT(a.lapTimeMs / 1000)}</b></td></tr><tr><td><span class="cb">${L2('B · 비교', 'B · compared')}</span></td><td class="nm">${esc(b.driver || '')}${b.lap ? ' L' + b.lap : ''}</td><td><b>${lapT(b.lapTimeMs / 1000)}</b></td></tr><tr><td>B − A</td><td></td><td><b class="${gap > 0 ? 'lossT' : 'gainT'}">${(gap >= 0 ? '+' : '−') + Math.abs(gap).toFixed(3)}</b></td></tr></tbody></table>`;
   const c = LAP.corners[ci];
   if (!c) { const top = LAP.corners.map((x, k) => ({ x, k })).filter(o => o.x.loss > 0.02).sort((p, q) => q.x.loss - p.x.loss).slice(0, 4), win = LAP.corners.map((x, k) => ({ x, k })).filter(o => o.x.loss < -0.02).sort((p, q) => p.x.loss - q.x.loss).slice(0, 2), row = o => `<button class="hitb" data-lk="${o.k}"><span>${esc(o.x.name)} <span class="sub">${esc(o.x.diag || '')}</span></span><b class="${o.x.loss > 0 ? 'lossT' : 'gainT'}">${(o.x.loss >= 0 ? '+' : '−') + Math.abs(o.x.loss).toFixed(3)}</b></button>`;
     if (top.length) h += '<div class="secn">B 가 많이 잃는 코너 (누르면 이동)</div>' + top.map(row).join(''); if (win.length) h += '<div class="secn">B 가 더 빠른 코너</div>' + win.map(row).join(''); }
@@ -1485,7 +1487,7 @@ function repText(o) {   // 손해를 한 줄로
 }
 async function repOpen() {
   const D = S.data; if (!D || D.meta.live || D.meta.lapMode || !D.cars.length || !D.n) return; const m = D.meta, h = D.hits[D.hk], t = h ? h.t : D.tHit, AJ = D.hits.length ? allJudge(D)[D.hk] : null, F = AJ && AJ.J ? faultCar(AJ.J) : null, A = D.cars.find(c => h && c.i === h.a) || D.cars[0], B = D.cars.find(c => h && c.i === h.b) || D.cars.find(c => c !== A);
-  let ses = null; try { const r = await fetch('/api/session?f=' + encodeURIComponent(m.session || ''), { cache: 'no-cache' }); if (r.ok) ses = await r.json(); } catch (e) { } if (S.data !== D) return;
+  let ses = null; try { const r = await fetch('/api/session?f=' + encodeURIComponent(m.session || ''), { cache: 'no-cache' }); if (r.ok) ses = MATE.sess(await r.json(), m.session || ''); } catch (e) { } if (S.data !== D) return;
   const mine = D.cars.find(c => c.me && (c === A || c === B)), me = mine || (F === A ? B : F === B ? A : null), who = F && F !== me ? F : me && (me === A ? B : A) || null, w = repWhere(D, A, t), el = $('rep');
   const opt = (sel, z) => '<option value="">' + z + '</option>' + D.cars.map(c => `<option value="${c.i}"${c === sel ? ' selected' : ''}>${esc(c.name)}${tnm(c) ? ' · ' + esc(tnm(c)) : ''}</option>`).join('');
   el.innerHTML = `<div class="rbx"><div class="rh"><b>${L2('신고 자료 만들기', 'Incident report')}</b><button data-x="1">${L2('닫기', 'Close')}</button></div>
@@ -1547,8 +1549,10 @@ function liveLoop(now) { const D = S.data; if (S.mode === 'live' && D && D.meta.
     LV.clk = !(Math.abs(e) < 1) ? to : LV.clk + dt * (1 + Math.max(-0.12, Math.min(0.12, e * 1.5))); S.tNow = Math.max(D.t0, Math.min(D.t1, LV.clk)); draw(); } requestAnimationFrame(liveLoop); }
 requestAnimationFrame(liveLoop); pollLive(); setInterval(pollLive, 2000);   // 끊겼을 때 다시 시작
 if (window.TR_MATE) for (const a of document.querySelectorAll('header .mainnav a.nav')) { const b = a.getAttribute('href'); if (b === '/') continue; const i = b.indexOf('#'); a.href = (i < 0 ? b : b.slice(0, i)) + '?mate=' + window.TR_MATE + (i < 0 ? '' : b.slice(i)); }
+// 저장된 사고의 내 차 이름: 그랑프리에서는 게임이 선수 이름을 보내므로 본인 ID 로 바꿔 보여 준다 (4.84). 저장된 파일은 그대로 둔다
+function incName(m) { if (!m || m.nz || m.live || !Array.isArray(m.cars)) return m; m.nz = 1; const c = m.cars.find(x => x.i === m.player); if (c && MATE.REAL.has(c.name)) { const id = MATE.idOf({ isPlayer: true, session: m.session, driver: c.name, carIdx: c.i }); if (id !== c.name) { c.n0 = c.name; c.name = id; } } return m; }
 async function loadList() {
-  S.listErr = ''; $('hStat').textContent = SRC; try { const r = await fetch('/api/incident/list', { cache: 'no-cache' }); if (!r.ok) { S.listErr = whyFail(r); throw r; } const txt = await r.text(); const out = []; for (const line of txt.split('\n')) { if (!line.trim()) continue; try { out.push(JSON.parse(line)); } catch (e) { } } S.list = out.filter(m => !onlyCut(m)).reverse(); S.all = S.list; mateFill(); } catch (e) { S.list = []; }
+  S.listErr = ''; $('hStat').textContent = SRC; try { if (!MATE.who.at) { MATE.who.at = 1; await MATE.whoLoad(); } const r = await fetch('/api/incident/list', { cache: 'no-cache' }); if (!r.ok) { S.listErr = whyFail(r); throw r; } const txt = await r.text(); const out = []; for (const line of txt.split('\n')) { if (!line.trim()) continue; try { out.push(incName(JSON.parse(line))); } catch (e) { } } S.list = out.filter(m => !onlyCut(m)).reverse(); S.all = S.list; mateFill(); } catch (e) { S.list = []; }
   const ss = [...new Set(S.list.map(m => m.session))], sel = $('fSess'), pv = sel.value; sel.innerHTML = '<option value="">모든 세션 (' + S.list.length + '건)</option>' + ss.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join(''); if (ss.includes(pv)) sel.value = pv;
   fillFilters(); renderList();
 }
@@ -1614,7 +1618,7 @@ function markBar(D) {
 }
 async function openInc(f) {
   S.sel = f; renderList(); mateSync(); if (!S.scene) S.scnKey = null;
-  try { const j = await (await fetch('/api/incident/get?f=' + encodeURIComponent(f))).json(); const D = prep(j); S.data = D; S.tNow = Math.max(D.t0, D.tHit - 3); S.playing = false; $('play').textContent = '▶ 재생';
+  try { const j = await (await fetch('/api/incident/get?f=' + encodeURIComponent(f))).json(); incName(j.meta); const D = prep(j); S.data = D; S.tNow = Math.max(D.t0, D.tHit - 3); S.playing = false; $('play').textContent = '▶ 재생';
     const a = D.cars[0], s = a ? carAt(a, frameAt(D, D.tHit)) : null; if (s) S.tgt = [s.x, s.y, s.z]; S.camCar = null; S.off = [0, 0]; if (S.cam === 'free') { S.dist = 70; S.pitch = 0.75; }
     $('iTitle').textContent = '사고 분석'; $('iBody').className = ''; $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; markBar(D); loadTrack(D); schedule();
   } catch (e) { $('iBody').innerHTML = '<p class="sub">사고 파일을 읽을 수 없습니다.</p>'; }

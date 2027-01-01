@@ -72,6 +72,7 @@
 </style>
 <script src="/i18n.js"></script>
 <script src="/strat.js"></script>
+<script src="/mate.js"></script>
 <script src="/report.js" defer></script>
 <link rel="stylesheet" href="theme.css">
 </head>
@@ -193,7 +194,7 @@ function fromOwn(j) {
     const f = c.fin, rs = f ? f.rs : c.result;
     const posHist = []; const grid = (f && f.grid) || c.grid || 0; if (grid) posHist.push({ lap: 0, pos: grid }); laps.forEach(l => { if (l.pos) posHist.push({ lap: l.n, pos: l.pos }); });
     const ev = []; const pen = f ? f.penT : c.penalties; if (pen) ev.push({ t: '+' + pen + '초 페널티', k: 'pen' }); if (c.warnings) ev.push({ t: '경고 ' + c.warnings + '회' + (c.ccWarn ? ' (코너 컷 ' + c.ccWarn + ')' : ''), k: 'warn' });
-    return { idx: c.idx, name: c.name, team: c.team, isPlayer: !!c.isPlayer, pos: (f && f.pos) || c.pos, grid, status: RS_OWN[rs] || '', best: (f && f.best) || c.best || 0, total: f ? f.total : 0, penT: pen || 0, penN: f ? f.penN : 0,
+    return { idx: c.idx, name: c.name, dn: c.dn || '', team: c.team, isPlayer: !!c.isPlayer, sent: !!c.rxMe, pos: (f && f.pos) || c.pos, grid, status: RS_OWN[rs] || '', best: (f && f.best) || c.best || 0, total: f ? f.total : 0, penT: pen || 0, penN: f ? f.penN : 0,
       pits: f ? f.pits : c.numPit, trap: c.topSpeed || 0, lapsDone: f ? f.laps : laps.length, laps, stints: stintsFromLaps(laps), posHist, events: ev, fuel0: null, fuelEnd: c.fuelLaps != null ? c.fuelLaps : null, harvLimit: null };
   });
   return { src: 'own', track: j.track, type: j.sessionType, kind: kindOf(j.sessionType || ''), date: j.date, totalLaps: j.totalLaps, weather: j.weather, trackTemp: j.trackTemp, airTemp: j.airTemp, ai: null, cars };
@@ -268,13 +269,14 @@ async function openSession(x, keep) {
   try {
     const url = x.src === 'live' ? '/api/live' : x.src === 'own' ? '/api/session?f=' + encodeURIComponent(x.f) : '/api/png?f=' + encodeURIComponent(x.f);
     const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json(); const M = enrich(x.src === 'png' ? fromPng(j) : fromOwn(j));
+    const j = await r.json(); if (x.src === 'own') { if (!MATE.who.at) { MATE.who.at = 1; await MATE.whoLoad(); } MATE.sess(j, x.f); }   // 본인 ID 로 보여 준다 (4.84)
+    const M = enrich(x.src === 'png' ? fromPng(j) : fromOwn(j));
     if (!M.track) M.track = x.track; if (!M.type) M.type = x.type; if (!M.date) M.date = x.date + ' ' + x.time;
     if (S.cur !== x) return;
     if (keep && document.activeElement && document.activeElement.closest('#main select')) { S.timer = setTimeout(() => openSession(x, true), 2000); return; }   // 드롭다운을 펼친 동안에는 다시 그리지 않는다
     const prevF = keep && S.M && S.focus != null ? S.focus : null, prevC = keep ? S.cmp : null;
     S.M = M;
-    const me = M.cars.find(c => c.isPlayer) || M.cars[0];
+    const me = M.cars.find(c => c.isPlayer) || M.cars.find(c => c.sent) || M.cars[0];
     S.focus = (prevF != null && M.cars.some(c => c.idx === prevF)) ? prevF : (me ? me.idx : null);
     S.cmp = (prevC != null && M.cars.some(c => c.idx === prevC)) ? prevC : null;
     render();
@@ -289,7 +291,7 @@ function render() {
   if (!F) { $('main').innerHTML = '<div class="card empty">이 세션에는 차량 기록이 없습니다.</div>'; return; }
   const race = M.kind === 'r', nCars = M.cars.length;
   $('hSess').textContent = String(M.track).replace(/_/g, ' ') + ' · ' + String(M.type).replace(/_/g, ' ');
-  const opt = (sel, none) => (none ? '<option value="">비교할 드라이버 선택…</option>' : '') + M.cars.map(c => `<option value="${c.idx}" ${c.idx === sel ? 'selected' : ''}>P${c.pos || '–'} ${esc(c.name)} — ${esc(c.team)}${c.isPlayer ? ' (나)' : ''}</option>`).join('');
+  const opt = (sel, none) => (none ? '<option value="">비교할 드라이버 선택…</option>' : '') + M.cars.map(c => `<option value="${c.idx}" ${c.idx === sel ? 'selected' : ''}>P${c.pos || '–'} ${esc(c.name)} — ${esc(c.team)}${c.isPlayer ? ' (나)' : c.sent ? ' (보낸 사람)' : ''}</option>`).join('');
   let h = `<section class="card"><div class="top"><h1>${esc(String(M.track).replace(/_/g, ' '))}</h1><span class="chip">${esc(String(M.type).replace(/_/g, ' '))}</span><span class="chip">${esc(String(M.date).slice(0, 16))}</span>
     ${M.weather ? `<span class="chip">${esc(M.weather)}${M.trackTemp != null ? ' · 노면 ' + M.trackTemp + '°C' : ''}</span>` : ''}${M.ai ? `<span class="chip">AI ${M.ai}</span>` : ''}${race && M.totalLaps ? `<span class="chip">${M.totalLaps}랩</span>` : ''}
     ${race && F.laps.length >= 3 ? '<button id="rpBtn" class="on">' + (window.TR_LANG === 'en' ? 'Race report' : '레이스 보고서') + '</button>' : ''}<label style="margin-left:auto"><span><i class="dotc" style="background:var(--us)"></i>분석할 드라이버</span><select id="selF">${opt(F.idx)}</select></label>
@@ -355,7 +357,7 @@ function render() {
     if (c === lead) return '<span class="dim">리더</span>'; if (lead.lapsDone - c.lapsDone > 0) return '+' + (lead.lapsDone - c.lapsDone) + ' LAP';
     return (c.total > 0 && lead.total > 0) ? sgn(c.total - lead.total) + '초' : '–'; };
   h += `<section class="card"><h2>최종 순위 <span>행을 누르면 그 드라이버를 분석합니다 · <span class="purple">보라</span> = 항목 최고</span></h2><div class="scroll"><table><thead><tr><th>P</th><th class="l">드라이버</th><th class="l">팀</th><th>${race ? '차이' : '1위와 차'}</th><th>베스트 랩</th>${race ? '<th>레이스 페이스</th>' : ''}<th>최고속도</th><th>트랩</th><th>ERS 사용</th><th>ERS 회수</th>${race ? '<th>출발</th><th>페널티</th><th class="l">타이어 전략</th>' : '<th title="그 마모 구간에서 달린 모든 랩 (무효 · 아웃 랩 포함)">랩 수</th>'}</tr></thead><tbody class="click" id="cls">
-    ${M.cars.map(c => `<tr data-i="${c.idx}" class="${c.idx === F.idx ? 'foc' : K && c.idx === K.idx ? 'cmp' : ''}"><td><b>${c.pos || '–'}</b></td><td class="l"><b>${esc(c.name)}</b>${c.isPlayer ? ' <span class="dim">(나)</span>' : ''}</td><td class="l dim">${esc(c.team)}</td><td>${gapOf(c)}</td>
+    ${M.cars.map(c => `<tr data-i="${c.idx}" class="${c.idx === F.idx ? 'foc' : K && c.idx === K.idx ? 'cmp' : ''}"><td><b>${c.pos || '–'}</b></td><td class="l"><b>${esc(c.name)}</b>${c.isPlayer ? ' <span class="dim">(나)</span>' : c.sent ? ' <span class="dim">(보낸 사람)</span>' : ''}${c.dn ? ` <span class="dim">${esc(c.dn)}</span>` : ''}</td><td class="l dim">${esc(c.team)}</td><td>${gapOf(c)}</td>
       <td class="${c.best && c.best === b0 ? 'purple' : ''}">${fmtT(c.best)}</td>${race ? `<td class="${c.pace && c.pace === mnPace ? 'purple' : ''}">${c.pace ? fmtT(Math.round(c.pace)) : '–'}<span class="small">클린 ${c.clean.length}랩</span></td>` : ''}
       <td class="${c.peak && c.peak === mxPeak ? 'purple' : ''}">${c.peak || '–'}</td><td class="${c.trap && c.trap === mxTrap ? 'purple' : ''}">${c.trap ? c.trap.toFixed(1) : '–'}</td>
       <td class="${c.dep && c.dep === mxDep ? 'purple' : ''}">${c.dep != null ? c.dep.toFixed(1) : '–'}</td><td class="${c.harv && c.harv === mxHarv ? 'purple' : ''}">${c.harv != null ? c.harv.toFixed(1) : '–'}</td>

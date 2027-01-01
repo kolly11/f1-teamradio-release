@@ -169,7 +169,7 @@ const SETUP = (() => {
 // ------------------------------------------------------------------ 화면 (랩 비교 분석 → 셋업 분석)
 const SUV = { key: '', busy: 0, live: null };
 const suRace = m => /race/i.test(m.sessionType || '') ? 'r' : /quali|shootout/i.test(m.sessionType || '') ? 'q' : 'p';
-function suLaps() { return allMeta().filter(m => m.valid !== false && !m.flashback && m.hasTel !== false && m.lapTimeMs > 40000 && m.trackLength > 1000); }
+function suLaps() { return allMeta().filter(m => !m.ai && m.valid !== false && !m.flashback && m.hasTel !== false && m.lapTimeMs > 40000 && m.trackLength > 1000); }
 async function suLive() {   // 지금 게임에서 받은 셋업 (내 차와 같은 방 팀원)
   try { const r = await fetch('/state', { cache: 'no-store' }); if (!r.ok) return []; const j = await r.json(); return (j.team || []).map(t => ({ name: (t.sum && t.sum.car && t.sum.car.name) || t.name || '', me: t.id === j.self, su: t.sum && t.sum.setup })).filter(t => t.su); } catch (e) { return []; }
 }
@@ -209,7 +209,7 @@ async function suCalc(q, live, gone) {
     use = use.slice(0, q.n); if (use.length < 3) return msg(say2(`분석하려면 이 조건의 정상 랩이 3개 이상 필요합니다. 지금 ${use.length}개입니다. 같은 셋업으로 5랩 이상 달리면 더 정확합니다.`, `At least 3 clean laps are needed for this selection (found: ${use.length}). Five or more laps with the same setup give better results.`));
     const mm = SETUP.med(use.map(m => m.lapTimeMs)), bd = {}; for (const m of pool) if (!me(m)) (bd[m.driver] = bd[m.driver] || []).push(m);
     // 비교 상대: 드라이버마다 빠른 랩 3개까지, 그 평균이 빠른 순
-    const rk = Object.values(bd).map(a => a.sort((x, y) => x.lapTimeMs - y.lapTimeMs).slice(0, 3)).map(a => ({ a, t: SETUP.mean(a.map(m => m.lapTimeMs)) })).sort((x, y) => x.t - y.t); if (!rk.length) return msg(say2('견줄 다른 드라이버의 랩이 없습니다. AI 나 다른 드라이버와 함께 달린 세션이 있어야 합니다.', 'There are no laps from other drivers to compare with. You need a session with AI cars or other drivers.'));
+    const rk = Object.values(bd).map(a => a.sort((x, y) => x.lapTimeMs - y.lapTimeMs).slice(0, 3)).map(a => ({ a, t: SETUP.mean(a.map(m => m.lapTimeMs)) })).sort((x, y) => x.t - y.t); if (!rk.length) return msg(say2('견줄 다른 사람의 랩이 없습니다. 이 트랙을 다른 사람과 함께 달린 세션이나, 팀원에게 받은 기록이 있어야 합니다. 게임 AI 는 페달을 밟는 방식이 사람과 달라 기준으로 쓰지 않습니다.', 'There are no laps by other people to compare with. You need a session driven with other people on this track, or a recording from a teammate. Game AI cars are not used because they work the pedals differently from a person.'));
     const load = async a => { const r = await Promise.all(a.map(m => getLap(m.file).catch(() => null))); return r.filter(l => l && SETUP.sane(l)); };
     const A = await load(use), B = []; let nd = 0, slowRef = false; for (const pass of [0, 1]) { for (const x of rk) { if (nd >= (pass ? 3 : 5) || gone()) break; if (!pass && x.t >= mm) break; const y = await load(x.a); if (y.length) { B.push(...y); nd++; } } if (nd) break; slowRef = true; } if (gone()) return null; use = A.map(l => l.meta); const ref = B.map(l => l.meta); if (A.length < 3 || !B.length) return msg(say2('랩 파일을 읽지 못했습니다.', 'Could not read the lap files.'));
     const lv = live.find(t => q.drv ? t.name === q.drv : t.me), tid = (use[0].trackId), cur = one ? SETUP.obj(s0) : lv && (lv.su.track == null || lv.su.track === tid) ? lv.su : null, from = one ? 'lap' : cur ? 'live' : '';
@@ -296,9 +296,9 @@ function setupShow(el, r, q, B) {
     else h += `<p class="sub" style="margin:0">${say2('아직 한 가지 셋업의 랩만 있습니다. 셋업을 바꿔 3랩 넘게 달리면 여기에 셋업마다 평균 랩 타임이 나란히 나와, 바꾼 것이 실제로 빨라졌는지 볼 수 있습니다.', 'There are laps with only one setup so far. Change the setup and drive 3 or more laps, and the average lap time of each setup appears here side by side.')}</p>`; h += '</div>'; }
   h += `<p class="sub" style="line-height:1.7">${r.from === 'lap' ? say2('지금 값은 랩에 저장된 셋업입니다.', 'Current values are the setup saved with the laps.') : r.from === 'live' ? say2('이 랩들에는 셋업이 저장되어 있지 않아, 지금 게임에 걸린 셋업을 지금 값으로 썼습니다. 그때와 셋업이 다르면 숫자가 맞지 않습니다.', 'These laps have no saved setup, so the setup currently loaded in the game is used as the current value. If it has changed since, the numbers do not apply.') : say2('이 랩들에는 셋업이 저장되어 있지 않아(4.37부터 저장) 바꿀 양만 적었습니다.', 'These laps have no saved setup (saved since 4.37), so only the amount to change is shown.')} ${r.slip >= 3 ? say2('앞뒤 균형은 게임이 보낸 타이어 미끄럼 각으로 봤습니다.', 'Balance is based on the tyre slip angles sent by the game.') : say2('앞뒤 균형은 같은 굽이에서 핸들을 얼마나 꺾었는지로 짐작했습니다.', 'Balance is estimated from how much steering is used for the same bend.')} ${say2('이 PC 에서 주행 기록만으로 계산한 참고값이며, 실제 효과는 달려 보고 확인해야 합니다. 온라인 상대의 셋업은 게임이 보내지 않아 볼 수 없습니다.', 'This is a guide calculated on this PC from driving data only; check the real effect on track. The game does not send the setups of online opponents.')}</p>`;
   el.innerHTML = h; suModeBind(el);
-  // 코너를 누르면 가장 빠른 비교 랩(A)과 내 평균에 가장 가까운 랩(B)을 텔레메트리 랩 비교로 연다
+  // 코너를 누르면 가장 빠른 비교 랩(A)과 내 평균에 가장 가까운 랩(B)을 랩 비교로 연다
   el.querySelectorAll('tr[data-x]').forEach(t => { t.onclick = async () => { const m = X.mean(r.use.map(z => z.lapTimeMs)), b = r.use.slice().sort((p, s) => Math.abs(p.lapTimeMs - m) - Math.abs(s.lapTimeMs - m))[0], a = r.ref.slice().sort((p, s) => p.lapTimeMs - s.lapTimeMs)[0], ap = r.rows[+t.dataset.x].g.apex;
-    S.A = a.file; S.B = b.file; setMode('tel'); for (const id of ['tTrack', 'tType', 'tDate']) $(id).value = ''; renderSessions(); $('sess').value = b.session; $('drvF').value = ''; await select(); if (window.lap3dSeek) lap3dSeek(Math.max(0, ap - 120)); }; });
+    await openPair(a.file, b.file); if (window.lap3dSeek) lap3dSeek(Math.max(0, ap - 120)); }; });
 }
 // ---- 처음 쓰는 사람도 읽을 수 있게 (4.73): 증상 그림 · 쉬운 말 · 게임 메뉴 위치 · 순서. 셋업 분석과 퀄리 · 레이스 분석이 같이 쓴다
 const suEasyOn = () => { try { return localStorage.getItem('tr.easy') !== '0'; } catch (e) { return true; } };

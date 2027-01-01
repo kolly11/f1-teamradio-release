@@ -330,7 +330,7 @@ function fillSelects() {
 // ---- 4.41 기준 바로 고르기: 팀메이트 · 받은 기록
 S.mateOn = localStorage.getItem('tr.cmp.mate') === '1'; S.refFile = ''; S.refIdx = [];
 function refOff(keep) { S.refFile = ''; if (!keep) { S.mateOn = false; localStorage.setItem('tr.cmp.mate', '0'); } S.key = ''; }
-async function refList() { try { const r = await fetch('/api/index', { cache: 'no-cache' }); if (!r.ok) return; const out = []; for (const l of (await r.text()).split('\n')) { if (l.indexOf('"file"') < 0) continue; try { const m = MATE.norm(JSON.parse(l)); if (m.rx) out.push(m); } catch (e) { } } S.refIdx = out.concat([...MATE.mem.values()].map(l => l.meta)); } catch (e) { } }
+async function refList() { try { await MATE.whoLoad(); const r = await fetch('/api/index', { cache: 'no-cache' }); if (!r.ok) return; const out = []; for (const l of (await r.text()).split('\n')) { if (l.indexOf('"file"') < 0) continue; try { const m = MATE.norm(JSON.parse(l)); if (m.rx && !m.ai) out.push(m); } catch (e) { } } S.refIdx = out.concat([...MATE.mem.values()].map(l => MATE.norm(l.meta))); } catch (e) { } }
 function refFill() { const s = $('refSel'), tr = S.info && S.info.track || '', o = MATE.options(S.refIdx, tr, '받은 기록 고르기 (' + tr.replace(/_/g, ' ') + ')'); if (s.dataset.o !== o.html) { s.dataset.o = o.html; s.innerHTML = o.html; } s.disabled = !o.n; if (s.value !== S.refFile) s.value = S.refFile; if (S.refFile && s.value !== S.refFile) { S.refFile = ''; s.value = ''; } }
 // 새 세션에서는 이 트랙에서 마지막에 쓴 받은 기록을 다시 기준으로 놓는다 (레이스는 상대 비교가 먼저라 직접 고를 때만)
 function refAuto() { const f = S.info.race ? '' : MATE.refs()[S.info.track]; S.refFile = f && !S.mateOn && S.refIdx.some(m => m.file === f && m.track === S.info.track) ? f : ''; }
@@ -542,7 +542,7 @@ async function refTick() {
   if (!l) { $('hStat').textContent = '내 랩을 기다리는 중'; if (!S.cmp || S.uid !== S.info.uid || !S.cmp.ref) wait('받은 기록 <b>' + esc(m.driver) + ' ' + fmtT(m.lapTimeMs) + '</b> 을 기준으로 잡았습니다.<br>한 랩을 처음부터 끝까지 달리면 바로 비교가 나타나고, 랩이 끝날 때마다 새로 바뀝니다.'); S.key = ''; return; }
   const key = ['ref', S.info.uid, S.us, S.refFile, n, l.ms].join('|');
   if (key !== S.key) { let A = S.refLap && S.refLap.f === S.refFile ? S.refLap.l : null;
-    if (!A) { if (MATE.mem.has(S.refFile)) A = MATE.mem.get(S.refFile); else { const r = await fetch('/api/lap?f=' + encodeURIComponent(S.refFile)); if (!r.ok) { $('hStat').textContent = '받은 랩 파일을 읽을 수 없습니다'; return; } A = await r.json(); } fixT(A); S.refLap = { f: S.refFile, l: A }; }
+    if (!A) { if (MATE.mem.has(S.refFile)) A = MATE.mem.get(S.refFile); else { const r = await fetch('/api/lap?f=' + encodeURIComponent(S.refFile)); if (!r.ok) { $('hStat').textContent = '받은 랩 파일을 읽을 수 없습니다'; return; } A = await r.json(); } if (A.meta) for (const k of ['driver', 'n0', 'dn', 'rx', 'rxMe', 'isPlayer']) if (m[k] !== undefined) A.meta[k] = m[k]; fixT(A); S.refLap = { f: S.refFile, l: A }; }
     const B = await getLive(S.us, n); if (!B) return; S.cmp = compare(A, B); S.cmp.ref = true; S.key = key; S.uid = S.info.uid; S.cursor = null; S.hot = -1; render(true); }
   $('hStat').textContent = S.info.live ? (S.lapU === 'auto' ? '랩이 끝날 때마다 자동 갱신' : '고른 랩으로 고정') : '끝난 세션의 기록';
 }
