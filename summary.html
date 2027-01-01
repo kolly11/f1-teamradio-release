@@ -15,6 +15,7 @@
   header { position: sticky; top: 0; z-index: 5; }
   .wrap { display: grid; grid-template-columns: var(--side, 320px) minmax(0, 1fr); gap: 14px; padding: 12px 16px 40px; align-items: start; position: relative; }
   .wrap > .rsz { left: -12px; top: 12px; bottom: 40px; }
+  @media (max-width: 1250px) { .nw { display: none; } }   /* 좁은 창에서는 글자를 줄이는 대신 덜 중요한 칸을 숨긴다 (4.88) */
   @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } .wrap > .rsz { display: none; } }
   .side { position: sticky; top: 62px; max-height: calc(100vh - 74px); display: flex; flex-direction: column; overflow: hidden; }
   .side .pad { padding: 10px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
@@ -35,7 +36,7 @@
   .top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 14px; }
   .top h1 { margin: 0; font-size: 26px; } .top .chip { color: var(--dim); font-size: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; }
   .top select { padding: 7px 10px; font-size: 15px; min-width: 220px; }
-  .top label { color: var(--dim); font-size: 13px; display: grid; gap: 3px; }
+  .top label { color: var(--dim); font-size: 13px; display: grid; gap: 3px; } .top .sels { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px 18px; }
   .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; padding: 14px; }
   .k { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-height: 128px; background: var(--panel2); }
   .k .lb { font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--dim); display: flex; justify-content: space-between; }
@@ -69,6 +70,8 @@
   .empty { padding: 60px 20px; text-align: center; color: var(--dim); line-height: 2; }
   .tog { margin-left: auto; font-size: 14px; color: var(--dim); font-weight: 400; display: flex; gap: 14px; } .tog label { cursor: pointer; }
   .small { font-size: 13px; color: var(--dim); display: block; }
+  /* 받은 파일 불러오기 (4.88) */
+  #sumImp { width: 100%; padding: 8px 10px; } #sumMsg { margin-top: 6px; line-height: 1.45; overflow-wrap: anywhere; } .it small.rx { color: var(--accent); overflow-wrap: anywhere; } .it small.w { grid-column: 1 / -1; } .it small.rx b { font-size: 12px; color: var(--green); margin-left: 6px; } .top .chip.rx { color: var(--accent); border-color: var(--accent); }
 </style>
 <script src="/i18n.js"></script>
 <script src="/strat.js"></script>
@@ -86,6 +89,7 @@
 <div class="wrap">
   <aside class="card side">
     <div class="pad">
+      <div id="impBox"><button id="sumImp" title="다른 사람이 「세션 기록 → 📤 내보내기」로 보낸 zip 파일을 불러와 그 세션을 분석합니다. 여러 개를 한꺼번에 고를 수 있고, 파일을 이 화면에 끌어다 놓아도 됩니다">📂 받은 파일 불러오기</button><input type="file" id="sumFile" accept=".zip,.json,.gz" multiple hidden><div class="small" id="sumMsg" style="display:none"></div></div>
       <div class="seg" id="kindSeg"><button data-k="">전체</button><button data-k="r">레이스</button><button data-k="q">퀄리파잉</button><button data-k="p">연습</button></div>
       <select id="selTrack" style="margin-bottom:4px" title="트랙"></select>
       <select id="selDate" title="기간 · 날짜"></select>
@@ -107,13 +111,29 @@ const sgn = (v, d = 3) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
 const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const TY = { S: ['Soft', '#f87171'], M: ['Medium', '#facc15'], H: ['Hard', '#e5e7eb'], I: ['Inter', '#4ade80'], W: ['Wet', '#60a5fa'], SS: ['Super Soft', '#c084fc'], '': ['?', '#94a3b8'] };
 const tyc = t => (TY[t] || TY[''])[1], tyn = t => (TY[t] || [t || '?'])[0];
-const DMG = ['프론트 윙(좌)', '프론트 윙(우)', '리어 윙', '플로어', '디퓨저', '사이드포드', '기어박스', '엔진'];
+const DMG = [['프런트 윙 왼쪽', 'Front wing left'], ['프런트 윙 오른쪽', 'Front wing right'], ['리어 윙', 'Rear wing'], ['플로어', 'Floor'], ['디퓨저', 'Diffuser'], ['사이드포드', 'Sidepod'], ['기어박스', 'Gearbox'], ['엔진', 'Engine']], dmgNm = k => L2(...DMG[k]);
+// 기어박스와 엔진은 달리기만 해도 몇 % 씩 닳는다. 데미지로 보지 않는다 (4.88)
+const dmgHit = (k, v) => v > 0 && (k < 6 || v >= 25), dmgOn = c => DMG.map((_, k) => k).filter(k => c.laps.some(l => l.dm && dmgHit(k, l.dm[k])));
 const DMGC = ['#fb923c', '#facc15', '#f87171', '#c084fc', '#60a5fa', '#4ade80', '#94a3b8', '#f472b6'];
 const RS_OWN = ['', '미출전', '주행 중', 'FINISHED', 'DNF', 'DSQ', '순위 없음', 'RETIRED'];
 const SESSTYPES = ['One_Shot_Sprint_Shootout', 'Short_Sprint_Shootout', 'Sprint_Shootout_1', 'Sprint_Shootout_2', 'Sprint_Shootout_3', 'One_Shot_Qualifying', 'Short_Qualifying', 'Qualifying_1', 'Qualifying_2', 'Qualifying_3', 'Short_Practice', 'Practice_1', 'Practice_2', 'Practice_3', 'Time_Trial', 'Race_2', 'Race_3', 'Race'];
+const RXNAME = new RegExp('^(.+?)_(' + SESSTYPES.join('|') + ')_(.+)$');
 const kindOf = t => /^Race/i.test(t) ? 'r' : /Qualifying|Shootout/i.test(t) ? 'q' : 'p';
 const KIND = { r: '레이스', q: '퀄리파잉', p: '연습 · TT' };
 
+const rkTx = r => r == null ? '–' : L2(r + '위', 'P' + r);
+const L2 = (ko, en) => window.TR_LANG === 'en' ? en : ko;
+const IMP = { busy: false, got: new Set() };   // got = 방금 받은 세션
+// 저장된 랩의 목록에서 읽는 것 (4.88): 본인 ID(다른 화면과 같은 이름으로 보이게), 세션마다 기록한 사람이 직접 달린 차. 먼저 끝내고 남의 차를 보고 있었으면 세션 기록에는 그 표시가 지워져 있지만 랩에는 남아 있다. 받은 기록에서는 그 사람이 보낸 사람이다
+const OWN = { p: null, w: null, key: '', car: {}, names: [] }, whoIs = () => OWN.w || (OWN.w = MATE.whoLoad());
+const ownCars = () => OWN.p || (OWN.p = (async () => { try {
+  await whoIs(); const r = await fetch('/api/index', { cache: 'no-cache' }); if (!r.ok) return; const L = [], nm = new Set();
+  for (const l of (await r.text()).split('\n')) { const d = /"driver":"([^"\\]+)"/.exec(l); if (d && !/"ai":(1|true)/.test(l)) nm.add(d[1]); if (/"(isPlayer|rxMe)":\s*(true|1)\b/.test(l)) try { L.push(JSON.parse(l)); } catch (e) { } }
+  MATE.gidFrom(L); for (const m of L) { MATE.norm(m); OWN.car[m.session] = m.carIdx; } OWN.names = [...nm].filter(n => !MATE.REAL.has(n) && !MATE.anon(n)).sort((a, b) => b.length - a.length);
+} catch (e) { } })());
+// 보낸 사람의 이름. 폴더 이름 끝의 「ID_qualifying」 「ID_27_604」 같은 꼬리표는 아는 ID 가 있으면 그 ID 로 적는다
+const rxP = n => n.replace(/[^\p{L}\p{N}_-]/gu, '_'), RXNOTE = /^(_(\d+|q\d?|quali(fying)?|race|sprint|practice|f?p\d?|tt|time_?trial|lap|best|퀄리(파잉)?|레이스|결승|연습))+$/i;
+const rxWho = x => { const t = MATE.who.rs[x.f] || x.rx; return OWN.names.find(n => t === n || t === rxP(n) || t.startsWith(rxP(n) + '_') && RXNOTE.test(t.slice(rxP(n).length))) || t; };
 const S = { list: [], kind: localStorage.getItem('tr.sum.kind') || '', date: '', cur: null, M: null, focus: null, cmp: null, clean: false, timer: 0 };
 
 // ------------------------------------------------------------------ 다른 PC의 기록을 이 PC에 저장 (엔지니어 PC에는 기록이 남지 않으므로)
@@ -145,19 +165,20 @@ $('pullBtn').addEventListener('click', async () => {
 pullPoll();
 
 // ------------------------------------------------------------------ 세션 목록
-function splitLabel(label) { for (const t of SESSTYPES) if (label === t || label.startsWith(t + '_')) return [t, label.slice(t.length + 1)]; for (const t of SESSTYPES) if (label.endsWith('_' + t)) return [t, label.slice(0, -t.length - 1)]; return ['', label]; }
+function splitLabel(label) { for (const t of SESSTYPES) if (label === t || label.startsWith(t + '_')) return [t, label.slice(t.length + 1)]; for (const t of SESSTYPES) if (label.endsWith('_' + t)) return [t, label.slice(0, -t.length - 1)];
+  const m = RXNAME.exec(label); return m ? [m[2], m[1], m[3]] : ['', label]; }   // 받은 기록 (4.88): 전에는 종류를 몰라 모두 「연습」에 들어갔다
 async function loadList() {
   const out = [];
   try {
     const j = await (await fetch('/api/sessions', { cache: 'no-cache' })).json();
-    for (const f of j.own || []) { const m = /^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)_(.+)$/.exec(f); if (!m) continue; const [type, track] = splitLabel(m[6]);
-      out.push({ id: 'own:' + f, src: 'own', f, date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, type, track, kind: kindOf(type) }); }
+    for (const f of j.own || []) { const m = /^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)_(.+)$/.exec(f); if (!m) continue; const [type, track, rx] = splitLabel(m[6]);
+      out.push({ id: 'own:' + f, src: 'own', f, rx: rx || '', date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, type, track, kind: kindOf(type) }); }
     for (const p of j.png || []) { const m = /([^\/]+)_(\d{4})_(\d\d)_(\d\d)_(\d\d)_(\d\d)_(\d\d)\.json$/.exec(p.f); if (!m) continue; const [type, rest] = splitLabel(m[1]); if (!type) continue;
       out.push({ id: 'png:' + p.f, src: 'png', f: p.f, date: `${m[2]}-${m[3]}-${m[4]}`, time: `${m[5]}:${m[6]}`, type, track: rest.replace(/_Just_in_case$/i, ''), auto: /Just_in_case/i.test(rest), kind: kindOf(type) }); }
   } catch (e) {}
   out.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time) || (a.src === 'own' ? -1 : 1));
   try { const l = await (await fetch('/api/live', { cache: 'no-store' })).json(); if (l && l.cars && l.cars.length && l.track) out.unshift({ id: 'live', src: 'live', date: (l.date || '').slice(0, 10), time: (l.date || '').slice(11, 16), type: l.sessionType, track: l.track, kind: kindOf(l.sessionType || '') }); } catch (e) {}
-  S.list = out; renderList();
+  S.list = out; renderList(); { const k = out.map(x => x.f).join(); if (k !== OWN.key) { OWN.key = k; OWN.p = null; } if (out.some(x => x.rx)) ownCars().then(renderList); }
 }
 function renderList() {
   document.querySelectorAll('#kindSeg button').forEach(b => { b.className = b.dataset.k === S.kind ? 'on' : ''; const n = S.list.filter(x => !b.dataset.k || x.kind === b.dataset.k).length;
@@ -174,7 +195,7 @@ function renderList() {
   $('selDate').innerHTML = '<option value="">전체 날짜 (' + byKind.length + '개)</option>' + Object.keys(PER).map(k => `<option value="${k}" ${k === S.date ? 'selected' : ''}>${PER[k][0]}</option>`).join('') + dates.map(d => `<option value="${d}" ${d === S.date ? 'selected' : ''}>${d} (${byKind.filter(x => x.date === d).length}개)</option>`).join('');
   const rows = byKind.filter(x => !S.date || (from ? x.date >= from : x.date === S.date)).slice(0, 400);
   $('listInfo').textContent = '';
-  $('list').innerHTML = rows.length ? rows.map(x => `<div class="it ${S.cur && S.cur.id === x.id ? 'on' : ''}" data-id="${esc(x.id)}"><b>${esc(String(x.track).replace(/_/g, ' '))}</b><span class="tagk ${x.src === 'live' ? 'live' : x.kind}">${x.src === 'live' ? '지금 세션' : KIND[x.kind]}</span><small>${x.date} ${x.time} · ${esc(String(x.type || '').replace(/_/g, ' '))}${x.auto ? ' · 자동 저장' : ''}</small><small>${x.src === 'own' ? 'TeamRadio' : x.src === 'png' ? '예전 기록' : ''}</small></div>`).join('')
+  $('list').innerHTML = rows.length ? rows.map(x => `<div class="it ${S.cur && S.cur.id === x.id ? 'on' : ''}" data-id="${esc(x.id)}"><b>${esc(String(x.track).replace(/_/g, ' '))}</b><span class="tagk ${x.src === 'live' ? 'live' : x.kind}">${x.src === 'live' ? '지금 세션' : KIND[x.kind]}</span><small${x.rx ? ' class="w"' : ''}>${x.date} ${x.time} · ${esc(String(x.type || '').replace(/_/g, ' '))}${x.auto ? ' · 자동 저장' : ''}</small>${x.rx ? `<small class="rx w">${L2('받은 기록', 'Received')} · ${esc(rxWho(x))}${IMP.got.has(x.f) ? `<b>${L2('방금 받음', 'new')}</b>` : ''}</small>` : `<small>${x.src === 'own' ? 'TeamRadio' : x.src === 'png' ? '예전 기록' : ''}</small>`}</div>`).join('')
     : S.list.length ? '<div class="note">고른 트랙 · 기간에 맞는 세션이 없습니다.</div>' : '<div class="note">저장된 세션이 없습니다. 레이스나 퀄리파잉을 한 번 끝내면 여기에 나타납니다.</div>';
 }
 $('kindSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.kind = b.dataset.k; localStorage.setItem('tr.sum.kind', S.kind); renderList(); };
@@ -182,20 +203,40 @@ $('selDate').onchange = e => { S.date = e.target.value; renderList(); };
 $('selTrack').onchange = e => { S.track = e.target.value; renderList(); };
 $('list').onclick = e => { const el = e.target.closest('.it'); if (el) openSession(S.list.find(x => x.id === el.dataset.id)); };
 
+// ------------------------------------------------------------------ 받은 파일 불러오기 (4.88)
+async function sumImport(files) {
+  files = [...(files || [])]; if (!files.length || IMP.busy) return; IMP.busy = true; const b = $('sumImp'), tx = b.textContent; b.disabled = true; b.textContent = L2('불러오는 중…', 'Loading…'); impMsg('');
+  let r; try { r = await MATE.load(files); } catch (e) { r = { laps: [], err: [String(e.message || e)] }; }
+  const ids = new Set(r.laps.map(m => m.session)), err = r.err.map(e => `<span class="red">${esc(e)}</span>`); if (ids.size) await loadList();
+  b.disabled = false; b.textContent = tx; $('sumFile').value = ''; IMP.busy = false;
+  const got = S.list.filter(x => x.src === 'own' && ids.has(x.f)), lost = [...ids].some(id => !got.some(x => x.f === id));
+  // 랩 파일(.json)에는 그 랩만 있고 세션 전체의 결과가 없다
+  if (lost) err.unshift(r.laps.some(m => String(m.file).startsWith('import:')) ? L2('랩 파일로는 세션을 요약할 수 없습니다. 「랩 비교 분석」에서 불러오세요.', 'A lap file cannot be summarised. Load it on the “Lap analysis” page.') : L2('랩만 들어 있는 파일이라 세션을 요약할 수 없습니다. 랩은 저장했으니 「랩 비교 분석」에서 볼 수 있습니다. 세션 전체는 보낸 사람이 「세션 기록 → 📤 내보내기」로 만든 zip 을 받으면 됩니다.', 'This file only contains laps, so the session cannot be summarised. The laps were saved: see the “Lap analysis” page. For the whole session ask the sender for the zip made with “History → 📤 Export”.'));
+  if (got.length) { const x = got[0]; IMP.got = new Set(got.map(y => y.f));
+    if (S.kind && S.kind !== x.kind) S.kind = ''; if (S.track && S.track !== x.track.replace(/_/g, ' ')) S.track = ''; S.date = '';   // 고른 조건이 새로 받은 세션을 가리지 않게
+    err.unshift(`<b class="green">${got.length > 1 ? L2(`세션 ${got.length}개를 불러왔습니다. 목록에서 골라 보세요.`, `${got.length} sessions loaded. Pick one in the list.`) : L2('불러왔습니다.', 'Loaded.')}</b>`);
+    impMsg(err.join('<br>')); await openSession(x); const el = document.querySelector('#list .it.on'); if (el) $('list').scrollTop = el.offsetTop - $('list').offsetTop - ($('list').clientHeight - el.offsetHeight) / 2; return; }
+  impMsg(err.length ? err.join('<br>') : L2('파일에 불러올 기록이 없습니다.', 'There is nothing to load in this file.'));
+}
+function impMsg(h) { const m = $('sumMsg'); m.innerHTML = h; m.style.display = h ? '' : 'none'; }
+// 다른 PC의 기록을 보는 동안에는 이 PC에 저장해도 목록에 나오지 않으므로 숨긴다
+if (window.TR_MATE) $('impBox').style.display = 'none'; else { $('sumImp').onclick = () => $('sumFile').click(); $('sumFile').onchange = e => sumImport(e.target.files); MATE.drop(sumImport); }
+
 // ------------------------------------------------------------------ 기록을 공통 형태로 바꾸기
-function stintsFromLaps(laps) { const st = []; let cur = null;
-  for (const l of laps) { if (!cur || l.tyre !== cur.tyre || (l.age != null && cur.lastAge != null && l.age < cur.lastAge)) { cur = { from: l.n, to: l.n, tyre: l.tyre }; st.push(cur); } cur.to = l.n; cur.lastAge = l.age; }
+function stintsFromLaps(laps) { const st = []; let cur = null, p = null;   // 한 랩만 달리고 같은 종류의 새 타이어로 바꾸면 나이가 그대로다 (4.88)
+  for (const l of laps) { if (!cur || l.tyre !== cur.tyre || (l.age != null && p.age != null && (l.age < p.age || l.age === p.age && p.pit && l.pit))) { cur = { from: l.n, to: l.n, tyre: l.tyre }; st.push(cur); } cur.to = l.n; p = l; }
   return st; }
 function fromOwn(j) {
   const cars = (j.cars || []).map(c => {
     const laps = (c.laps || []).filter(l => l.ms > 0).map(l => ({ n: l.n, ms: l.ms, s1: l.s1, s2: l.s2, s3: l.s3, valid: l.valid, pit: l.pit, tyre: l.tyre || '', age: l.age,
       wr: l.wr || null, wmax: l.wr ? Math.max(...l.wr) : (l.w != null ? l.w : null), fuel: l.fuel != null ? l.fuel : null, fl: l.fl != null ? l.fl : null, pk: l.pk || null, pos: l.pos || null, dm: l.dm || null,
-      dep: l.ers ? l.ers.dep : null, harv: l.ers ? l.ers.harv : null, sc: l.sc || 0 }));
+      dep: l.ers && (l.ers.dep >= 1 || l.ers.dep > 0.11 && l.ers.harv >= 1) ? l.ers.dep : null, harv: l.ers && (l.ers.dep >= 1 || l.ers.dep > 0.11 && l.ers.harv >= 1) ? l.ers.harv : null, sc: l.sc || 0 }));   // 1 MJ 미만 = 값이 지워진 뒤에 저장된 랩이라 기록 없음으로 본다. 쉬어 가는 랩은 적게 쓰고 많이 회수하므로 둔다 (4.88)
     const f = c.fin, rs = f ? f.rs : c.result;
+    const priv = laps.some(l => l.fuel === 0 || l.wmax === 0) && laps.every(l => !(l.fuel > 0) && !(l.wmax > 0)); if (priv) for (const l of laps) l.wr = l.wmax = l.fuel = l.fl = l.dm = l.dep = l.harv = null;   // 텔레메트리 비공개 (4.88): 게임이 0 만 보내므로 값으로 쓰지 않는다
     const posHist = []; const grid = (f && f.grid) || c.grid || 0; if (grid) posHist.push({ lap: 0, pos: grid }); laps.forEach(l => { if (l.pos) posHist.push({ lap: l.n, pos: l.pos }); });
     const ev = []; const pen = f ? f.penT : c.penalties; if (pen) ev.push({ t: '+' + pen + '초 페널티', k: 'pen' }); if (c.warnings) ev.push({ t: '경고 ' + c.warnings + '회' + (c.ccWarn ? ' (코너 컷 ' + c.ccWarn + ')' : ''), k: 'warn' });
-    return { idx: c.idx, name: c.name, dn: c.dn || '', team: c.team, isPlayer: !!c.isPlayer, sent: !!c.rxMe, pos: (f && f.pos) || c.pos, grid, status: RS_OWN[rs] || '', best: (f && f.best) || c.best || 0, total: f ? f.total : 0, penT: pen || 0, penN: f ? f.penN : 0,
-      pits: f ? f.pits : c.numPit, trap: c.topSpeed || 0, lapsDone: f ? f.laps : laps.length, laps, stints: stintsFromLaps(laps), posHist, events: ev, fuel0: null, fuelEnd: c.fuelLaps != null ? c.fuelLaps : null, harvLimit: null };
+    return { idx: c.idx, name: c.name, dn: c.dn || '', team: c.team, isPlayer: !!c.isPlayer, sent: !!c.rxMe, priv, mine: !c.isPlayer && !c.rxMe && !c.ai && (MATE.same(c.name, MATE.who.me) || MATE.same(c.name, MATE.who.gid)), pos: (f && f.pos) || c.pos, grid, status: RS_OWN[rs] || '', best: (f && f.best) || c.best || 0, total: f ? f.total : 0, penT: pen || 0, penN: f ? f.penN : 0,
+      pits: f ? f.pits : c.numPit, trap: c.topSpeed || 0, lapsDone: f ? f.laps : laps.length, laps, stints: stintsFromLaps(laps), posHist, events: ev, fuel0: null, fuelEnd: !priv && c.fuelLaps != null ? c.fuelLaps : null, harvLimit: null };
   });
   return { src: 'own', track: j.track, type: j.sessionType, kind: kindOf(j.sessionType || ''), date: j.date, totalLaps: j.totalLaps, weather: j.weather, trackTemp: j.trackTemp, airTemp: j.airTemp, ai: null, cars };
 }
@@ -232,18 +273,20 @@ function fromPng(o) {
 }
 // 차량마다 요약 수치를 계산해 둔다
 function enrich(M) {
+  M.runs = M.kind === 'r' || M.kind === 'p' && !/time.?trial/i.test(M.type);   // 타이어와 연료를 보며 여러 랩을 달리는 세션 (퀄리파잉 · 타임 트라이얼이 아님)
   for (const c of M.cars) {
     // 레이스: 피트로 들어간 랩과, 정지 시간이 들어 있는 바로 다음 랩(아웃 랩)은 평균 · 페이스 계산에서 뺀다
-    if (M.kind === 'r') for (const s of c.stints.slice(1)) { const a = c.laps.find(x => x.n === s.from - 1), b = c.laps.find(x => x.n === s.from); if (a) a.pit = true; if (b) b.out = true; }
+    // 세션 기록은 두 랩에 모두 피트 표시를 하므로 나온 랩의 표시는 OUT 으로 바꾼다 (그 랩에 다시 들어갔으면 둘 다)
+    if (M.kind === 'r') for (const s of c.stints.slice(1)) { const a = c.laps.find(x => x.n === s.from - 1), b = c.laps.find(x => x.n === s.from); if (a) a.pit = true; if (b) { b.out = true; b.pit = false; } }
     const clean = c.laps.filter(l => l.valid && !l.pit && !l.out && !l.sc && l.n > 1); c.clean = clean; c.pace = clean.length ? median(clean.map(l => l.ms)) : 0;
     if (!c.best) c.best = c.laps.filter(l => l.valid).reduce((m, l) => (!m || l.ms < m) ? l.ms : m, 0);
     c.peak = c.laps.reduce((m, l) => Math.max(m, l.pk || 0), 0);
-    const e = c.laps.filter(l => l.dep > 0); c.dep = e.length ? e.reduce((s, l) => s + l.dep, 0) / e.length : null; c.harv = e.length ? e.reduce((s, l) => s + (l.harv || 0), 0) / e.length : null;
+    const e = M.runs ? c.laps.filter(l => l.dep > 0) : c.laps.filter(l => l.ms === c.best && l.dep > 0).slice(0, 1); c.depN = e.length; c.dep = e.length ? e.reduce((s, l) => s + l.dep, 0) / e.length : null; c.harv = e.length ? e.reduce((s, l) => s + (l.harv || 0), 0) / e.length : null;
     const hl = c.harvLimit || (c.laps.find(l => l.hl) || {}).hl; c.harvPct = (c.harv != null && hl) ? c.harv / hl * 100 : null;
     c.bs = [1, 2, 3].map(k => c.laps.filter(l => l.valid && l['s' + k] > 0).reduce((m, l) => (!m || l['s' + k] < m) ? l['s' + k] : m, 0));
     for (const s of c.stints) { const ls = c.laps.filter(l => l.n >= s.from && l.n <= s.to); s.laps = ls; s.n = s.to - s.from + 1;
       { let pw = null; for (const l of ls) if (l.wmax != null) { l.wd = pw != null ? l.wmax - pw : ((l.age == null || l.age <= 1) ? l.wmax : null); pw = l.wmax; } }   // 이 랩에서 닳은 양
-      const cl = ls.filter(l => l.valid && !l.pit && !l.out && !l.sc), tm = (cl.length ? cl : ls).map(l => l.ms); s.best = tm.length ? Math.min(...tm) : 0; s.med = cl.length ? median(cl.map(l => l.ms)) : 0; s.avg = tm.length ? tm.reduce((a, b) => a + b, 0) / tm.length : 0;
+      const cl = ls.filter(l => l.valid && !l.pit && !l.out && !l.sc && !(M.kind === 'r' && l.n === 1)), tm = cl.map(l => l.ms); s.best = ls.length ? Math.min(...(tm.length ? tm : ls.map(l => l.ms))) : 0; s.med = cl.length ? median(tm) : 0; s.avg = tm.length ? tm.reduce((a, b) => a + b, 0) / tm.length : 0;   // 레이스의 1랩(정지 출발)은 뺀다 (4.88)
       s.cons = tm.length > 1 ? Math.sqrt(tm.reduce((a, b) => a + (b - s.avg) * (b - s.avg), 0) / tm.length) : null;
       const w = ls.filter(l => l.wmax != null); s.peakW = w.length ? Math.max(...w.map(l => l.wmax)) : null;
       s.rate = w.length >= 2 ? (w[w.length - 1].wmax - w[0].wmax) / (w[w.length - 1].n - w[0].n) : (w.length === 1 && s.n ? w[0].wmax / Math.max(1, w[0].n - s.from + 1) : null);
@@ -253,12 +296,17 @@ function enrich(M) {
     const fu = c.laps.filter(l => l.fuel != null); const burns = []; for (let i = 1; i < fu.length; i++) if (fu[i].n === fu[i - 1].n + 1 && fu[i - 1].fuel > fu[i].fuel) burns.push(fu[i - 1].fuel - fu[i].fuel);
     if (c.fuel0 != null && fu.length && fu[0].n === 1 && c.fuel0 > fu[0].fuel) burns.unshift(c.fuel0 - fu[0].fuel);
     c.burn = burns.length ? median(burns) : null; c.fuelLast = fu.length ? fu[fu.length - 1] : null;
-    c.maxDmg = c.laps.reduce((m, l) => { if (l.dm) l.dm.forEach((v, k) => { if (v > m.v) { m.v = v; m.k = k; } }); return m; }, { v: 0, k: -1 });
+    c.maxDmg = c.laps.reduce((m, l) => { if (l.dm) l.dm.forEach((v, k) => { if (v > m.v && dmgHit(k, v)) { m.v = v; m.k = k; } }); return m; }, { v: 0, k: -1 });
   }
   M.cars.sort((a, b) => (a.pos || 99) - (b.pos || 99));
   M.fastest = M.cars.filter(c => c.best > 0).sort((a, b) => a.best - b.best)[0] || null;
   M.bs = [0, 1, 2].map(k => M.cars.reduce((m, c) => (c.bs[k] && (!m || c.bs[k] < m)) ? c.bs[k] : m, 0));
   M.maxLap = M.cars.reduce((m, c) => Math.max(m, c.laps.length ? c.laps[c.laps.length - 1].n : 0), 0);
+  // 타이어 마모는 같은 종류의 타이어를 쓴 다른 차들과만 견준다 (4.88). 소프트로 오래 달린 차가 하드로 달린 차보다 관리를 못한 것은 아니다
+  for (const c of M.cars) { let a = 0, n = 0; for (const s of c.stints) { const w = !(s.rate > 0) || s.n < 4 ? [] : M.cars.filter(q => q !== c).flatMap(q => q.stints.filter(t => t.tyre === s.tyre && t.rate > 0 && t.n >= 4).map(t => t.rate)); s.ref = w.length >= 4 ? median(w) : null; if (s.ref != null) { a += (s.rate - s.ref) * s.n; n += s.n; } } c.wearRel = n ? a / n : null; }
+  // 1위와의 차이 (4.88): 기록된 레이스 시간에는 페널티가 빠져 있어 더한다. 최종 결과가 없는 세션은 둘 다 기록된 랩까지의 합으로 견준다(at)
+  if (M.kind === 'r' && M.cars.length) { const w = M.cars[0], end = c => c.laps.length && c.laps.every((l, i) => l.n === i + 1) ? c.laps.length : 0, sum = (c, n) => c.laps.slice(0, n).reduce((a, l) => a + l.ms, 0) / 1000;
+    for (const c of M.cars) { const n = Math.min(end(c), end(w)), full = c.total > 0 && w.total > 0; c.gap = c === w ? null : full ? w.lapsDone > c.lapsDone ? { laps: w.lapsDone - c.lapsDone } : { sec: c.total + c.penT - w.total - w.penT } : n ? { sec: sum(c, n) + c.penT - sum(w, n) - w.penT, at: n < M.totalLaps ? n : 0 } : null; } }
   return M;
 }
 const rankOf = (M, c, f, desc) => { const v = f(c); if (v == null || !(v > 0)) return null; const all = M.cars.map(f).filter(x => x != null && x > 0).sort((a, b) => desc ? b - a : a - b); return all.indexOf(v) + 1; };
@@ -269,19 +317,21 @@ async function openSession(x, keep) {
   try {
     const url = x.src === 'live' ? '/api/live' : x.src === 'own' ? '/api/session?f=' + encodeURIComponent(x.f) : '/api/png?f=' + encodeURIComponent(x.f);
     const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json(); if (x.src === 'own') { if (!MATE.who.at) { MATE.who.at = 1; await MATE.whoLoad(); } MATE.sess(j, x.f);   // 본인 ID 로 보여 준다 (4.84)
+    const j = await r.json(); if (x.src === 'live') MATE.form(j); if (x.src === 'own') { const has = () => (j.cars || []).some(c => c.isPlayer || c.rxMe); await whoIs(); await ownCars(); MATE.sess(j, x.f);   // 본인 ID 로 보여 준다 (4.84)
+      if (x.rx) for (const c of j.cars || []) if (c.rxMe && c.name === (MATE.who.rs[x.f] || x.rx)) c.name = rxWho(x);
+      if (!has()) { const c = (j.cars || []).find(q => q.idx === OWN.car[x.f]) || x.rx && (j.cars || []).filter(q => (x.rx + '_').startsWith(rxP(q.name) + '_')).sort((a, b) => b.name.length - a.name.length)[0]; if (c) { c[x.rx ? 'rxMe' : 'isPlayer'] = true; if (x.rx && !MATE.who.rs[x.f]) MATE.who.rs[x.f] = c.name; } }
       // 마지막 랩이 빠진 예전 기록은 저장된 랩으로 채운다 (4.85)
       if (/^Race/.test(j.sessionType || '') && j.totalLaps > 1 && (j.cars || []).some(c => (c.fin ? c.fin.rs : c.result) === 3 && (c.laps || []).length && c.laps[c.laps.length - 1].n === j.totalLaps - 1)) try {
-        const q = await fetch('/api/index', { cache: 'no-cache' }), key = JSON.stringify(x.f).slice(1, -1); if (q.ok) MATE.fill(j, x.f, (await q.text()).split('\n').filter(l => l.includes(key)).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean)); } catch (e) { } }
+        const q = await fetch('/api/index', { cache: 'no-cache' }), key = JSON.stringify(x.f).slice(1, -1); if (q.ok) MATE.fill(j, x.f, (await q.text()).split('\n').filter(l => l.includes(key)).map(l => { try { return MATE.form(JSON.parse(l)); } catch (e) { return null; } }).filter(Boolean)); } catch (e) { } }
     const M = enrich(x.src === 'png' ? fromPng(j) : fromOwn(j));
     if (!M.track) M.track = x.track; if (!M.type) M.type = x.type; if (!M.date) M.date = x.date + ' ' + x.time;
     if (S.cur !== x) return;
     if (keep && document.activeElement && document.activeElement.closest('#main select')) { S.timer = setTimeout(() => openSession(x, true), 2000); return; }   // 드롭다운을 펼친 동안에는 다시 그리지 않는다
     const prevF = keep && S.M && S.focus != null ? S.focus : null, prevC = keep ? S.cmp : null;
     S.M = M;
-    const me = M.cars.find(c => c.isPlayer) || M.cars.find(c => c.sent) || M.cars[0];
+    const sent = M.cars.find(c => c.sent), mine = M.cars.find(c => c.mine), me = M.cars.find(c => c.isPlayer) || sent || mine || M.cars[0];
     S.focus = (prevF != null && M.cars.some(c => c.idx === prevF)) ? prevF : (me ? me.idx : null);
-    S.cmp = (prevC != null && M.cars.some(c => c.idx === prevC)) ? prevC : null;
+    S.cmp = (prevC != null && M.cars.some(c => c.idx === prevC)) ? prevC : !keep && me && sent && me === sent && mine ? mine.idx : null;   // 함께 달린 세션을 받으면 보낸 사람과 나를 바로 견준다
     render();
     if (x.src === 'live') S.timer = setTimeout(() => openSession(x, true), 6000);
   } catch (e) { if (!keep) $('main').innerHTML = '<div class="card empty">이 기록을 읽지 못했습니다. (' + esc(e.message) + ')</div>';
@@ -292,64 +342,65 @@ async function openSession(x, keep) {
 function render() {
   const M = S.M, F = M.cars.find(c => c.idx === S.focus), K = M.cars.find(c => c.idx === S.cmp) || null;
   if (!F) { $('main').innerHTML = '<div class="card empty">이 세션에는 차량 기록이 없습니다.</div>'; return; }
-  const race = M.kind === 'r', nCars = M.cars.length;
+  const race = M.kind === 'r', nCars = M.cars.length, runs = M.runs;
   $('hSess').textContent = String(M.track).replace(/_/g, ' ') + ' · ' + String(M.type).replace(/_/g, ' ');
-  const opt = (sel, none) => (none ? '<option value="">비교할 드라이버 선택…</option>' : '') + M.cars.map(c => `<option value="${c.idx}" ${c.idx === sel ? 'selected' : ''}>P${c.pos || '–'} ${esc(c.name)} — ${esc(c.team)}${c.isPlayer ? ' (나)' : c.sent ? ' (보낸 사람)' : ''}</option>`).join('');
-  let h = `<section class="card"><div class="top"><h1>${esc(String(M.track).replace(/_/g, ' '))}</h1><span class="chip">${esc(String(M.type).replace(/_/g, ' '))}</span><span class="chip">${esc(String(M.date).slice(0, 16))}</span>
+  const opt = (sel, none) => (none ? '<option value="">비교할 드라이버 선택…</option>' : '') + M.cars.map(c => `<option value="${c.idx}" ${c.idx === sel ? 'selected' : ''}>P${c.pos || '–'} ${esc(c.name)} — ${esc(c.team)}${c.isPlayer || c.mine ? ' (나)' : c.sent ? ' (보낸 사람)' : ''}</option>`).join('');
+  let h = `<section class="card"><div class="top"><h1>${esc(String(M.track).replace(/_/g, ' '))}</h1><span class="chip">${esc(String(M.type).replace(/_/g, ' '))}</span><span class="chip">${esc(String(M.date).slice(0, 16))}</span>${S.cur && S.cur.rx ? `<span class="chip rx">${L2('받은 기록', 'Received')} · ${esc(rxWho(S.cur))}</span>` : ''}
     ${M.weather ? `<span class="chip">${esc(M.weather)}${M.trackTemp != null ? ' · 노면 ' + M.trackTemp + '°C' : ''}</span>` : ''}${M.ai ? `<span class="chip">AI ${M.ai}</span>` : ''}${race && M.totalLaps ? `<span class="chip">${M.totalLaps}랩</span>` : ''}
-    ${race && F.laps.length >= 3 ? '<button id="rpBtn" class="on">' + (window.TR_LANG === 'en' ? 'Race report' : '레이스 보고서') + '</button>' : ''}<label style="margin-left:auto"><span><i class="dotc" style="background:var(--us)"></i>분석할 드라이버</span><select id="selF">${opt(F.idx)}</select></label>
-    <label><span><i class="dotc" style="background:var(--them)"></i>비교 대상</span><select id="selK">${opt(K ? K.idx : null, true)}</select></label></div></section>`;
+    ${race && F.laps.length >= 3 ? '<button id="rpBtn" class="on">' + (window.TR_LANG === 'en' ? 'Race report' : '레이스 보고서') + '</button>' : ''}<div class="sels"><label><span><i class="dotc" style="background:var(--us)"></i>분석할 드라이버</span><select id="selF">${opt(F.idx)}</select></label>
+    <label><span><i class="dotc" style="background:var(--them)"></i>비교 대상</span><select id="selK">${opt(K ? K.idx : null, true)}</select></label></div></div></section>`;
 
   // ---- 핵심 요약
   const fst = M.fastest, bestLap = F.laps.find(l => l.ms === F.best), flow = (F.grid && F.pos) ? F.grid - F.pos : null;
-  const wr = rankOf(M, F, c => c.wearRate), bestWear = Math.min(...M.cars.map(c => c.wearRate).filter(v => v > 0));
-  const pr = rankOf(M, F, c => c.peak, true), tr = rankOf(M, F, c => c.trap, true), dr = rankOf(M, F, c => c.dep, true), hr = rankOf(M, F, c => c.harv, true);
-  const evs = F.events.slice(); if (F.maxDmg.v > 0) evs.push({ t: DMG[F.maxDmg.k] + ' 대미지 ' + F.maxDmg.v + '%', k: 'dmg' });
+  const pr = rankOf(M, F, c => c.peak, true), tr = rankOf(M, F, c => c.trap, true), ersN = c => c.depN >= 3, dr = rankOf(M, F, c => ersN(c) ? c.dep : null, true), hr = rankOf(M, F, c => ersN(c) ? c.harv : null, true);
+  const evs = F.events.slice(); if (F.maxDmg.v > 0) evs.push({ t: dmgNm(F.maxDmg.k) + L2(' 데미지 ', ' damage ') + F.maxDmg.v + '%', k: 'dmg' });
   const done = F.status && F.status !== 'FINISHED' && F.status !== '주행 중';
   const k = (lb, v, d, cls, extra) => `<div class="k"><div class="lb"><span>${lb}</span>${extra || ''}</div><div class="v ${cls || ''}">${v}</div><div class="d">${d}</div></div>`;
-  h += '<section class="card"><h2>핵심 요약 <span>' + esc(F.name) + ' · ' + esc(F.team) + '</span></h2><div class="kgrid">';
-  h += k('결과', 'P' + (F.pos || '–'), (F.status ? `<b class="${done ? 'red' : ''}">${esc(F.status)}</b> · ` : '') + (race ? `<b>${F.lapsDone}/${M.totalLaps || M.maxLap}</b>랩` : `<b>${F.laps.length}</b>랩 주행`) + `<br>${nCars}대 중 ${F.pos || '–'}위`, done ? 'red' : '');
+  h += '<section class="card"><h2>핵심 요약 <span>' + esc(F.name) + ' · ' + esc(F.team) + '</span></h2>' + (F.priv ? '<div class="note" style="padding-bottom:0">' + L2('이 드라이버는 게임에서 텔레메트리를 공개하지 않아 타이어 마모 · 연료 · 배터리 · 데미지가 없습니다.', 'This driver keeps the telemetry private in the game, so there is no tyre wear, fuel, battery or damage data.') + '</div>' : '') + '<div class="kgrid">';
+  h += k('결과', 'P' + (F.pos || '–'), (F.status ? `<b class="${done ? 'red' : ''}">${esc(F.status)}</b> · ` : '') + (race ? `<b>${F.lapsDone}/${M.totalLaps || M.maxLap}</b>${L2('랩', ' laps')}` : `<b>${F.laps.length}</b>${L2('랩 주행', F.laps.length === 1 ? ' lap driven' : ' laps driven')}`) + '<br>' + L2(`${nCars}대 중 ${F.pos || '–'}위`, `P${F.pos || '–'} of ${nCars} cars`), done ? 'red' : '');
   h += k('베스트 랩', fmtT(F.best), fst && F.best ? (fst.idx === F.idx ? '<b class="purple">세션 최고 기록</b>' : `<b>${sgn((F.best - fst.best) / 1000)}</b> vs ${esc(fst.name)}`) + (K && K.best && F.best ? `<br><b class="${F.best - K.best > 0 ? 'red' : 'green'}">${sgn((F.best - K.best) / 1000)}</b> vs ${esc(K.name)}` : '') : '기록 없음', '', bestLap && bestLap.tyre ? `<span><i class="dotc" style="background:${tyc(bestLap.tyre)}"></i>${tyn(bestLap.tyre)}</span>` : '');
   if (race) h += k('레이스 흐름', flow == null ? '–' : (flow > 0 ? '+' : flow < 0 ? '−' : '±') + Math.abs(flow) + ' 순위', flow == null ? '출발 순위 기록 없음' : `<b>P${F.grid}</b> 출발 → <b>P${F.pos}</b> 도착 · 피트 ${F.pits != null ? F.pits : '–'}회`, flow > 0 ? 'green' : flow < 0 ? 'red' : '');
-  else h += k('이상 랩', F.bs.every(v => v > 0) ? fmtT(F.bs[0] + F.bs[1] + F.bs[2]) : '–', `최고 구간 합계<br>S1 <b>${fmtS(F.bs[0])}</b> · S2 <b>${fmtS(F.bs[1])}</b> · S3 <b>${fmtS(F.bs[2])}</b>`);
-  h += k('세션 이벤트', evs.length ? evs.length + '건' : '없음', evs.length ? evs.map(e => `<div class="ev"><span class="${e.k === 'warn' ? 'yellow' : 'red'}">●</span><span><b>${esc(e.t)}</b></span></div>`).join('') : '페널티 · 경고 · 대미지 없음', evs.length ? 'red' : 'green');
-  h += k('타이어 관리', wr ? wr + '위' : '–', F.wearRate != null ? `${nCars}대 중 · 랩당 마모 <b>${F.wearRate.toFixed(1)}%</b>` + (bestWear > 0 && isFinite(bestWear) ? `<br>가장 적은 차 대비 <b>${sgn(F.wearRate - bestWear, 1)}%</b>/랩` : '') : '마모 기록 없음', wr && wr <= nCars / 3 ? 'green' : wr && wr > nCars * 2 / 3 ? 'red' : '');
-  h += k('연료', F.fuelLast && F.fuelLast.fl != null ? sgn(F.fuelLast.fl, 1) + '랩' : (F.fuelEnd != null ? sgn(F.fuelEnd, 1) + '랩' : '–'), F.fuelLast ? `${F.fuelLast.n}랩 종료 시점 게임 예측 여유<br>탱크 <b>${F.fuelLast.fuel.toFixed(1)} kg</b>` + (F.fuel0 != null ? ` · 출발 <b>${F.fuel0.toFixed(1)} kg</b>` : '') + (F.burn ? `<br>랩당 소모(중앙값) <b>${F.burn.toFixed(2)} kg</b>` : '') : '연료 기록 없음', F.fuelLast && F.fuelLast.fl < 0 ? 'red' : '');
-  h += k('속도', F.peak ? F.peak + ' km/h' : '–', (F.peak ? `세션 최고속도 · <b>${pr}위/${nCars}</b><br>` : '') + (F.trap ? `스피드 트랩 <b>${F.trap.toFixed(1)} km/h</b> · ${tr}위/${nCars}` : '스피드 트랩 기록 없음'), pr === 1 ? 'purple' : '');
-  h += k('ERS 사용', F.dep != null ? F.dep.toFixed(1) + ' MJ' : '–', F.dep != null ? `랩당 평균 사용 · <b>${dr}위/${nCars}</b><br>회수 <b>${F.harv.toFixed(1)} MJ</b>/랩 · ${hr}위` + (F.harvPct != null ? ` (한도의 ${F.harvPct.toFixed(0)}%)` : '') : '배터리 기록 없음');
+  else if (F.bs.every(v => v > 0)) h += k('이상 랩', fmtT(F.bs[0] + F.bs[1] + F.bs[2]), `최고 구간 합계<br>S1 <b>${fmtS(F.bs[0])}</b> · S2 <b>${fmtS(F.bs[1])}</b> · S3 <b>${fmtS(F.bs[2])}</b>`);
+  h += k('세션 이벤트', evs.length ? evs.length + '건' : '없음', evs.length ? evs.map(e => `<div class="ev"><span class="${e.k === 'warn' ? 'yellow' : 'red'}">●</span><span><b>${esc(e.t)}</b></span></div>`).join('') : F.priv ? L2('페널티 · 경고 없음', 'No penalties or warnings') : L2('페널티 · 경고 · 데미지 없음', 'No penalties, warnings or damage'), evs.length ? 'red' : 'green');
+  if (runs && !F.priv) { const d = F.wearRel, W = F.stints.filter(s => s.rate > 0);
+    h += k('타이어 관리', d != null ? (Math.abs(d) < 0.05 ? '±0.0' : sgn(d, 1)) + '%p' : F.wearRate != null ? F.wearRate.toFixed(1) + '%' : '–', W.length ? (d != null ? L2('랩당 마모 · 같은 타이어를 쓴 차들과의 차이', 'Wear per lap against cars on the same tyre') : L2('랩당 마모', 'Wear per lap')) + '<br>' + W.map(s => `<span style="white-space:nowrap"><b>${s.tyre || '?'} ${s.rate.toFixed(1)}%</b>${s.ref != null ? L2(` (다른 차 ${s.ref.toFixed(1)}%)`, ` (others ${s.ref.toFixed(1)}%)`) : ''}</span>`).join(' · ') : '마모 기록 없음', d < -0.2 ? 'green' : d > 0.2 ? 'red' : '');
+    h += k('연료', F.fuelLast && F.fuelLast.fl != null ? sgn(F.fuelLast.fl, 1) + '랩' : (F.fuelEnd != null ? sgn(F.fuelEnd, 1) + '랩' : '–'), F.fuelLast ? `${L2(`${F.fuelLast.n}랩 종료 시점 게임 예측 여유`, `margin predicted by the game after lap ${F.fuelLast.n}`)}<br>탱크 <b>${F.fuelLast.fuel.toFixed(1)} kg</b>` + (F.fuel0 != null ? ` · 출발 <b>${F.fuel0.toFixed(1)} kg</b>` : '') + (F.burn ? `<br>랩당 소모(중앙값) <b>${F.burn.toFixed(2)} kg</b>` : '') : '연료 기록 없음', F.fuelLast && F.fuelLast.fl < 0 ? 'red' : ''); }
+  h += k('속도', F.peak ? F.peak + ' km/h' : '–', (F.peak ? `세션 최고속도 · <b>${rkTx(pr)}/${nCars}</b><br>` : '') + (F.trap ? `스피드 트랩 <b>${F.trap.toFixed(1)} km/h</b> · ${rkTx(tr)}/${nCars}` : '스피드 트랩 기록 없음'), pr === 1 ? 'purple' : '');
+  if (F.dep != null) h += k('ERS 사용', F.dep.toFixed(1) + ' MJ', `${!runs ? L2('베스트 랩에서 쓴 양', 'Used on the best lap') : L2('랩당 평균 사용', 'Average use per lap') + (F.depN < F.laps.length ? L2(` (기록된 ${F.depN}랩)`, ` (${F.depN} laps recorded)`) : '')}${dr && runs ? ` · <b>${rkTx(dr)}/${M.cars.filter(ersN).length}</b>` : ''}<br>회수 <b>${F.harv.toFixed(1)} MJ</b>${runs ? '/랩' + (hr ? ` · ${rkTx(hr)}` : '') : ''}` + (F.harvPct != null ? ` (한도의 ${F.harvPct.toFixed(0)}%)` : ''));
   h += '</div></section>';
 
   // ---- 스틴트
   const tot = F.stints.reduce((a, s) => a + s.n, 0) || 1, hasWear = F.laps.some(l => l.wmax != null);
-  h += `<section class="card"><h2>스틴트 분석 <span>타이어별 주행 구간과 마모</span></h2><div class="body">
+  if (runs) h += `<section class="card"><h2>스틴트 분석 <span>${hasWear ? '타이어별 주행 구간과 마모' : L2('타이어별 주행 구간', 'laps on each set of tyres')}</span></h2><div class="body">
     <div class="stbar">${F.stints.map(s => `<div style="flex:${s.n};background:${tyc(s.tyre)}">${s.tyre || '?'} · L${s.from}${s.to > s.from ? '–' + s.to : ''}</div>`).join('')}</div>
     <div class="dim" style="font-size:14px">${F.stints.map(s => `<span style="margin-right:14px"><i class="dotc" style="background:${tyc(s.tyre)}"></i>${tyn(s.tyre)} (${s.n}랩)</span>`).join('')}</div></div>
-    ${hasWear ? '<div class="body" style="padding-top:0"><b>타이어 마모</b> <span class="dim">가장 많이 닳은 바퀴 기준 (%) · 빨간 선 = 75% 펑크 위험</span></div><canvas id="cWear" style="height:260px"></canvas><div class="read" id="rWear"></div>' : '<div class="note">이 기록에는 랩별 타이어 마모가 없습니다.</div>'}
+    ${hasWear ? '<div class="body" style="padding-top:0"><b>타이어 마모</b> <span class="dim">가장 많이 닳은 바퀴 기준 (%) · 빨간 선 = 75% 펑크 위험</span></div><canvas id="cWear" style="height:260px"></canvas><div class="read" id="rWear"></div>' : F.priv ? '' : '<div class="note">이 기록에는 랩별 타이어 마모가 없습니다.</div>'}
     <div class="body" style="padding-top:0"><div class="sgrid">${F.stints.map((s, i) => `<div class="sc"><h4><span><i class="dotc" style="background:${tyc(s.tyre)}"></i>스틴트 ${i + 1} · ${tyn(s.tyre)}</span><small>L${s.from}–${s.to} · ${s.n}랩</small></h4>
       <div class="bl">${fmtT(s.best)}</div><div class="bls">스틴트 베스트 랩</div>
       <div class="kv"><span>평균</span><span>${fmtT(Math.round(s.avg))}</span></div><div class="kv"><span>일관성 (표준편차)</span><span>${s.cons != null ? '±' + (s.cons / 1000).toFixed(3) + '초' : '–'}</span></div>
-      <div class="kv"><span>최대 마모</span><span>${s.peakW != null ? s.peakW.toFixed(1) + '%' : '–'}</span></div><div class="kv"><span>랩당 마모</span><span>${s.rate != null ? s.rate.toFixed(1) + '%' : '–'}</span></div>
-      <div class="kv"><span>예상 수명 (75%까지)</span><span>${s.life ? '약 ' + s.life + '랩' : '–'}</span></div>
+      ${hasWear ? `<div class="kv"><span>최대 마모</span><span>${s.peakW != null ? s.peakW.toFixed(1) + '%' : '–'}</span></div><div class="kv"><span>랩당 마모</span><span>${s.rate != null ? s.rate.toFixed(1) + '%' : '–'}</span></div>
+      <div class="kv"><span>예상 수명 (75%까지)</span><span>${s.life ? '약 ' + s.life + '랩' : '–'}</span></div>` : ''}
       ${s.peakW != null ? `<div class="life"><i style="width:${Math.min(100, s.peakW)}%;background:${tyc(s.tyre)}"></i><u></u></div>` : ''}</div>`).join('')}</div></div>
-    <div class="scroll"><table><thead><tr><th class="l">스틴트</th><th class="l">타이어</th><th title="그 마모 구간에서 달린 모든 랩 (무효 · 아웃 랩 포함)">랩 수</th><th>페이스 (중앙값)</th><th>랩당 마모</th><th>페이스 저하</th><th>같은 타이어 최고 대비</th></tr></thead><tbody>
+    <div class="scroll"><table><thead><tr><th class="l">스틴트</th><th class="l">타이어</th><th title="그 마모 구간에서 달린 모든 랩 (무효 · 아웃 랩 포함)">랩 수</th><th>페이스 (중앙값)</th>${hasWear ? '<th>랩당 마모</th>' : ''}<th>페이스 저하</th><th>같은 타이어 최고 대비</th></tr></thead><tbody>
     ${F.stints.map((s, i) => { const bestMed = Math.min(...M.cars.flatMap(c => c.stints.filter(t => t.tyre === s.tyre && t.med > 0).map(t => t.med)));
-      return `<tr><td class="l">${i + 1}</td><td class="l"><i class="dotc" style="background:${tyc(s.tyre)}"></i>${tyn(s.tyre)}</td><td>${s.n}</td><td>${s.med ? fmtT(Math.round(s.med)) : '–'}</td><td>${s.rate != null ? s.rate.toFixed(1) + '%' : '–'}</td><td class="${s.drop > 0 ? 'red' : s.drop < 0 ? 'green' : ''}">${s.drop != null ? sgn(s.drop / 1000) : '–'}</td><td>${s.med && isFinite(bestMed) ? (s.med === bestMed ? '<span class="purple">최고</span>' : sgn((s.med - bestMed) / 1000)) : '–'}</td></tr>`; }).join('')}
-    </tbody></table></div><div class="note">페이스 저하 = 스틴트 마지막 1/3 구간과 처음 1/3 구간의 랩타임 차이 (피트인 · 아웃 · 무효 · 세이프티카 랩 제외).</div></section>`;
+      return `<tr><td class="l">${i + 1}</td><td class="l"><i class="dotc" style="background:${tyc(s.tyre)}"></i>${tyn(s.tyre)}</td><td>${s.n}</td><td>${s.med ? fmtT(Math.round(s.med)) : '–'}</td>${hasWear ? `<td>${s.rate != null ? s.rate.toFixed(1) + '%' : '–'}</td>` : ''}<td class="${s.drop > 0 ? 'red' : s.drop < 0 ? 'green' : ''}">${s.drop != null ? sgn(s.drop / 1000) : '–'}</td><td>${s.med && isFinite(bestMed) ? (s.med === bestMed ? '<span class="purple">최고</span>' : sgn((s.med - bestMed) / 1000)) : '–'}</td></tr>`; }).join('')}
+    </tbody></table></div><div class="note">${L2('평균 · 일관성 · 페이스는 피트인 · 아웃 · 무효 · 세이프티카 랩과 레이스의 1랩을 빼고 셉니다. 페이스 저하 = 스틴트 마지막 1/3과 처음 1/3의 랩타임 차이.', 'Average, consistency and pace leave out in and out laps, deleted laps, safety car laps and lap 1 of a race. Pace drop = last third of the stint minus the first third.')}</div></section>`;
 
   // ---- 마모도에 따른 페이스 · 일관성
-  if (hasWear) h += wearConsHtml(F);
+  if (runs && hasWear) h += wearConsHtml(F);
 
   // ---- 랩 타임
-  const lapRows = c => c.stints.map((s, i) => `<tr class="sth"><td colspan="11"><i class="dotc" style="background:${tyc(s.tyre)}"></i>스틴트 ${i + 1} — ${tyn(s.tyre)} <span class="dim" style="font-weight:400">L${s.from}–${s.to} (${s.n}랩)</span></td></tr>` +
+  const hP = F.laps.some(l => l.pk), hW = runs && hasWear, hF = runs && F.laps.some(l => l.fuel != null), hE = F.laps.some(l => l.dep != null);   // 기록이 없는 칸은 만들지 않는다 (4.88)
+  const lapRows = c => c.stints.map((s, i) => (!runs ? '' : `<tr class="sth"><td colspan="${5 + hP + hW * 2 + hF + hE * 2}"><i class="dotc" style="background:${tyc(s.tyre)}"></i>스틴트 ${i + 1} — ${tyn(s.tyre)} <span class="dim" style="font-weight:400">L${s.from}–${s.to} (${s.n}랩)</span></td></tr>`) +
     s.laps.map((l, q) => { const prev = c.laps[c.laps.indexOf(l) - 1], burn = (l.fuel != null && prev && prev.fuel != null && prev.fuel > l.fuel) ? prev.fuel - l.fuel : (l.n === 1 && c.fuel0 != null && l.fuel != null ? c.fuel0 - l.fuel : null);
       const sc = kk => { const v = l['s' + kk]; return `<td class="${!l.valid ? '' : v > 0 && v <= M.bs[kk - 1] ? 'purple' : v > 0 && v <= c.bs[kk - 1] ? 'green' : ''}">${fmtS(v)}</td>`; };
-      return `<tr class="${l.valid ? '' : 'inv'}"><td class="l">${l.n}${l.valid ? '' : '<span class="badge">INVALID</span>'}${l.pit ? '<span class="badge" style="background:var(--accent)" title="피트로 들어간 랩 — 평균에서 제외">PIT</span>' : ''}${l.out && !l.pit ? '<span class="badge" style="background:var(--accent)" title="피트에서 나온 랩(정지 시간 포함) — 평균에서 제외">OUT</span>' : ''}${l.sc ? '<span class="badge" style="background:var(--yellow)">SC</span>' : ''}</td>
-        <td class="t ${l.valid && l.ms === (M.fastest || {}).best ? 'purple' : l.valid && l.ms === c.best ? 'green' : ''}">${fmtT(l.ms)}</td>${sc(1)}${sc(2)}${sc(3)}<td class="${l.pk && l.pk === c.peak ? 'purple' : ''}">${l.pk || '–'}</td><td>${l.wd != null ? sgn(l.wd, 1) + '%' : '–'}</td><td title="${l.wr ? 'FL ' + l.wr[0].toFixed(1) + '% · FR ' + l.wr[1].toFixed(1) + '% · RL ' + l.wr[2].toFixed(1) + '% · RR ' + l.wr[3].toFixed(1) + '%' : ''}">${l.wmax != null ? l.wmax.toFixed(1) + '%' : '–'}</td><td>${burn != null ? burn.toFixed(2) : '–'}</td><td>${l.dep != null ? l.dep.toFixed(1) : '–'}</td><td>${l.harv != null ? l.harv.toFixed(1) : '–'}</td></tr>`; }).join('')).join('');
+      return `<tr class="${l.valid ? '' : 'inv'}"><td class="l">${l.n}${!runs && l.tyre ? ` <i class="dotc" style="background:${tyc(l.tyre)};margin-left:6px" title="${tyn(l.tyre)}"></i>` : ''}${l.valid ? '' : '<span class="badge">INVALID</span>'}${l.pit && runs ? '<span class="badge" style="background:var(--accent)" title="피트로 들어간 랩 — 평균에서 제외">PIT</span>' : ''}${l.out ? '<span class="badge" style="background:var(--accent)" title="피트에서 나온 랩(정지 시간 포함) — 평균에서 제외">OUT</span>' : ''}${l.sc ? '<span class="badge" style="background:var(--yellow)">SC</span>' : ''}</td>
+        <td class="t ${l.valid && l.ms === (M.fastest || {}).best ? 'purple' : l.valid && l.ms === c.best ? 'green' : ''}">${fmtT(l.ms)}</td>${sc(1)}${sc(2)}${sc(3)}${hP ? `<td class="${l.pk && l.pk === c.peak ? 'purple' : ''}">${l.pk || '–'}</td>` : ''}${hW ? `<td>${l.wd != null ? sgn(l.wd, 1) + '%' : '–'}</td><td title="${l.wr ? 'FL ' + l.wr[0].toFixed(1) + '% · FR ' + l.wr[1].toFixed(1) + '% · RL ' + l.wr[2].toFixed(1) + '% · RR ' + l.wr[3].toFixed(1) + '%' : ''}">${l.wmax != null ? l.wmax.toFixed(1) + '%' : '–'}</td>` : ''}${hF ? `<td>${burn != null ? burn.toFixed(2) : '–'}</td>` : ''}${hE ? `<td>${l.dep != null ? l.dep.toFixed(1) : '–'}</td><td class="nw">${l.harv != null ? l.harv.toFixed(1) : '–'}</td>` : ''}</tr>`; }).join('')).join('');
   h += `<section class="card"><h2>랩 타임 <span><b class="us">●</b> ${esc(F.name)}${K ? ` · <b class="them">●</b> ${esc(K.name)}` : ''}</span><span class="tog"><label><input type="checkbox" id="chkClean" ${S.clean ? 'checked' : ''}> 클린 랩만</label></span></h2>
     <canvas id="cLaps" style="height:300px"></canvas><div class="read" id="rLaps"></div>
-    <div class="note">그래프에 마우스를 올리면 나오는 「평균 대비」는 클린 랩 평균과의 차이입니다. <b>피트인 랩 · 아웃 랩 미포함</b> (무효 · 세이프티카 · 1랩도 제외). 표에서 <span class="badge" style="background:var(--accent)">PIT</span> <span class="badge" style="background:var(--accent)">OUT</span> 이 붙은 랩입니다.</div>
-    <div class="scroll"><table><thead><tr><th class="l">랩</th><th>기록</th><th>S1</th><th>S2</th><th>S3</th><th>최고속도 (km/h)</th><th>랩당 마모</th><th>누적 마모</th><th>연료 소모 (kg)</th><th>ERS 사용 (MJ)</th><th>ERS 회수 (MJ)</th></tr></thead><tbody>${lapRows(F)}</tbody></table></div>
-    <div class="note"><span class="purple">보라</span> = 세션 전체 최고 · <span class="green">초록</span> = 본인 최고 · 줄 그어진 기록 = 무효 랩 · 랩당 마모 = 그 랩에서 닳은 양 · 누적 마모 = 랩이 끝났을 때 가장 많이 닳은 바퀴 (칸에 마우스를 올리면 네 바퀴 값) · 그래프에 마우스를 올리면 랩별 상세</div></section>`;
+    ${!runs ? '' : `<div class="note">그래프에 마우스를 올리면 나오는 「평균 대비」는 클린 랩 평균과의 차이입니다. <b>피트인 랩 · 아웃 랩 미포함</b> (무효 · 세이프티카 · 1랩도 제외). 표에서 <span class="badge" style="background:var(--accent)">PIT</span> <span class="badge" style="background:var(--accent)">OUT</span> 이 붙은 랩입니다.</div>`}
+    <div class="scroll"><table><thead><tr><th class="l">랩</th><th>기록</th><th>S1</th><th>S2</th><th>S3</th>${hP ? '<th>최고속도 (km/h)</th>' : ''}${hW ? '<th>랩당 마모</th><th>누적 마모</th>' : ''}${hF ? '<th>연료 소모 (kg)</th>' : ''}${hE ? '<th>ERS 사용 (MJ)</th><th class="nw">ERS 회수 (MJ)</th>' : ''}</tr></thead><tbody>${lapRows(F)}</tbody></table></div>
+    <div class="note"><span class="purple">보라</span> = 세션 전체 최고 · <span class="green">초록</span> = 본인 최고 · 줄 그어진 기록 = 무효 랩${hW ? ' · 랩당 마모 = 그 랩에서 닳은 양 · 누적 마모 = 랩이 끝났을 때 가장 많이 닳은 바퀴 (칸에 마우스를 올리면 네 바퀴 값)' : ''} · 그래프에 마우스를 올리면 랩별 상세</div></section>`;
 
   // ---- 최종 순위
   const lead = M.cars[0], b0 = fst ? fst.best : 0;
@@ -357,22 +408,22 @@ function render() {
   const mxPeak = Math.max(...best(c => c.peak)), mxTrap = Math.max(...best(c => c.trap)), mxDep = Math.max(...best(c => c.dep)), mxHarv = Math.max(...best(c => c.harv)), mnPace = Math.min(...best(c => c.pace));
   const gapOf = c => { if (!race) return c.best && b0 ? (c.best === b0 ? '<span class="dim">최고</span>' : sgn((c.best - b0) / 1000)) : '–';
     if (c.status && c.status !== 'FINISHED' && c.status !== '주행 중') return `<span class="red">${esc(c.status)}</span>`;
-    if (c === lead) return '<span class="dim">리더</span>'; if (lead.lapsDone - c.lapsDone > 0) return '+' + (lead.lapsDone - c.lapsDone) + ' LAP';
-    return (c.total > 0 && lead.total > 0) ? sgn(c.total - lead.total) + '초' : '–'; };
-  h += `<section class="card"><h2>최종 순위 <span>행을 누르면 그 드라이버를 분석합니다 · <span class="purple">보라</span> = 항목 최고</span></h2><div class="scroll"><table><thead><tr><th>P</th><th class="l">드라이버</th><th class="l">팀</th><th>${race ? '차이' : '1위와 차'}</th><th>베스트 랩</th>${race ? '<th>레이스 페이스</th>' : ''}<th>최고속도</th><th>트랩</th><th>ERS 사용</th><th>ERS 회수</th>${race ? '<th>출발</th><th>페널티</th><th class="l">타이어 전략</th>' : '<th title="그 마모 구간에서 달린 모든 랩 (무효 · 아웃 랩 포함)">랩 수</th>'}</tr></thead><tbody class="click" id="cls">
-    ${M.cars.map(c => `<tr data-i="${c.idx}" class="${c.idx === F.idx ? 'foc' : K && c.idx === K.idx ? 'cmp' : ''}"><td><b>${c.pos || '–'}</b></td><td class="l"><b>${esc(c.name)}</b>${c.isPlayer ? ' <span class="dim">(나)</span>' : c.sent ? ' <span class="dim">(보낸 사람)</span>' : ''}${c.dn ? ` <span class="dim">${esc(c.dn)}</span>` : ''}</td><td class="l dim">${esc(c.team)}</td><td>${gapOf(c)}</td>
+    if (c === lead) return '<span class="dim">리더</span>'; const g = c.gap; return !g ? '–' : g.laps ? '+' + g.laps + ' LAP' : sgn(g.sec) + L2('초', ' s') + (g.at ? ` <span class="dim">${L2(g.at + '랩까지', 'to L' + g.at)}</span>` : ''); };
+  const aP = M.cars.some(c => c.peak), aT = M.cars.some(c => c.trap), aE = M.cars.some(c => c.dep != null), atN = race && M.cars.find(c => c.gap && c.gap.at);
+  h += `<section class="card"><h2>최종 순위 <span>행을 누르면 그 드라이버를 분석합니다 · <span class="purple">보라</span> = 항목 최고</span></h2><div class="scroll"><table><thead><tr><th>P</th><th class="l">드라이버</th><th class="l nw">팀</th><th>${race ? '차이' : '1위와 차'}</th><th>베스트 랩</th>${race ? '<th>레이스 페이스</th>' : ''}${aP ? '<th>최고속도</th>' : ''}${aT ? '<th class="nw">트랩</th>' : ''}${aE ? '<th>ERS 사용</th><th class="nw">ERS 회수</th>' : ''}${race ? '<th>출발</th><th>페널티</th><th class="l">타이어 전략</th>' : '<th title="그 마모 구간에서 달린 모든 랩 (무효 · 아웃 랩 포함)">랩 수</th>'}</tr></thead><tbody class="click" id="cls">
+    ${M.cars.map(c => `<tr data-i="${c.idx}" class="${c.idx === F.idx ? 'foc' : K && c.idx === K.idx ? 'cmp' : ''}"><td><b>${c.pos || '–'}</b></td><td class="l"><b>${esc(c.name)}</b>${c.isPlayer ? ' <span class="dim">(나)</span>' : c.sent ? ' <span class="dim">(보낸 사람)</span>' : ''}${c.dn ? ` <span class="dim">${esc(c.dn)}</span>` : ''}</td><td class="l dim nw">${esc(c.team)}</td><td>${gapOf(c)}</td>
       <td class="${c.best && c.best === b0 ? 'purple' : ''}">${fmtT(c.best)}</td>${race ? `<td class="${c.pace && c.pace === mnPace ? 'purple' : ''}">${c.pace ? fmtT(Math.round(c.pace)) : '–'}<span class="small">클린 ${c.clean.length}랩</span></td>` : ''}
-      <td class="${c.peak && c.peak === mxPeak ? 'purple' : ''}">${c.peak || '–'}</td><td class="${c.trap && c.trap === mxTrap ? 'purple' : ''}">${c.trap ? c.trap.toFixed(1) : '–'}</td>
-      <td class="${c.dep && c.dep === mxDep ? 'purple' : ''}">${c.dep != null ? c.dep.toFixed(1) : '–'}</td><td class="${c.harv && c.harv === mxHarv ? 'purple' : ''}">${c.harv != null ? c.harv.toFixed(1) : '–'}</td>
+      ${aP ? `<td class="${c.peak && c.peak === mxPeak ? 'purple' : ''}">${c.peak || '–'}</td>` : ''}${aT ? `<td class="nw ${c.trap && c.trap === mxTrap ? 'purple' : ''}">${c.trap ? c.trap.toFixed(1) : '–'}</td>` : ''}
+      ${aE ? `<td class="${c.dep && c.dep === mxDep ? 'purple' : ''}">${c.dep != null ? c.dep.toFixed(1) : '–'}</td><td class="nw ${c.harv && c.harv === mxHarv ? 'purple' : ''}">${c.harv != null ? c.harv.toFixed(1) : '–'}</td>` : ''}
       ${race ? `<td>${c.grid || '–'}</td><td>${c.penT ? '<span class="red">+' + c.penT + '초</span>' : '<span class="dim">–</span>'}</td><td class="l">${c.stints.map(s => `<b style="color:${tyc(s.tyre)}">${s.tyre || '?'}</b>`).join('<span class="dim">-</span>')}</td>` : `<td>${c.laps.length}</td>`}</tr>`).join('')}
-    </tbody></table></div><div class="note">레이스 페이스 = 피트인 · 아웃 · 무효 · 세이프티카 · 1랩을 뺀 클린 랩의 중앙값. ERS = 랩당 평균 (MJ). 속도 = km/h.</div></section>`;
+    </tbody></table></div><div class="note">${!race ? '' : atN ? L2('이 세션에는 최종 결과가 없어, 차이는 둘 다 기록된 랩까지의 시간으로 셌습니다. ', 'There is no final result for this session, so gaps use the laps recorded for both cars. ') : L2('차이 = 페널티를 더한 레이스 시간의 차이. ', 'Gap = difference in race time including penalties. ')}${race ? L2('레이스 페이스 = 피트인 · 아웃 · 무효 · 세이프티카 · 1랩을 뺀 클린 랩의 중앙값. ', 'Race pace = median of the clean laps (no in, out, deleted or safety car laps, no lap 1). ') : ''}${aE ? runs ? L2('ERS = 랩당 평균 (MJ). ', 'ERS = average per lap (MJ). ') : L2('ERS = 베스트 랩에서 쓰고 회수한 양 (MJ). ', 'ERS = used and harvested on the best lap (MJ). ') : ''}${L2('속도 = km/h.', 'Speed = km/h.')}</div></section>`;
 
-  // ---- 대미지 · 순위 변화
-  const dmgK = DMG.map((_, kk) => kk).filter(kk => F.laps.some(l => l.dm && l.dm[kk] > 0));
-  h += `<section class="card"><h2>대미지 <span>${esc(F.name)} · 랩이 끝난 시점의 값 (%)</span></h2>${dmgK.length ? `<canvas id="cDmg" style="height:230px"></canvas><div class="read" id="rDmg"></div><div class="note">${dmgK.map(kk => `<span style="margin-right:14px"><i class="dotc" style="background:${DMGC[kk]}"></i>${DMG[kk]}</span>`).join('')}</div>` : `<div class="note">${F.laps.some(l => l.dm) || M.src === 'png' ? '이 세션에서 대미지가 없었습니다.' : '이 기록에는 랩별 대미지가 없습니다. (v1.7 이후에 저장한 세션부터 기록됩니다)'}</div>`}</section>`;
+  // ---- 데미지(있을 때만) · 순위 변화
+  const dmgK = dmgOn(F);
+  if (dmgK.length) h += `<section class="card"><h2>${L2('데미지', 'Damage')} <span>${esc(F.name)} · ${L2('랩이 끝난 시점의 값 (%)', 'value at the end of each lap (%)')}</span></h2><canvas id="cDmg" style="height:230px"></canvas><div class="read" id="rDmg"></div><div class="note">${dmgK.map(kk => `<span style="margin-right:14px"><i class="dotc" style="background:${DMGC[kk]}"></i>${dmgNm(kk)}</span>`).join('')}</div></section>`;
   const hasPos = M.cars.some(c => c.posHist.length > 1);
   if (race) h += `<section class="card"><h2>순위 변화 <span><b class="us">●</b> ${esc(F.name)}${K ? ` · <b class="them">●</b> ${esc(K.name)}` : ''} · 회색 = 다른 차</span></h2>${hasPos ? '<canvas id="cPos" style="height:360px"></canvas><div class="read" id="rPos"></div>' : '<div class="note">이 기록에는 랩별 순위가 없습니다. (v1.7 이후에 저장한 세션부터 기록됩니다)</div>'}</section>`;
-  if (M.src === 'own' && !F.laps.some(l => l.pos)) h += '<div class="note">이 세션은 이전 버전으로 저장되어 랩별 순위 · 연료 · 최고속도 · 대미지가 없습니다. 새로 주행하는 세션부터 모든 항목이 채워집니다.</div>';
+  if (M.src === 'own' && M.cars.some(c => c.laps.length) && !M.cars.some(c => c.laps.some(l => l.pos))) h += `<div class="note">${L2('이 세션은 이전 버전으로 저장되어 랩별 순위 · 연료 · 최고속도 · 데미지가 없습니다. 새로 주행하는 세션부터 모든 항목이 채워집니다.', 'This session was saved by an older version, so it has no position, fuel, top speed or damage per lap. New sessions have all of them.')}</div>`;
   $('main').innerHTML = h;
 
   if ($('rpBtn')) $('rpBtn').onclick = () => REPORT.open(S.M, F, K);
@@ -456,7 +507,7 @@ function chart(id, o) {
   paint(null);
   cv.onmousemove = e => { const m = cv._X; if (!m) return; const r = cv.getBoundingClientRect(); const v = Math.round(m.x0 + (e.clientX - r.left - m.P.l) / (m.W - m.P.l - m.P.r) * (m.x1 - m.x0)); if (v < m.x0 || v > m.x1) return; paint(v);
     if (o.read) $(o.read).innerHTML = `<b>${o.xLabel || '랩'} ${v}</b> · ` + (o.series.filter(s => s.name).map(s => { const p = s.pts.find(q => q[0] === v); return p ? `<span style="color:${s.color}">●</span> ${esc(s.name)} <b>${o.yFmt ? o.yFmt(p[1]) : p[1]}</b>` : null; }).filter(Boolean).join(' · ') || '기록 없음'); };
-  // 따로 정한 설명 상자가 없는 그래프(마모 · 대미지 · 순위)도 커서 옆에 값 말풍선을 띄운다
+  // 따로 정한 설명 상자가 없는 그래프(마모 · 데미지 · 순위)도 커서 옆에 값 말풍선을 띄운다
   if (!o.tip) o.tip = v => { const rows = o.series.filter(s => s.name).map(s => { const q = s.pts.find(z => z[0] === v); return q ? '<div><span style="color:' + s.color + '">●</span> ' + esc(s.name) + ' <b>' + (o.yFmt ? o.yFmt(q[1]) : q[1]) + '</b></div>' : ''; }).join(''); return rows ? '<b style="font-size:15px">' + (o.xLabel || '랩') + ' ' + v + '</b>' + rows : ''; };
   if (o.tip) { const mv = cv.onmousemove; cv.onmousemove = e => { mv(e); const m = cv._X; if (!m) return; const r = cv.getBoundingClientRect(), v = Math.round(m.x0 + (e.clientX - r.left - m.P.l) / (m.W - m.P.l - m.P.r) * (m.x1 - m.x0)), t = tipEl(), h = v < m.x0 || v > m.x1 ? '' : o.tip(v);
       if (!h) { t.style.display = 'none'; return; } t.innerHTML = h; t.style.display = 'block'; const tw = t.offsetWidth, th = t.offsetHeight;
@@ -469,7 +520,7 @@ function drawCharts(M, F, K, dmgK) {
   // 랩 타임 그래프에 마우스를 올렸을 때: 몇 랩 · 랩타임 · 평균 대비 · 타이어 마모
   const avgOf = c => c.clean.length ? c.clean.reduce((a, l) => a + l.ms, 0) / c.clean.length : 0;
   const lapTip = v => { const rows = [F, K].filter(Boolean).map((c, k) => { const l = c.laps.find(q => q.n === v); if (!l) return ''; const av = avgOf(c), d = av ? (l.ms - av) / 1000 : null;
-      return `<div style="margin-top:7px;padding-top:6px;border-top:1px solid #2c3038"><span style="color:${k ? C.them : C.us}">●</span> <b>${esc(c.name)}</b>${l.tyre ? ` <b style="color:${tyc(l.tyre)}">${l.tyre}</b>` : ''}${l.valid ? '' : ' <span class="red">무효 랩</span>'}${l.pit ? ' <span class="yellow">피트인 랩</span>' : ''}${l.out && !l.pit ? ' <span class="yellow">아웃 랩</span>' : ''}${l.sc ? ' <span class="dim">SC</span>' : ''}</div>` +
+      return `<div style="margin-top:7px;padding-top:6px;border-top:1px solid #2c3038"><span style="color:${k ? C.them : C.us}">●</span> <b>${esc(c.name)}</b>${l.tyre ? ` <b style="color:${tyc(l.tyre)}">${l.tyre}</b>` : ''}${l.valid ? '' : ' <span class="red">무효 랩</span>'}${l.pit ? ' <span class="yellow">피트인 랩</span>' : ''}${l.out ? ' <span class="yellow">아웃 랩</span>' : ''}${l.sc ? ' <span class="dim">SC</span>' : ''}</div>` +
         `<div><span class="dim">랩타임</span> <b>${fmtT(l.ms)}</b></div>` +
         `<div><span class="dim">평균 대비</span> ${d != null ? `<b class="${d > 0 ? 'red' : 'green'}">${sgn(d)}초</b> <span class="dim">(클린 랩 평균 ${fmtT(Math.round(av))})</span>` : '–'}</div>` +
         `<div class="dim" style="font-size:12.5px">평균에 피트인 · 아웃 랩 미포함${l.pit || l.out ? ' — 이 랩도 평균에서 빠져 있습니다' : ''}</div>` +
@@ -480,18 +531,18 @@ function drawCharts(M, F, K, dmgK) {
   const mn = Math.min(...[F, K].filter(Boolean).map(cap).filter(v => v > 0));
   chart('cLaps', { series: ser, yFmt: v => fmtT(Math.round(v)), read: 'rLaps', tip: lapTip, padL: 78, x0: 1, x1: M.maxLap, hlines: isFinite(mn) ? [{ y: mn, color: C.purple }] : [] });
   chart('cWear', { series: [[F, C.us], [K, C.them]].filter(x => x[0]).map(([c, col]) => ({ name: c.name, color: col, dots: true, w: 2.2, pts: c.laps.filter(l => l.wmax != null).map(l => [l.n, l.wmax]) })), y0: 0, yFmt: v => v.toFixed(1) + '%', read: 'rWear', x0: 1, x1: M.maxLap, hlines: F.laps.some(l => l.wmax > 50) ? [{ y: 75, color: C.red }] : [] });
-  if (dmgK.length) chart('cDmg', { series: dmgK.map(kk => ({ name: DMG[kk], color: DMGC[kk], w: 2.2, dots: true, pts: F.laps.filter(l => l.dm).map(l => [l.n, l.dm[kk]]) })), y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yFmt: v => Math.round(v) + '%', read: 'rDmg', x0: 1, x1: M.maxLap });
+  if (dmgK.length) chart('cDmg', { series: dmgK.map(kk => ({ name: dmgNm(kk), color: DMGC[kk], w: 2.2, dots: true, pts: F.laps.filter(l => l.dm).map(l => [l.n, l.dm[kk]]) })), y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yFmt: v => Math.round(v) + '%', read: 'rDmg', x0: 1, x1: M.maxLap });
   const n = M.cars.length, ph = c => c.posHist.map(p => [p.lap, p.pos]);
   chart('cPos', { step: true, inv: true, y0: 1, y1: Math.max(2, n), yTicks: [1, ...[5, 10, 15, 20].filter(v => v < n), n], yFmt: v => 'P' + Math.round(v), read: 'rPos', x0: 0, x1: M.maxLap,
     series: M.cars.filter(c => c !== F && c !== K).map(c => ({ color: '#6b7280', w: 1, a: .55, pts: ph(c) })).concat(K ? [{ name: K.name, color: C.them, w: 3, pts: ph(K) }] : [], [{ name: F.name, color: C.us, w: 3.5, pts: ph(F) }]) });
 }
-window.addEventListener('resize', () => { if (S.M) { const M = S.M, F = M.cars.find(c => c.idx === S.focus), K = M.cars.find(c => c.idx === S.cmp) || null; if (F) drawCharts(M, F, K, DMG.map((_, kk) => kk).filter(kk => F.laps.some(l => l.dm && l.dm[kk] > 0))); } });
+window.addEventListener('resize', () => { if (S.M) { const M = S.M, F = M.cars.find(c => c.idx === S.focus), K = M.cars.find(c => c.idx === S.cmp) || null; if (F) drawCharts(M, F, K, dmgOn(F)); } });
 
 (async () => {
   await loadList();
   const want = new URLSearchParams(location.search).get('s');
   const first = (want && S.list.find(x => x.id === want)) || S.list.find(x => x.src === 'live') || S.list.find(x => x.kind === 'r') || S.list[0];
-  if (first) openSession(first); else $('main').innerHTML = '<div class="card empty"><b>저장된 세션이 없습니다</b><br>레이스나 퀄리파잉을 주행하면 자동으로 저장되고, 끝난 뒤 여기에서 요약을 볼 수 있습니다.</div>';
+  if (first) openSession(first); else $('main').innerHTML = '<div class="card empty"><b>저장된 세션이 없습니다</b><br>레이스나 퀄리파잉을 주행하면 자동으로 저장되고, 끝난 뒤 여기에서 요약을 볼 수 있습니다.' + (window.TR_MATE ? '' : '<br>' + L2('다른 사람에게 받은 파일은 「📂 받은 파일 불러오기」로 볼 수 있습니다.', 'To see a file someone sent you, press “📂 Load received file”.')) + '</div>';
   setInterval(() => { if (!S.cur || S.cur.src !== 'live') loadList(); }, 30000);
 })();
 fetch('version.txt').then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (v) { document.querySelector('.brand').insertAdjacentHTML('beforeend', ' <small style="font-weight:400;letter-spacing:0;opacity:.6">v' + esc(v) + '</small>'); document.title += ' v' + v; } }).catch(() => {});

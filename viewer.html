@@ -220,7 +220,7 @@
     <a class="nav" href="/guide" target="_blank" title="처음 쓰는 분을 위한 사용법 (새 탭)" style="font-size:14px;padding:3px 10px">? 사용법</a>
     <button id="helpBtn"title="과거 기록 파일이 어디에 있고 어떻게 불러오는지">기록 파일 경로 안내</button>
     <label class="sub" style="cursor:pointer" id="dirLbl" title="레코더가 꺼져 있을 때: TeamRadio 의 laps 폴더를 선택"><input type="file" id="dir" webkitdirectory multiple style="display:none"><span class="pill">📁 기록 폴더 열기</span></label>
-    <label class="sub" style="cursor:pointer"><input type="file" id="imp" accept=".json,.zip,.gz" multiple style="display:none"><span class="pill">받은 파일 불러오기</span></label>
+    <label class="sub" style="cursor:pointer"><input type="file" id="imp" accept=".json,.zip,.gz" multiple style="display:none"><span class="pill">📂 받은 파일 불러오기</span></label>
   </header>
   <div id="pgLive" class="page" style="display:none"><div id="liveBox"><div class="sub" style="padding:40px;text-align:center">텔레메트리를 기다리는 중…</div></div></div>
   <div id="pgHist" class="page" style="display:none">
@@ -299,7 +299,7 @@
         <div class="card"><div class="sub"><span class="sw" style="background:var(--b)"></span>B · 비교할 랩</div><div class="big" id="bTime"></div><div class="sub" id="bInfo"></div></div>
         <div class="card"><div class="sub">B − A 차이</div><div class="big" id="gap"></div><div class="sub" id="gapInfo"></div></div>
       </div>
-      <div class="card" id="l3dCard"><h2>3D 분석 <span class="sub">— 두 랩을 실제 트랙 3D 위에서 함께 달리게 해, 주행선 · 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 코너마다 비교합니다. 연두 점선 = AI 제안 주행선</span></h2>
+      <div class="card" id="l3dCard"><h2>3D 분석 <span class="sub">— 두 랩을 실제 트랙 3D 위에서 함께 달리게 해, 주행선 · 브레이크 시작 · 턴 인 · 풀 쓰로틀 지점과 핸들 · 페달을 코너마다 비교합니다. 연두 점선 = AI 제안 주행선</span></h2>
         <div class="row"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button><span class="sub">왼쪽 목록이나 아래 「구간 기록」에서 코너를 누르면 3D 도 그 코너로 갑니다.</span></div>
         <iframe id="l3d" title="3D 분석" style="display:none;width:100%;height:min(820px,88vh);min-height:560px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></div>
       <div class="card" id="rlCard"><h2>구간 기록 · 레이싱 라인 <span class="sub">— 섹터마다 7~8칸의 미니 섹터 · <span class="gainT">초록</span>: B가 빠름 · <span class="lossT">빨강</span>: B가 느림 · 칸을 누르면 그 미니 섹터로, 왼쪽 목록을 누르면 그 코너로 확대됩니다</span></h2>
@@ -307,8 +307,8 @@
         <div class="rlgrid"><div id="rlList"></div>
           <div><canvas id="rl"></canvas>
             <div class="row" style="margin-top:6px"><button id="rlPlay">▶ 재생</button><button id="rlPrev">◀ 이전 구간</button><button id="rlNext">다음 구간 ▶</button><button id="rlAll">전체 트랙</button><label class="sub"><input type="checkbox" id="rlFollow"> 차량 따라가기 (확대)</label></div>
-            <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 점선 = A</b> · <b style="color:var(--b)">주황 점선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀스로틀 복귀 지점(각 랩의 색). <b>점선</b> = 미니 섹터 경계(위 섹터 막대의 칸과 같음, 글씨 = 코너에서 얼마나 떨어진 곳인지) · 점선 사이의 색과 숫자 = 그 미니 섹터에서 B가 번/잃은 시간. 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
-      <div class="card"><h2>AI 최적 주행 제안 <span class="sub">— 트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 스로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div id="coach"></div></div>
+            <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 점선 = A</b> · <b style="color:var(--b)">주황 점선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀쓰로틀 복귀 지점(각 랩의 색). <b>점선</b> = 미니 섹터 경계(위 섹터 막대의 칸과 같음, 글씨 = 코너에서 얼마나 떨어진 곳인지) · 점선 사이의 색과 숫자 = 그 미니 섹터에서 B가 번/잃은 시간. 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
+      <div class="card"><h2>AI 최적 주행 제안 <span class="sub">— 트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 쓰로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div id="coach"></div></div>
       <div class="card" id="pgCard"><h2>발전 가이드 <span class="sub">— B 드라이버의 예전 랩과 지금 랩(B)을 같은 기준 랩(A)에 대 보고, 어디가 늘었고 어디를 더 고치면 좋은지 정리합니다</span></h2>
         <div class="row"><span class="sub">비교할 예전 랩</span><select id="pgSel" style="max-width:420px"></select></div>
         <div id="pgBody" class="sub" style="margin-top:8px"></div></div>
@@ -324,7 +324,7 @@
           <div class="row" style="margin-top:6px"><button id="mapFit">전체 보기</button><label class="sub"><input type="checkbox" id="mapFollow"> 차량 따라가기 (확대)</label></div>
 
           <p class="sub" style="margin:6px 0 0">마우스 휠: 확대/축소 · 드래그: 이동. <b>움직이는 A · B 차량에 마우스를 올리면 그 순간의 시간 차가 표시됩니다(재생 중에도 계속 갱신).</b> 맵이나 차트에 마우스를 올리면 <b style="color:var(--a)">A</b> 차량과, 같은 시각의 <b style="color:var(--b)">B</b> 차량 위치가 함께 표시됩니다. 확대하면 두 랩의 실제 주행 라인이 보입니다.</p></div>
-        <div class="card"><h2>지금 이 순간 <span class="sub">— 재생 시점의 ERS · 스로틀 · 브레이크 (A / B 같은 시각)</span></h2><div id="hud"></div></div>
+        <div class="card"><h2>지금 이 순간 <span class="sub">— 재생 시점의 ERS · 쓰로틀 · 브레이크 (A / B 같은 시각)</span></h2><div id="hud"></div></div>
       </div>
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:6px">
@@ -337,9 +337,9 @@
       <div class="card"><h2>랩 타임라인 <span class="sub">— 가로축 = 랩 시간 · <span class="lossT">빨강</span>: B가 시간을 잃는 코너/구간 · <span class="gainT">초록</span>: B가 더 빠른 코너/구간 · 마우스를 올리거나 클릭하면 맵의 두 차량이 그 순간으로 이동</span></h2>
         <canvas id="tl" style="width:100%;height:450px;display:block"></canvas></div>
       <div class="card"><h2>핵심 개선 포인트 (손해가 큰 구간 순)</h2><ol id="tips"></ol><div id="warn" class="warn sub"></div></div>
-      <div class="card"><h2>사용량 분석 <span class="sub">— 배터리 · 스로틀 · 브레이크 (랩 전체)</span></h2><div id="usage"></div></div>
+      <div class="card"><h2>사용량 분석 <span class="sub">— 배터리 · 쓰로틀 · 브레이크 (랩 전체)</span></h2><div id="usage"></div></div>
       <div class="card" style="overflow:auto"><h2>구간별 분석 <span class="sub">— 행을 클릭하면 해당 구간으로 확대 · 거리 차이는 B−A (음수 = B가 더 앞에서/일찍)</span></h2>
-          <table id="corners"><thead><tr><th>구간</th><th>손익(초)</th><th>브레이킹 시작</th><th title="핸들을 꺾기 시작한 곳(최대 각의 35%)이 A 보다 늦은지 이른지, 꺾는 빠르기가 다른지">턴 인</th><th>최저속도 A→B</th><th>풀스로틀 복귀</th><th>구간 끝 속도</th><th title="구간 안에서 풀스로틀이었던 시간 비율 A → B">풀스로틀 %</th><th title="브레이크를 밟은 거리 A → B">브레이크 m</th><th title="구간에서 쓴 배터리 A → B (MJ)">배터리 MJ</th><th style="text-align:left">진단</th></tr></thead><tbody></tbody></table></div>
+          <table id="corners"><thead><tr><th>구간</th><th>손익(초)</th><th>브레이킹 시작</th><th title="핸들을 꺾기 시작한 곳(최대 각의 35%)이 A 보다 늦은지 이른지, 꺾는 빠르기가 다른지">턴 인</th><th>최저속도 A→B</th><th>풀쓰로틀 복귀</th><th>구간 끝 속도</th><th title="구간 안에서 풀쓰로틀이었던 시간 비율 A → B">풀쓰로틀 %</th><th title="브레이크를 밟은 거리 A → B">브레이크 m</th><th title="구간에서 쓴 배터리 A → B (MJ)">배터리 MJ</th><th style="text-align:left">진단</th></tr></thead><tbody></tbody></table></div>
       <div class="card"><h2><span id="coWho" data-notr></span> 일관성 · 이론상 베스트 <span class="sub">— B 드라이버가 같은 트랙에서 달린 유효 랩을 코너별 · 섹터별로 비교 (정지 출발인 레이스 1랩은 제외)</span></h2>
         <div id="coBar">
           <label>랩 고르기 <select id="coOrd" style="width:190px"><option value="new">최신 랩</option><option value="fast">가장 빠른 랩</option><option value="old">오래된 랩</option><option value="slow">가장 느린 랩</option><option value="sess">세션별 가장 빠른 랩</option><option value="pick">직접 고르기…</option></select></label>
@@ -355,6 +355,7 @@
 <script src="scene3d.js"></script>
 <script src="coach.js"></script>
 <script src="setup.js"></script>
+<script src="report.js"></script>
 <script src="review.js"></script>
 <script src="mate.js"></script>
 <script>
@@ -418,13 +419,14 @@ const peers=()=>allMeta().filter(m=>!m.ai);   // 비교할 수 있는 랩: 게�
 function renderSessions(){
   const sel=$('sess'), prev=sel.value; const map=new Map();
   for(const m of peers()){ if(!map.has(m.session)) map.set(m.session,{n:0,date:m.date,track:m.track,type:m.sessionType,best:0}); const v=map.get(m.session); v.n++; if(m.valid&&m.lapTimeMs>0&&(!v.best||m.lapTimeMs<v.best)) v.best=m.lapTimeMs; }
+  for(const [k,v] of map){ const t=/^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)/.exec(k); if(t) v.date=`${t[1]}-${t[2]}-${t[3]} ${t[4]}:${t[5]}`; }   // 다른 화면과 같은 세션 시작 시각 (4.88)
   const every=[...map.entries()].sort((x,y)=> y[1].date.localeCompare(x[1].date)), ty=v=>v.type.replace(/_/g,' ');
   const tc=countBy(every,x=>x[1].track), ft=fillSel('tTrack',[...tc.keys()].sort((a,b)=>a.localeCompare(b)).map(k=>[k,k+' ('+tc.get(k)+')']),'전체 트랙 ('+every.length+')');
   const a1=every.filter(x=>!ft||x[1].track===ft), yc=countBy(a1,x=>ty(x[1])), fy=fillSel('tType',[...yc.keys()].sort((a,b)=>a.localeCompare(b)).map(k=>[k,k+' ('+yc.get(k)+')']),'전체 세션');
   const a2=a1.filter(x=>!fy||ty(x[1])===fy), dc=countBy(a2,x=>x[1].date.slice(0,10)), fd=fillSel('tDate',PER_OPTS.concat([...dc.keys()].sort().reverse().map(k=>[k,k+' ('+dc.get(k)+')'])),'전체 날짜');
   const arr=a2.filter(x=>inPeriod(x[1].date.slice(0,10),fd));
   // a session folder that carries a name after "track_session" was exported by someone -> show whose record it is
-  const tagOf=(k,v)=>{ const m=k.match(/^\d{8}_\d{4}_(.*)$/); if(!m) return ''; const base=(v.track+'_'+v.type).replace(/[^\p{L}\p{N}_-]/gu,'_'); return m[1].startsWith(base+'_')?' · 📥 '+m[1].slice(base.length+1):''; };
+  const tagOf=(k,v)=>{ const m=k.match(/^\d{8}_\d{4}_(.*)$/); if(!m) return ''; const base=(v.track+'_'+v.type).replace(/[^\p{L}\p{N}_-]/gu,'_'); return m[1].startsWith(base+'_')?' · 📥 '+(typeof MATE!=='undefined'&&(MATE.who.rs[k]||MATE.tagId(m[1].slice(base.length+1)))||m[1].slice(base.length+1)):''; };   // 보낸 사람의 ID 를 알면 폴더 이름의 꼬리표 대신 (4.88)
   S.sessKeys=new Set(arr.map(x=>x[0])); const totalLaps=arr.reduce((n,x)=>n+x[1].n,0);
   // first choice = every session that matches the filters above, so all their laps are listed together
   sel.innerHTML = `<option value="*">전체 — 위 조건의 세션 ${arr.length}개 · 모든 랩 (${totalLaps}랩)</option>` + arr.map(([k,v])=>`<option value="${esc(k)}">${esc(v.date.slice(0,16))} · ${esc(v.track)} · ${esc(v.type.replace(/_/g,' '))}${esc(tagOf(k,v))} (${v.n}랩${v.best?' · 최고 '+fmtT(v.best):''})</option>`).join('');
@@ -479,7 +481,7 @@ $('expLapGo').addEventListener('click',async()=>{
   try{
     const out=[], files=[...S.exp];
     for(let i=0;i<files.length;i++){ b.textContent=`읽는 중 ${i+1}/${files.length}`; const f=files[i], imp=S.imported.find(l=>l.meta.file===f); let lap;
-      if(imp) lap=imp; else { const r=await api('/api/lap?f='+encodeURIComponent(f)); if(!r.ok) throw new Error('랩 파일을 읽을 수 없습니다: '+f); lap=await r.json(); }
+      if(imp) lap=imp; else { const r=await api('/api/lap?f='+encodeURIComponent(f)); if(!r.ok) throw new Error('랩 파일을 읽을 수 없습니다: '+f); lap=MATE.form(await r.json()); }
       const c={}; for(const k in lap) if(k.slice(0,2)!=='__') c[k]=lap[k]; c.meta=MATE.raw(lap.meta); out.push(c); }
     const safe=s=>String(s||'').replace(/[^0-9A-Za-z가-힣._-]+/g,'_').replace(/^_+|_+$/g,''), m0=out[0].meta||{}, who0=(metaOf(files[0])||{}).driver||m0.driver;
     const name=out.length===1?`${safe(who0)}_${safe(m0.track)}_L${m0.lap}_${safe(fmtT(m0.lapTimeMs))}.json`:`TeamRadio_laps_${out.length}_${safe(m0.track)}_${new Date().toISOString().slice(0,10)}.json`;
@@ -494,13 +496,14 @@ function fixT(lap) {
   const t = lap && lap.t, d = lap && lap.d; if (!t || !d || t.length < 5 || lap.__fixT) return lap; lap.__fixT = 1;
   const k = Math.min(t.length - 1, 10), v = (d[k] - d[0]) / Math.max(1, t[k] - t[0]) * 1000, est = v > 5 ? Math.max(0, d[0]) / v * 1000 : 0, off = t[0] - est;
   const end = lap.meta && lap.meta.lapTimeMs;
-  if (off > 3000 && (!end || t[t.length - 1] - off <= end + 3000)) lap.t = t.map(x => x - off);
-  return lap;
+  if (off > 3000 && (!end || t[t.length - 1] > end + 1000 && t[t.length - 1] - off <= end + 3000)) lap.t = t.map(x => x - off);   // 그리드에서 출발한 1랩은 선을 늦게 지나도 시계가 맞다 (4.88)
+  return lapClock(lap);   // 온라인 차의 늦은 랩 시계 · 비어 있는 양 끝 (4.88, mate.js)
 }
 async function getLap(file){
   if(S.cache.has(file)) return S.cache.get(file);
   const imp=S.imported.find(l=>l.meta.file===file); let lap;
-  if(imp) lap=imp; else { const r=await api('/api/lap?f='+encodeURIComponent(file)); if(!r.ok) throw new Error('랩 파일을 읽을 수 없습니다: '+file); lap=await r.json(); }
+  if(imp){ lap={}; for(const k in imp) lap[k]=k!=='meta'&&Array.isArray(imp[k])?imp[k].slice():imp[k]; }   // 화면에 쓰는 시각만 바로잡고, 다시 내보낼 원본은 그대로 둔다 (4.88)
+  else { const r=await api('/api/lap?f='+encodeURIComponent(file)); if(!r.ok) throw new Error('랩 파일을 읽을 수 없습니다: '+file); lap=MATE.form(await r.json()); }
   if(!imp && lap.meta){ const im=S.index.find(m=>m.file===file); if(im){ for(const k of ['file','session','isPlayer','rx','rxMe','driver','n0','dn','ai','by','nz']) if(im[k]!==undefined) lap.meta[k]=im[k]; else delete lap.meta[k]; } else if(typeof MATE!=='undefined') MATE.norm(lap.meta); }   // 폴더 이름 · 받은 기록 표시 · 사람 이름은 목록을 따른다
   fixT(lap); S.cache.set(file,lap); return lap;
 }
@@ -578,7 +581,7 @@ function cornerMetrics(R, seg, hasTel){
   const z=m.zones=pedalZones(k=>R.brk[k],ws,ap,seg.start,5,10), zl=m.lifts=pedalZones(k=>100-R.thr[k],ws,ap,seg.start,10,20);
   if(z.length) m.brake=z.reduce((x,y)=>y.pk>x.pk?y:x).s;   // 가장 세게 밟은 본 브레이킹의 시작
   else if(zl.length){ m.brake=zl.reduce((x,y)=>y.pk>x.pk?y:x).s; m.lift=true; }   // 브레이크 없이 액셀만 뗐다
-  for(let k=ap;k<=Math.min(n-1,seg.end);k++){ if(R.thr[k]>=90){ m.thrOn=k; break; } }
+  for(let k=ap;k<=Math.min(n-1,seg.end);k++){ if(R.thr[k]>=98){ m.thrOn=k; break; } }   // 풀 쓰로틀의 기준은 3D 와 같은 98% (4.88)
   { const u=turnIn(R,ap,ws); m.turn=u.turn; m.pk=u.pk; m.tSec=u.sec; }
   return m;
 }
@@ -651,7 +654,7 @@ function diagnose(s){
   if(s.mA.brake==null && s.mB.brake!=null) out.push('기준 랩은 감속 없이 통과(전개) — 여기서 리프트/브레이크함');
   if(s.dV<-4) out.push(`최저속도 ${Math.round(-s.dV)} km/h 낮음 → 코너 속도 더 가져가기`);
   else if(s.dV>4 && s.exitLoss>0.03) out.push('최저속도는 높지만 탈출이 느림 → 진입을 조금 줄이고 일찍 가속');
-  if(s.dThr!=null && s.dThr>8) out.push(`풀스로틀 복귀 ${Math.round(s.dThr)}m 늦음`);
+  if(s.dThr!=null && s.dThr>8) out.push(`풀쓰로틀 복귀 ${Math.round(s.dThr)}m 늦음`);
   if(dEnd<-4) out.push(`구간 끝 속도 ${Math.round(-dEnd)} km/h 낮음(탈출 가속 손해)`);
   if(!out.length) out.push(s.entryLoss>=s.exitLoss ? '진입(브레이킹~에이펙스)에서 손해' : '탈출(에이펙스 이후)에서 손해');
   return out.join(' · ');
@@ -664,7 +667,7 @@ const CH = [
   {key:'ers', label:'① ERS 배터리 잔량 (%)', col:'#f2a600', h:120, min:0, max:100, opt:true},
   {key:'dep', label:'① ERS 누적 사용량 (MJ)', col:'#ff9a6b', h:110, opt:true},
   {key:'harv', label:'① ERS 누적 회수량 (MJ)', col:'#4fd0e0', h:110, opt:true},
-  {key:'thr', label:'② 스로틀 (%)', col:'#4be06a', h:120, min:0, max:100},
+  {key:'thr', label:'② 쓰로틀 (%)', col:'#4be06a', h:120, min:0, max:100},
   {key:'brk', label:'③ 브레이크 (%)', col:'#ff7b7c', h:120, min:0, max:100},
   {key:'gear', label:'기어', col:'#c39bff', h:80},
   {key:'str', label:'조향 (%, +우 / −좌)', col:'#e3cd66', h:90},
@@ -792,10 +795,10 @@ function drawHud(){
     if(A.kw||B.kw) h+=both('MGU-K 출력',(R2,x)=>{ const v=at(R2,'kw',x); return bar(v==null?null:Math.abs(v),350,v<0?'#35b8c9':'#f2a600',v==null?'–':Math.round(v)+' kW'); });
     h+=both('모드',(R2,x)=>{ const fl=at(R2,'fl',x); return '<div class="nval" style="gap:5px;flex-wrap:wrap">'+bd(fl==null?null:fl&1,'BOOST','#f2a600')+bd(fl==null?null:fl&2,'OT','#b07af5')+bd(fl==null?null:fl&4,'SM','#35b8c9')+'</div>'; });
   } else h+='<span class="sub" style="grid-column:1/-1">이 랩들에는 배터리 기록이 없습니다.</span>';
-  h+='<span class="ngrp">② 스로틀 · ③ 브레이크</span>';
+  h+='<span class="ngrp">② 쓰로틀 · ③ 브레이크</span>';
   if(cmp.bothTel||ma.hasTel||mb.hasTel){
     const tel=(R2)=>R2===A?ma.hasTel:mb.hasTel;
-    h+=both('스로틀',(R2,x)=> tel(R2)?bar(R2.thr[x],100,'#0aac23',Math.round(R2.thr[x])+' %'):'<span class="sub">비공개</span>');
+    h+=both('쓰로틀',(R2,x)=> tel(R2)?bar(R2.thr[x],100,'#0aac23',Math.round(R2.thr[x])+' %'):'<span class="sub">비공개</span>');
     h+=both('브레이크',(R2,x)=> tel(R2)?bar(R2.brk[x],100,'#eb6263',Math.round(R2.brk[x])+' %'):'<span class="sub">비공개</span>');
   } else h+='<span class="sub" style="grid-column:1/-1">두 랩 모두 텔레메트리가 비공개입니다.</span>';
   h+=both('속도 · 기어',(R2,x)=>bar(R2.spd[x],360,'#8a8f98',Math.round(R2.spd[x])+' km/h').replace('</b></div>',`</b><span class="sub" style="flex:0 0 34px">${Math.round(R2.gear[x])}단</span></div>`));
@@ -818,7 +821,7 @@ function hudMiniFill(cmp,i,j,t,idle){
     return `<tr><td style="color:${col};font-weight:700;white-space:nowrap">${lab} · ${esc(m.driver)} L${m.lap}</td><td>${bar(e,100,'#f2a600',e==null?'–':f(e,0)+'%')}</td><td>${R.dep?f(R.dep[x],2):'–'}</td><td>${R.harv?f(R.harv[x],2):'–'}</td><td>${kw==null?'–':Math.round(kw)}</td>`+
       `<td style="white-space:nowrap">${md(fl,1,'BOOST','#f2a600')} ${md(fl,2,'OT','#b07af5')} ${md(fl,4,'SM','#35b8c9')}</td><td>${tel?bar(R.thr[x],100,'#0aac23',Math.round(R.thr[x])+'%'):'비공개'}</td><td>${tel?bar(R.brk[x],100,'#eb6263',Math.round(R.brk[x])+'%'):'비공개'}</td><td style="white-space:nowrap"><b>${Math.round(R.spd[x])}</b> km/h · ${Math.round(R.gear[x])}단</td></tr>`; };
   el.innerHTML=`<div class="hmtop"><b>지금 이 순간</b> · 시각 <b>${fmtClock(t)}</b>${sec?' · '+sec.name:''}${seg?' · '+seg.name:''}`+(idle?' <span class="sub">(랩 시작 시점 — ▶ 재생하거나 그래프에 마우스를 올리면 바뀝니다)</span>':` · B가 A보다 <b class="${i-j>0?'lossT':'gainT'}">${Math.abs(i-j)} m ${i-j>=0?'뒤':'앞'}</b>`)+'</div>'+
-    `<table class="hm"><thead><tr><th></th><th>배터리 잔량</th><th>사용 MJ</th><th>회수 MJ</th><th>MGU-K kW</th><th>모드</th><th>스로틀</th><th>브레이크</th><th>속도 · 기어</th></tr></thead><tbody>${row(A,i,ma,C.a,'A')}${row(B,j,mb,C.b,'B')}</tbody></table>`;
+    `<table class="hm"><thead><tr><th></th><th>배터리 잔량</th><th>사용 MJ</th><th>회수 MJ</th><th>MGU-K kW</th><th>모드</th><th>쓰로틀</th><th>브레이크</th><th>속도 · 기어</th></tr></thead><tbody>${row(A,i,ma,C.a,'A')}${row(B,j,mb,C.b,'B')}</tbody></table>`;
 }
 document.querySelector('main.cmp').addEventListener('scroll', hudMiniVis, {passive:true});
 function drawMap(){
@@ -883,7 +886,7 @@ function drawReadout(){
   const tm=S.tNow!=null&&S.cursor===S.tCur, j=tm?curIdx().j:i, B=tm?{spd:{[i]:B0.spd[j]},thr:{[i]:B0.thr[j]},brk:{[i]:B0.brk[j]},gear:{[i]:B0.gear[j]},ers:B0.ers?{[i]:B0.ers[j]}:null}:B0;
   const pair=(a,b,u)=>`<span class="sw" style="background:${C.a}"></span><b>${a}</b> <span class="sw" style="background:${C.b};margin-left:6px"></span><b>${b}</b>${u}`;
   $('readout').innerHTML = `<span><b>${esc(whereAt(cmp,i))}</b></span><span>시간 차 <b style="color:${cmp.delta[i]>0?C.a:C.b}">${cmp.delta[i]>0?'A':'B'}가 ${Math.abs(cmp.delta[i]).toFixed(3)}초 앞</b></span>`+
-    `<span>속도 ${pair(Math.round(A.spd[i]),Math.round(B.spd[i]),' km/h')}</span><span>스로틀 ${pair(Math.round(A.thr[i]),Math.round(B.thr[i]),'%')}</span>`+
+    `<span>속도 ${pair(Math.round(A.spd[i]),Math.round(B.spd[i]),' km/h')}</span><span>쓰로틀 ${pair(Math.round(A.thr[i]),Math.round(B.thr[i]),'%')}</span>`+
     `<span>브레이크 ${pair(Math.round(A.brk[i]),Math.round(B.brk[i]),'%')}</span><span>기어 ${pair(A.gear[i],B.gear[i],'')}</span>`+
     (A.ers||B.ers?`<span>배터리 ${pair(A.ers?Math.round(A.ers[i]):'–',B.ers?Math.round(B.ers[i]):'–','%')}</span>`:'')+`<span>같은 시각 B 위치 <b>${i-cmp.jB[i]>=0?(i-cmp.jB[i])+' m 뒤':(cmp.jB[i]-i)+' m 앞'}</b></span>`;
 }
@@ -917,7 +920,7 @@ function drawTimeline(){
   rowLab('섹터',2,16); rowLab('코너 · 구간',y,bandH);
   y+=bandH+8;
   const top=y;
-  const rows=[{k:'ers',lab:'배터리 잔량 %',col:'#f2a600',h:74,min:0,max:100},{k:'dep',lab:'배터리 사용 MJ',col:'#ff9a6b',h:60},{k:'thr',lab:'스로틀 %',col:'#4be06a',h:60,min:0,max:100,fill:true},{k:'brk',lab:'브레이크 %',col:'#ff7b7c',h:60,min:0,max:100,fill:true}];
+  const rows=[{k:'ers',lab:'배터리 잔량 %',col:'#f2a600',h:74,min:0,max:100},{k:'dep',lab:'배터리 사용 MJ',col:'#ff9a6b',h:60},{k:'thr',lab:'쓰로틀 %',col:'#4be06a',h:60,min:0,max:100,fill:true},{k:'brk',lab:'브레이크 %',col:'#ff7b7c',h:60,min:0,max:100,fill:true}];
   const val=(R2,TT,k,t)=>{ const kk=Math.min(K,Math.max(0,t*10)), k0=Math.floor(kk), f=kk-k0, a=R2[k][TT[k0]], b=R2[k][TT[Math.min(K,k0+1)]]; return a+(b-a)*f; };
   for(const r of rows){ const sA=A[r.k], sB=B[r.k]; r.y=y; rowLab(r.lab,y,r.h,r.col); g.fillStyle=C.text2; g.font='12px '+F;
     g.strokeStyle=C.grid; g.lineWidth=1; g.strokeRect(TL.l+.5,y+.5,pw-1,r.h-1);
@@ -1019,7 +1022,7 @@ function renderCompare(){
   const gap=(b.lapTimeMs-a.lapTimeMs)/1000; $('gap').textContent=sgn(gap)+' 초'; $('gap').className='big '+(gap>0?'lossT':'gainT');
   const sd=k=> (a[k]>0&&b[k]>0) ? k.toUpperCase()+' '+sgn((b[k]-a[k])/1000) : ''; $('gapInfo').textContent=[sd('s1'),sd('s2'),sd('s3')].filter(Boolean).join(' · '); { const o=a.__ai||b.__ai?null:otSay(cmp.otp||(cmp.otp=otPair(cmp.lapA,cmp.lapB,cmp.L)),window.TR_LANG==='en'); if(o&&o.sp) $('gapInfo').innerHTML+=`<br>${o.sp}`; if(o&&o.ot) $('gapInfo').innerHTML+=`<br><span class="otB" style="margin-left:0">OT</span> ${o.ot}${o.why?`<br><span style="font-size:13px">${esc(o.why)}</span>`:''}`; }
   const w=[]; if(a.track!==b.track) w.push('두 랩의 트랙이 다릅니다. 비교 결과가 의미 없을 수 있습니다.');
-  if(!cmp.bothTel) w.push('한쪽 랩의 텔레메트리가 비공개라 브레이크/스로틀 비교는 불가능합니다. 속도는 위치·시간으로 계산한 값입니다.');
+  if(!cmp.bothTel) w.push('한쪽 랩의 텔레메트리가 비공개라 브레이크/쓰로틀 비교는 불가능합니다. 속도는 위치·시간으로 계산한 값입니다.');
   for(const [k,m] of [['A',a],['B',b]]) if(stLap(m)) w.push(say2(`${k} 는 레이스 1랩입니다. 멈춰 있다가 출발한 랩이라 출발 구간과 랩 타임의 차이는 운전 차이가 아닙니다.`,`${k} is race lap 1. It began from a standing start, so the gap in the start section and in lap time is not a driving difference.`));
   $('warn').innerHTML=w.map(esc).join('<br>');
   const worst=cmp.segs.filter(s=>s.loss>0.03).sort((x,y)=>y.loss-x.loss).slice(0,4);
@@ -1044,9 +1047,9 @@ function renderCompare(){
 function modeShare(R,i0,i1){ if(!R.fl) return {}; let T=0,b=0,o=0,s=0; for(let i=i0;i<i1;i++){ const dt=(R.t[i+1]-R.t[i])/1000; if(!(dt>0)) continue; T+=dt; const f=R.fl[i]; if(f&1) b+=dt; if(f&2) o+=dt; if(f&4) s+=dt; }
   return T?{boost:b/T*100, ot:o/T*100, sm:s/T*100}:{}; }
 function spdRange(R,i0,i1){ let mx=0,mn=1e9; for(let i=i0;i<=i1;i++){ const v=R.spd[i]; if(v>mx) mx=v; if(v<mn) mn=v; } return {vmax:mx, vmin:mn}; }
-// 섹터별 상세: 섹터마다 배터리(사용·회수·모드) / 스로틀 / 브레이크 / 속도 / 그 섹터에 있는 코너별 기록 차이
+// 섹터별 상세: 섹터마다 배터리(사용·회수·모드) / 쓰로틀 / 브레이크 / 속도 / 그 섹터에 있는 코너별 기록 차이
 function sectorHtml(cmp){
-  const title='<h3 style="margin:18px 0 8px;font-size:16px">섹터별 상세 분석 <span class="sub" style="font-weight:400">배터리 · 스로틀 · 브레이크 · 코너별 기록 차이</span></h3>';
+  const title='<h3 style="margin:18px 0 8px;font-size:16px">섹터별 상세 분석 <span class="sub" style="font-weight:400">배터리 · 쓰로틀 · 브레이크 · 코너별 기록 차이</span></h3>';
   if(cmp.secs.length<3) return title+'<div class="sub">A 랩에 섹터 시간이 없어 섹터별로 나눌 수 없습니다.</div>';
   const A=cmp.A, B=cmp.B, tel=cmp.bothTel;
   const f=(v,n)=>v==null||isNaN(v)?'–':v.toFixed(n);
@@ -1064,7 +1067,7 @@ function sectorHtml(cmp){
     h+=row('구간 시간 (초)',a.T,b.T,3,'',-1);
     h+=grp('① 배터리 (ERS)')+(hasE? row('사용량 (MJ)',a.dep,b.dep,2)+row('회수량 (MJ)',a.harv,b.harv,2)+row('섹터 시작 잔량 (%)',a.e0,b.e0,0,'%p')+row('섹터 끝 잔량 (%)',a.e1,b.e1,0,'%p') : na('배터리 기록 없음'));
     if(hasM) h+=row('방출 모드 사용 시간 (%)',ma.boost,mb.boost,0,'%p')+row('오버테이크 모드 시간 (%)',ma.ot,mb.ot,0,'%p')+row('스트레이트 모드 시간 (%)',ma.sm,mb.sm,0,'%p');
-    h+=grp('② 스로틀')+(tel? row('풀스로틀 비율 (%)',a.full,b.full,1,'%p',1)+row('풀스로틀 시간 (초)',a.fullSec,b.fullSec,2)+row('평균 스로틀 (%)',a.thrAvg,b.thrAvg,1,'%p',1)+row('타력 주행 (초)',a.coastSec,b.coastSec,2,'',-1) : na('한쪽 랩의 텔레메트리가 비공개'));
+    h+=grp('② 쓰로틀')+(tel? row('풀쓰로틀 비율 (%)',a.full,b.full,1,'%p',1)+row('풀쓰로틀 시간 (초)',a.fullSec,b.fullSec,2)+row('평균 쓰로틀 (%)',a.thrAvg,b.thrAvg,1,'%p',1)+row('타력 주행 (초)',a.coastSec,b.coastSec,2,'',-1) : na('한쪽 랩의 텔레메트리가 비공개'));
     h+=grp('③ 브레이크')+(tel? row('브레이크 시간 (초)',a.brkSec,b.brkSec,2,'',-1)+row('브레이크 거리 (m)',a.brkDist,b.brkDist,0,'',-1)+row('브레이킹 횟수',a.zones,b.zones,0)+row('평균 압력 (%)',a.brkAvg,b.brkAvg,0,'%p')+row('최대 압력 (%)',a.peak,b.peak,0,'%p') : na('한쪽 랩의 텔레메트리가 비공개'));
     h+=grp('④ 속도')+row('최고속도 (km/h)',va.vmax,vb.vmax,0,'',1)+row('최저속도 (km/h)',va.vmin,vb.vmin,0,'',1);
     h+='</tbody></table>';
@@ -1084,11 +1087,11 @@ function usageHtml(cmp){
   h+='<div>'+head('① 배터리 (ERS)')+(hasE ? row('사용량 (MJ)',a.dep,b.dep,2)+row('회수량 (MJ)',a.harv,b.harv,2)+row('랩 시작 시 잔량 (%)',a.e0,b.e0,0,'%p')+row('랩 종료 시 잔량 (%)',a.e1,b.e1,0,'%p')+row('랩 중 최저 잔량 (%)',a.eMin,b.eMin,0,'%p')
       : '<tr><td colspan="4" class="sub" style="text-align:left">이 랩들에는 배터리 기록이 없습니다. 지금 버전의 레코더로 새로 녹화하는 랩부터 저장됩니다.</td></tr>')+'</tbody></table></div>';
   const na='<tr><td colspan="4" class="sub" style="text-align:left">한쪽 랩의 텔레메트리가 비공개라 비교할 수 없습니다.</td></tr>';
-  h+='<div>'+head('② 스로틀')+(tel ? row('풀스로틀 비율 (%)',a.full,b.full,1,'%p','랩 시간 중 스로틀 98% 이상이었던 비율')+row('풀스로틀 시간 (초)',a.fullSec,b.fullSec,2)+row('부분 스로틀 비율 (%)',a.part,b.part,1,'%p','스로틀 5~98%')+row('평균 스로틀 (%)',a.thrAvg,b.thrAvg,1,'%p')+row('타력 주행 비율 (%)',a.coast,b.coast,1,'%p','스로틀도 브레이크도 밟지 않은 시간') : na)+'</tbody></table></div>';
+  h+='<div>'+head('② 쓰로틀')+(tel ? row('풀쓰로틀 비율 (%)',a.full,b.full,1,'%p','랩 시간 중 쓰로틀 98% 이상이었던 비율')+row('풀쓰로틀 시간 (초)',a.fullSec,b.fullSec,2)+row('부분 쓰로틀 비율 (%)',a.part,b.part,1,'%p','쓰로틀 5~98%')+row('평균 쓰로틀 (%)',a.thrAvg,b.thrAvg,1,'%p')+row('타력 주행 비율 (%)',a.coast,b.coast,1,'%p','쓰로틀도 브레이크도 밟지 않은 시간') : na)+'</tbody></table></div>';
   h+='<div>'+head('③ 브레이크')+(tel ? row('브레이크 시간 (초)',a.brkSec,b.brkSec,2)+row('브레이크 비율 (%)',a.brkPct,b.brkPct,1,'%p')+row('브레이크 거리 합계 (m)',a.brkDist,b.brkDist,0)+row('브레이킹 횟수',a.zones,b.zones,0)+row('평균 브레이크 압력 (%)',a.brkAvg,b.brkAvg,0,'%p','브레이크를 밟는 동안의 평균')+row('최대 브레이크 압력 (%)',a.peak,b.peak,0,'%p') : na)+'</tbody></table></div></div>';
   if(a.dep!=null&&b.dep!=null){ const d=b.dep-a.dep; if(Math.abs(d)>=0.15) tips.push(d<0?`B가 배터리를 <b>${(-d).toFixed(2)} MJ 덜 사용</b> — 아래 「누적 배터리 사용량」 차트에서 두 선이 벌어지는 구간이 A가 더 쓴 곳입니다.`:`B가 배터리를 <b>${d.toFixed(2)} MJ 더 사용</b>했습니다.`); }
   if(b.e1!=null&&b.e1>=8) tips.push(`B는 랩 종료 시 배터리가 <b>${b.e1.toFixed(0)}%</b> 남음 — 퀄리파잉 랩이면 더 쓸 여유가 있었습니다.`);
-  if(tel){ const d=b.full-a.full; if(d<=-1) tips.push(`B의 풀스로틀 시간이 <b>${(a.fullSec-b.fullSec).toFixed(2)}초</b> 짧음 (${sgn0r(d,1)}%p) — 구간별 표의 「풀스로틀 복귀」가 늦은 코너를 확인하세요.`);
+  if(tel){ const d=b.full-a.full; if(d<=-1) tips.push(`B의 풀쓰로틀 시간이 <b>${(a.fullSec-b.fullSec).toFixed(2)}초</b> 짧음 (${sgn0r(d,1)}%p) — 구간별 표의 「풀쓰로틀 복귀」가 늦은 코너를 확인하세요.`);
     const db=b.brkSec-a.brkSec; if(db>=0.25) tips.push(`B가 브레이크를 총 <b>${db.toFixed(2)}초</b>(${Math.round(b.brkDist-a.brkDist)} m) 더 오래 밟음 — 더 짧고 강하게.`);
     if(b.brkAvg<a.brkAvg-6) tips.push(`B의 평균 브레이크 압력이 ${Math.round(a.brkAvg-b.brkAvg)}%p 낮음 — 초기 제동을 더 강하게.`);
     if(b.coastSec-a.coastSec>=0.3) tips.push(`B의 타력 주행(아무 페달도 밟지 않는 시간)이 <b>${(b.coastSec-a.coastSec).toFixed(2)}초</b> 김.`); }
@@ -1243,7 +1246,7 @@ function pkDraw(){
   const tr=new Map(); let last=null; for(const m of peers()) if(m.lapTimeMs>0){ tr.set(m.track,(tr.get(m.track)||0)+1); if(!last||String(m.date)>String(last.date)) last=m; }
   const a=metaOf(S.A), b=metaOf(S.B); if(!PK.track||!tr.has(PK.track)&&!a) PK.track=a?a.track:last?last.track:''; const P=people(PK.track), nAi=allMeta().filter(m=>m.ai&&m.track===PK.track).length, nDm=S.nDemo&&S.nDemo[PK.track]||0, n=P.reduce((x,p)=>x+p.L.length,0), nU=P.filter(p=>p.t===3).length, nK=P.length-nU;
   if(a&&!tr.has(a.track)) tr.set(a.track,0); const gap=a&&b?(b.lapTimeMs-a.lapTimeMs)/1000:0;
-  $('pk').innerHTML=`<div class="pkT"><select data-pk="track" title="${say2('트랙','Track')}">${tr.size?[...tr].sort((x,y)=>x[0].localeCompare(y[0])).map(([k,c])=>`<option value="${esc(k)}"${k===PK.track?' selected':''}>${esc(trkTx(k))} (${lapsTx(c)})</option>`).join(''):`<option>${say2('저장된 랩이 없습니다','No saved laps')}</option>`}</select>${S.remote||OFF?'':`<button data-pk="load" title="${say2('팀원이 보낸 랩 파일(.json)이나 세션 파일(.zip)을 불러옵니다. 보낸 사람의 가장 빠른 랩이 기준(A)이 됩니다','Open a lap file (.json) or session file (.zip) from a teammate. Their fastest lap becomes the reference (A)')}">${say2('받은 파일 불러오기','Load received file')}</button>`}</div>${PK.msg?`<div class="sub pkMsg${PK.bad?' warn':''}">${PK.msg}</div>`:''}
+  $('pk').innerHTML=`<div class="pkT"><select data-pk="track" title="${say2('트랙','Track')}">${tr.size?[...tr].sort((x,y)=>x[0].localeCompare(y[0])).map(([k,c])=>`<option value="${esc(k)}"${k===PK.track?' selected':''}>${esc(trkTx(k))} (${lapsTx(c)})</option>`).join(''):`<option>${say2('저장된 랩이 없습니다','No saved laps')}</option>`}</select>${S.remote||OFF?'':`<button data-pk="load" title="${say2('팀원이 보낸 랩 파일(.json)이나 세션 파일(.zip)을 불러옵니다. 보낸 사람의 가장 빠른 랩이 기준(A)이 됩니다','Open a lap file (.json) or session file (.zip) from a teammate. Their fastest lap becomes the reference (A)')}">${say2('📂 받은 파일 불러오기','📂 Load received file')}</button>`}</div>${PK.msg?`<div class="sub pkMsg${PK.bad?' warn':''}">${PK.msg}</div>`:''}
     ${pkBox('A',P)}<div class="pkS"><button data-pk="swap"${a&&b?'':' disabled'}>⇅ ${say2('A · B 바꾸기','Swap A · B')}</button>${a&&b?`<span class="pkG"><span class="sub">B − A</span> <b class="${gap>0?'lossT':'gainT'}">${sgn(gap)}${say2('초',' s')}</b></span>`:''}</div>${pkBox('B',P)}${pkCond(a,b)}`;
   $('pkFoot').innerHTML=`<p class="sub">${say2(`사람이 달린 랩만 나옵니다 (이 트랙 ${nK}명${nU?` · 이름 모르는 차 ${nU}대`:''} · ${n}랩).`,`Only laps driven by people are listed (${nK} ${nK===1?'person':'people'}${nU?`, ${nU} unnamed car${nU===1?'':'s'}`:''}, ${lapsTx(n)} on this track).`)}${nAi?' '+say2(`게임 AI 차의 <button class="lnk" data-pk="ai">${nAi}랩</button>은 뺐습니다.`,`<button class="lnk" data-pk="ai">${lapsTx(nAi)}</button> by game AI cars ${nAi===1?'is':'are'} left out.`):''}${nDm?' '+say2(`데모 레이스(${nDm.date})의 ${nDm.n}랩도 뺐습니다. ${esc([...nDm.who].slice(0,3).join(' · '))} 등은 사람이 아니라 지어낸 드라이버입니다.`,`${lapsTx(nDm.n)} from the demo race (${nDm.date}) ${nDm.n===1?'is':'are'} left out too. ${esc([...nDm.who].slice(0,3).join(' · '))} and the others are made-up drivers, not people.`):''}</p><p class="sub"><button class="lnk" data-pk="rec" title="${say2('랩 타임과 섹터 시간만 견줍니다. 텔레메트리가 없는 예전 기록도 볼 수 있습니다','Compares lap and sector times only. Works for old records without telemetry too')}">${say2('섹터 기록 비교','Sector time comparison')}</button></p>`;
   for(const m of [a,b]) if(m&&PK.ses.get(m.session+'|'+m.carIdx+'#n')!==sesN(m)) pkMiss(m);
@@ -1251,7 +1254,7 @@ function pkDraw(){
 // 저장된 랩이 달린 랩보다 적으면 까닭을 적는다 (세션 기록과 견준다)
 const sesN=m=>allMeta().reduce((n,x)=>n+(x.session===m.session&&x.carIdx===m.carIdx?1:0),0);   // 저장된 랩이 늘면(달리는 중인 세션) 안내도 다시 센다
 async function pkMiss(m){
-  const k=m.session+'|'+m.carIdx; PK.ses.set(k+'#n',sesN(m)); if(!PK.ses.has(k)) PK.ses.set(k,''); let J=null; try{ const r=await api('/api/session?f='+encodeURIComponent(m.session)); if(r.ok) J=await r.json(); }catch(e){} const c=J&&(J.cars||[]).find(x=>x.idx===m.carIdx); if(!c) return;
+  const k=m.session+'|'+m.carIdx; PK.ses.set(k+'#n',sesN(m)); if(!PK.ses.has(k)) PK.ses.set(k,''); let J=null; try{ const r=await api('/api/session?f='+encodeURIComponent(m.session)); if(r.ok) J=MATE.form(await r.json()); }catch(e){} const c=J&&(J.cars||[]).find(x=>x.idx===m.carIdx); if(!c) return;
   const have=new Set(allMeta().filter(x=>x.session===m.session&&x.carIdx===m.carIdx).map(x=>x.lap)), no=(c.laps||[]).filter(l=>!have.has(l.n)), pit=no.filter(l=>l.pit).map(l=>'L'+l.n), cut=no.filter(l=>!l.pit).map(l=>'L'+l.n), all=new Set([...have,...(c.laps||[]).map(l=>l.n)]).size, ls=a=>a.length>4?a.slice(0,3).join(' · ')+say2(` 외 ${a.length-3}개`,` and ${a.length-3} more`):a.join(' · ');
   PK.ses.set(k, no.length?say2(`이 세션의 ${all}랩 가운데 ${have.size}랩 저장.`,`${have.size} of ${all} laps in this session are saved.`)+(pit.length?say2(` 피트를 지난 ${ls(pit)} 은 저장하지 않습니다.`,` Pit laps (${ls(pit)}) are not saved.`):'')+(cut.length?say2(` ${ls(cut)} 은 저장되지 않았습니다 (처음이나 끝이 끊긴 랩 등).`,` ${ls(cut)} were not saved (for example, laps that started or ended incomplete).`):''):have.size===1?say2('이 세션에서는 한 랩만 달렸습니다. 빠진 랩은 없습니다.','Only one lap was driven in this session. Nothing is missing.'):'');
   for(const e of document.querySelectorAll('#pk [data-miss]')) if(e.dataset.miss){ const q=metaOf(e.dataset.miss); if(q&&q.session+'|'+q.carIdx===k) e.textContent=PK.ses.get(k); }
@@ -1441,7 +1444,7 @@ function drawRL(){
     const big=Math.abs(s.loss)>=0.01, txt=(band?s.name:(s.short||s.name))+(big?'  '+sgn(s.loss,band?3:2):''); g.font='bold 12px '+F; const w=g.measureText(txt).width+14, hh=20; dist+=Math.abs(dx)*w/2+Math.abs(dy)*hh/2;
     const bx=Math.max(w/2+2,Math.min(W-w/2-2,q[0]+dx*dist)), by=Math.max(12,Math.min(H-12,q[1]+dy*dist));
     g.fillStyle=!big?'#3a4252':s.loss>0?'#cf4446':'#0d9628'; g.beginPath(); g.roundRect(bx-w/2,by-hh/2,w,hh,10); g.fill(); g.strokeStyle=k===RL.hot?'#fff':'rgba(0,0,0,.55)'; g.lineWidth=k===RL.hot?2.5:1; g.stroke(); g.fillStyle='#fff'; g.fillText(txt,bx,by+0.5); });
-  // 브레이크 시작(▼) · 풀스로틀 복귀(●) 지점 — 각 랩의 자기 주행선 위에
+  // 브레이크 시작(▼) · 풀쓰로틀 복귀(●) 지점 — 각 랩의 자기 주행선 위에
   if(band&&cmp.bothTel&&ppm>=1.2) for(const s of cmp.segs){ if(s.apex==null) continue; for(const [R,m,col] of [[A,s.mA,C.a],[B,s.mB,C.b]]){ if(!m) continue;
       if(m.brake!=null){ const p=XY(R.x[m.brake],R.z[m.brake]); if(p[0]>0&&p[0]<W&&p[1]>0&&p[1]<H){ g.fillStyle=col; g.strokeStyle='#fff'; g.lineWidth=1.5; g.beginPath(); g.moveTo(p[0]-7,p[1]-6); g.lineTo(p[0]+7,p[1]-6); g.lineTo(p[0],p[1]+7); g.closePath(); g.fill(); g.stroke(); } }
       if(m.thrOn!=null){ const p=XY(R.x[m.thrOn],R.z[m.thrOn]); if(p[0]>0&&p[0]<W&&p[1]>0&&p[1]<H){ g.fillStyle='#101216'; g.strokeStyle=col; g.lineWidth=3; g.beginPath(); g.arc(p[0],p[1],5,0,7); g.fill(); g.stroke(); } } } }
@@ -1521,7 +1524,7 @@ function pathHelpHtml(open){
     : `<p><b>지금 자동으로 불러오는 경로</b><br>${code(H.lapsDir||'TeamRadio\\laps')} — 세션 ${nOwn}개</p>`;
   const body=`<p><b>먼저 알아둘 점</b><br>F1 25 / F1 26 게임은 주행 데이터(텔레메트리)를 파일로 남기지 않습니다. 게임이 달리는 동안 보내는 UDP 데이터를 <b>그때 켜져 있던 프로그램이 받아 저장한 파일</b>만 과거 기록으로 볼 수 있습니다. 그래서 TeamRadio 를 켜지 않고 달린 세션은 나중에 불러올 수 없습니다.</p>${now}
     <p><b>1. 이 프로그램으로 녹화한 기록</b><br>위치: TeamRadio 폴더 안의 ${code('laps')} 폴더. 프로그램을 켜고 달린 세션이 ${code('laps\\날짜_시각_트랙_세션\\')} 로 자동 저장되고, 다음에 켜면 자동으로 다시 불러옵니다. 랩 타임라인·TURN·BOOST/OT/SM 분석은 이 기록에서만 됩니다.</p>
-    <p><b>2. 다른 사람에게 받은 기록</b><br>· 「세션 기록」의 <b>📤 내보내기</b>로 만든 zip 을 받았으면: 오른쪽 위 「받은 파일 불러오기」로 zip 을 그대로 고릅니다(압축을 풀지 않아도 됨). 폴더를 직접 넣으려면 압축을 풀고, 나온 폴더를 통째로 내 ${code('laps')} 폴더 안에 넣은 뒤 새로고침. 「세션 기록」과 「랩 비교 분석」 양쪽에 자동으로 나타납니다.<br>· 랩 파일(.json)도 「받은 파일 불러오기」로 불러옵니다. 받은 랩은 내 기록 폴더에 저장되어 다음에도 남아 있습니다.</p>
+    <p><b>2. 다른 사람에게 받은 기록</b><br>· 「세션 기록」의 <b>📤 내보내기</b>로 만든 zip 을 받았으면: 오른쪽 위 「받은 파일 불러오기」로 zip 을 그대로 고릅니다(압축을 풀지 않아도 됨). 폴더를 직접 넣으려면 압축을 풀고, 나온 폴더를 통째로 내 ${code('laps')} 폴더 안에 넣은 뒤 새로고침. 「세션 기록」 · 「세션 요약」 · 「랩 비교 분석」에 자동으로 나타납니다.<br>· 랩 파일(.json)도 「받은 파일 불러오기」로 불러옵니다. 받은 랩은 내 기록 폴더에 저장되어 다음에도 남아 있습니다.</p>
     <p><b>2-1. 내 기록을 다른 사람에게 줄 때</b><br>「세션 기록」에서 세션을 고르고 오른쪽 위 <b>📤 내보내기</b> → 이름을 적고 저장 → 만들어진 zip 파일을 보냅니다.</p>
     <p><b>3. 프로그램을 켜지 않고 볼 때</b><br>${code('viewer.html')} 을 직접 열고 오른쪽 위 「📁 기록 폴더 열기」에서 ${code('laps')} 폴더를 선택합니다 (열 때마다 다시 선택).</p>
     <p><b>불러올 수 없는 것</b><br>게임이 직접 남기는 파일 — ${code('문서\\My Games\\F1 25')} 폴더의 리플레이·세이브 등은 게임 전용 형식이라 읽을 수 없습니다. 과거 기록은 위의 laps 폴더에 있는 것만 볼 수 있습니다.</p>
@@ -1849,7 +1852,7 @@ function fitLive(){ const sc=document.querySelector('#liveBox>.card.sess'), t=sc
   const apply=()=>{ let g=t.querySelector(':scope>colgroup[data-lock]'); if(g) g.remove(); g=document.createElement('colgroup'); g.dataset.lock='1';
     for(const w of LF.cols){ const c=document.createElement('col'); c.style.width=w+'px'; g.appendChild(c); }
     t.insertBefore(g,t.firstChild); t.style.tableLayout='fixed'; t.style.width=LF.cols.reduce((a,b)=>a+b,0)+'px'; t.style.zoom=LF.zoom<1?LF.zoom:''; t.style.setProperty('--rp',(LF.rp||0)+'px'); };
-  const clipped=()=>{ for(const r of (t.tBodies[0]?t.tBodies[0].rows:[])) for(const c of r.cells) if(!c.classList.contains('dmg')&&c.scrollWidth>c.clientWidth+1){ window.__lvClip=c.cellIndex+' '+c.textContent.slice(0,30)+' '+c.scrollWidth+'>'+c.clientWidth; return true; } return false; };   // 대미지 칸은 넘치면 … 으로 줄인다
+  const clipped=()=>{ for(const r of (t.tBodies[0]?t.tBodies[0].rows:[])) for(const c of r.cells) if(!c.classList.contains('dmg')&&c.scrollWidth>c.clientWidth+1){ window.__lvClip=c.cellIndex+' '+c.textContent.slice(0,30)+' '+c.scrollWidth+'>'+c.clientWidth; return true; } return false; };   // 데미지 칸은 넘치면 … 으로 줄인다
   const same=LF.key===key&&LF.cols&&LF.cols.length===heads.length;
   if(same){ apply(); if(!clipped()&&!(sc.scrollHeight>sc.clientHeight+1)) return; }
   window.__lvRefits=(window.__lvRefits||0)+1; (window.__lvLog=window.__lvLog||[]).push(same?'clip/over '+(sc.scrollHeight-sc.clientHeight)+' '+(window.__lvClip||''):'key '+(LF.key||'').slice(0,40)+' → '+key.slice(0,40)); if(window.__lvLog.length>30) window.__lvLog.shift();
@@ -2191,8 +2194,8 @@ async function renderRec(){
   const d=(x,y)=>(x>0&&y>0)?`<span class="${y-x>0?'lossT':'gainT'}">${sgn((y-x)/1000)}</span>`:'–';
   const nTel=S.index.length, tk=R.track.replace(/_/g,' '), nTrack=S.index.filter(m=>String(m.track||'').replace(/_/g,' ')===tk).length;
   box.innerHTML=`<div style="display:flex;flex-direction:column;gap:12px">
-    <div class="card" id="telNote" style="margin:0"><b>이 화면은 섹터 시간만 저장된 기록의 비교입니다.</b> 이런 기록에는 스로틀 · 브레이크 · 시점별 ERS 값이 들어 있지 않아 재생 중 그래프로 보여 줄 수 없습니다.<br>
-      TeamRadio 를 켜고 달린 세션은 모든 드라이버 · 모든 랩이 저장되어 <b>「랩 비교」</b>에서 재생 시점의 ERS · 스로틀 · 브레이크를 그래프로 볼 수 있습니다.
+    <div class="card" id="telNote" style="margin:0"><b>이 화면은 섹터 시간만 저장된 기록의 비교입니다.</b> 이런 기록에는 쓰로틀 · 브레이크 · 시점별 ERS 값이 들어 있지 않아 재생 중 그래프로 보여 줄 수 없습니다.<br>
+      TeamRadio 를 켜고 달린 세션은 모든 드라이버 · 모든 랩이 저장되어 <b>「랩 비교」</b>에서 재생 시점의 ERS · 쓰로틀 · 브레이크를 그래프로 볼 수 있습니다.
       <div class="row" style="margin-top:8px"><button id="goTel">랩 비교 열기</button><span class="sub">${nTel?`저장된 텔레메트리 랩 ${nTel}개${nTrack?` · 이 트랙 ${nTrack}개`:' · 이 트랙의 랩은 아직 없음'}`:'아직 녹화된 랩이 없습니다 — TeamRadio 를 켠 채로 한 세션을 달리면 자동으로 쌓입니다'}</span></div></div>
     <div class="lapcards"><div class="card"><div class="sub"><span class="sw" style="background:var(--a)"></span>A · 기준 랩</div><div class="big">${fmtT(la.ms)}</div><div class="sub">${info(a)}</div></div>
       <div class="card"><div class="sub"><span class="sw" style="background:var(--b)"></span>B · 비교 랩</div><div class="big">${fmtT(lb.ms)}</div><div class="sub">${info(b)}</div></div>
@@ -2220,7 +2223,7 @@ async function renderRec(){
 }
 function ersCardHtml(la,lb){
   const a=la.ers, b=lb.ers, f=(v,n)=>v==null||isNaN(v)?'–':v.toFixed(n), df=(x,y,n,u)=>(x==null||y==null)?'–':sgn0r(y-x,n)+(u||'');
-  const note='<p class="sub">스로틀·브레이크 사용량은 이전 기록에는 저장되어 있지 않습니다. 이 프로그램(TeamRadio.exe)을 켜고 달린 랩은 「랩 비교」에서 배터리·스로틀·브레이크를 미터 단위로 비교할 수 있습니다.</p>';
+  const note='<p class="sub">쓰로틀·브레이크 사용량은 이전 기록에는 저장되어 있지 않습니다. 이 프로그램(TeamRadio.exe)을 켜고 달린 랩은 「랩 비교」에서 배터리·쓰로틀·브레이크를 미터 단위로 비교할 수 있습니다.</p>';
   if(!a&&!b) return `<div class="card"><h2>배터리(ERS) 사용량</h2><p class="sub">두 랩 모두 배터리 기록이 없습니다 (텔레메트리 비공개 드라이버이거나 기록이 없는 세션).</p>${note}</div>`;
   const A=a||{}, B=b||{}, net=o=>o.dep!=null?o.dep-o.harv:null; const row=(t,x,y,n,u)=>`<tr><td style="text-align:left">${t}</td><td>${f(x,n)}</td><td>${f(y,n)}</td><td>${df(x,y,n,u)}</td></tr>`;
   const mx=Math.max(0.1,A.dep||0,B.dep||0,A.harv||0,B.harv||0), bar=(v,col)=>`<div style="height:8px;border-radius:4px;background:${col};width:${Math.max(1,(v||0)/mx*100)}%;margin:2px 0"></div>`;
@@ -2314,7 +2317,7 @@ $('rTrack').addEventListener('change', ()=>loadTrackRows($('rTrack').value));
 $('rBestOnly').addEventListener('change', renderRecList); $('rAll').addEventListener('change', renderRecList); $('rDrv').addEventListener('change', renderRecList);
 // 세션 기록 내보내기: 세션 폴더(세션 기록 + 텔레메트리 랩)를 zip 한 개로 저장해 다른 사람에게 건넨다
 function recvHelpHtml(){ const code=s=>`<code style="background:var(--surface2);padding:1px 5px;border-radius:4px">${s}</code>`;
-  return `<ol style="padding-left:22px;margin:6px 0">
+  return `<p style="margin:6px 0">${say2('<b>가장 쉬운 방법</b>: 「세션 요약」 · 「랩 비교 분석」 · 「사고 분석」 가운데 아무 화면에서나 <b>📂 받은 파일 불러오기</b>로 zip 을 그대로 고릅니다. 한 번 불러오면 세 화면에서 모두 볼 수 있습니다.', '<b>Easiest way</b>: press <b>📂 Load received file</b> on the "Session summary", "Lap analysis" or "Incident analysis" page and choose the zip as it is. Load it once and it is there on all three pages.')}</p><p class="sub" style="margin:6px 0">${say2('아래는 폴더에 직접 넣는 방법입니다.', 'The steps below put it into the folder by hand.')}</p><ol style="padding-left:22px;margin:6px 0">
     <li>받은 <b>zip 파일의 압축을 풉니다.</b> 안에 ${code('날짜_시각_트랙_세션_이름')} 폴더 하나와 안내문이 들어 있습니다.</li>
     <li>그 <b>폴더를 통째로</b> 자기 TeamRadio 폴더 안의 ${code('laps')} 폴더에 넣습니다. <span class="sub">(TeamRadio.exe 가 있는 폴더 → laps. 없으면 laps 라는 이름으로 새 폴더를 만듭니다)</span></li>
     <li>TeamRadio 를 실행하고 브라우저에서 <b>세션 기록 → ↻ 새로고침</b>. 목록에 받은 세션이 나타납니다.</li>
@@ -2324,6 +2327,7 @@ function exportDlg(){
   const i=H.sel.indexOf(':'), f=H.sel.slice(i+1), n=allMeta().filter(m=>m.session===f).length, def=localStorage.getItem('tr.expName')||MATE.who.me||MATE.who.gid||'';
   $('helpTitle').textContent='세션 기록 내보내기 — 다른 사람에게 보내기';
   $('helpBody').innerHTML=`<p>이 세션의 기록(순위 · 랩 타임)과 텔레메트리 랩 <b>${n}개</b>를 <b>zip 파일 하나</b>로 저장합니다. 받은 사람은 이 기록을 기준으로 자기 랩과 코너별로 비교하며 연습할 수 있습니다.</p>
+    <p class="sub">${say2('이 세션에서 기록된 사고도 함께 들어갑니다(TeamRadio 4.88 이상).', 'Incidents recorded in this session are included as well (TeamRadio 4.88 or newer).')}</p>
     <p><b>1. 이름 붙이기</b> <span class="sub">— 받는 사람의 화면에 이 이름으로 나옵니다 (예: 게임 ID). 파일 · 폴더 이름 끝에도 붙습니다.</span></p>
     <div class="row"><input type="text" id="expName" maxlength="40" placeholder="예: 닉네임" value="${esc(def)}" style="flex:1;min-width:160px"><button id="expGo" style="padding:5px 14px;font-weight:700">💾 zip 으로 저장</button></div>
     <div class="sub" id="expInfo" style="margin-top:6px"></div>
@@ -2528,7 +2532,7 @@ async function renderProgress(){
   const cls=v=>v>0.02?'lossT':v<-0.02?'gainT':'', better=rows.filter(r=>r.imp>0.02).sort((x,y)=>y.imp-x.imp).slice(0,3), worse=rows.filter(r=>r.imp<-0.02).sort((x,y)=>x.imp-y.imp).slice(0,3), todo=rows.filter(r=>r.l1>0.03).sort((x,y)=>y.l1-x.l1).slice(0,3);
   // 그 코너에서 무엇이 바뀌었나 (A 기준 차이의 변화)
   const how=r=>{ const o=[], f=(k,unit,word,pos,neg)=>{ const x=r.s0[k], y=r.s1[k]; if(x==null||y==null||Math.abs(x-y)<(unit==='m'?5:2)) return; const t=v=>Math.abs(v)<(unit==='m'?3:1)?'A 와 같음':'A보다 '+Math.round(Math.abs(v))+unit+' '+(v>0?pos:neg); o.push(`${word}: ${t(x)} → <b>${t(y)}</b>`); };
-    f('dBrake','m','브레이크','늦게','일찍'); f('dV',' km/h','최저 속도','빠름','느림'); f('dThr','m','풀 스로틀','늦게','일찍'); return o.join(' · '); };
+    f('dBrake','m','브레이크','늦게','일찍'); f('dV',' km/h','최저 속도','빠름','느림'); f('dThr','m','풀 쓰로틀','늦게','일찍'); return o.join(' · '); };
   const li=(r,extra)=>`<li><b>${esc(r.name)}</b> <span class="${cls(r.l0)}">${sgn(r.l0)}</span> → <span class="${cls(r.l1)}">${sgn(r.l1)}</span> <span class="sub">(${r.imp>=0?'':'+'}${(-r.imp).toFixed(3)}초)</span>${how(r)?'<br><span class="sub">'+how(r)+'</span>':''}${extra?'<br>'+extra:''}</li>`;
   let h=`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px">
     <div class="card"><div class="sub">랩 타임</div><div class="big">${fmtT(lap0.meta.lapTimeMs)} → ${fmtT(b.lapTimeMs)}</div><div class="${dl<0?'gainT':dl>0?'lossT':'sub'}" style="font-weight:700">${sgn(dl)} 초 ${dl<0?'빨라짐':dl>0?'느려짐':''}</div>${(f=>f(bm)&&f(bi)?`<div class="sub">${f(bm)} → ${f(bi)}</div>`:'')(m=>[m.ty?esc(m.ty)+(m.ta!=null?' '+m.ta+say2('랩',' laps'):''):'',m.fu!=null?say2('연료 ','fuel ')+Math.round(m.fu)+' kg':''].filter(Boolean).join(' · '))}</div>

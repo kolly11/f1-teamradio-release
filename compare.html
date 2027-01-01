@@ -140,7 +140,7 @@
 <main id="main">
   <div id="wait">게임 데이터를 기다리는 중입니다.<br>두 드라이버가 한 랩을 끝내면 여기에 비교가 자동으로 나타나고, 랩이 끝날 때마다 새로 바뀝니다.</div>
 </main>
-<section class="card" id="l3dCard" style="margin:12px"><h2>3D 분석 <span>두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 스로틀 지점과 핸들 · 페달을 비교합니다 (A = 상대, B = 우리)</span></h2>
+<section class="card" id="l3dCard" style="margin:12px"><h2>3D 분석 <span>두 랩을 3D 트랙 위에 올려 브레이크 시작 · 턴 인 · 풀 쓰로틀 지점과 핸들 · 페달을 비교합니다 (A = 상대, B = 우리)</span></h2>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="l3dOpen">3D 로 보기</button><button id="l3dPop">새 창으로 크게 보기</button></div>
   <iframe id="l3d" title="3D 분석" style="display:none;width:100%;height:800px;border:0;border-radius:8px;margin-top:8px;background:#0d0f12"></iframe></section>
 <script>
@@ -170,8 +170,8 @@ function fixT(lap) {
   const t = lap && lap.t, d = lap && lap.d; if (!t || !d || t.length < 5 || lap.__fixT) return lap; lap.__fixT = 1;
   const k = Math.min(t.length - 1, 10), v = (d[k] - d[0]) / Math.max(1, t[k] - t[0]) * 1000, est = v > 5 ? Math.max(0, d[0]) / v * 1000 : 0, off = t[0] - est;
   const end = lap.meta && lap.meta.lapTimeMs;
-  if (off > 3000 && (!end || t[t.length - 1] - off <= end + 3000)) lap.t = t.map(x => x - off);
-  return lap;
+  if (off > 3000 && (!end || t[t.length - 1] > end + 1000 && t[t.length - 1] - off <= end + 3000)) lap.t = t.map(x => x - off);   // 그리드에서 출발한 1랩은 선을 늦게 지나도 시계가 맞다 (4.88)
+  return lapClock(lap);   // 온라인 차의 늦은 랩 시계 · 비어 있는 양 끝 (4.88, mate.js)
 }
 function resample(lap, n) {
   const L = n - 1; const d = lap.d.slice(), t = lap.t.slice();
@@ -298,7 +298,7 @@ function diagnose(s) {
   turnSay(s, out);
   if (s.dV < -4) out.push(`최저속도 ${Math.round(-s.dV)} km/h 낮음`);
   else if (s.dV > 4 && s.exitLoss > 0.03) out.push('최저속도는 높지만 탈출이 느림');
-  if (s.dThr != null && s.dThr > 8) out.push(`풀스로틀 복귀 ${Math.round(s.dThr)}m 늦음`);
+  if (s.dThr != null && s.dThr > 8) out.push(`풀쓰로틀 복귀 ${Math.round(s.dThr)}m 늦음`);
   if (dEnd < -4) out.push(`구간 끝 속도 ${Math.round(-dEnd)} km/h 낮음`);
   if (s.uA.dep != null && s.uB.dep != null && s.uA.dep - s.uB.dep > 0.08) out.push(`상대가 배터리 ${(s.uA.dep - s.uB.dep).toFixed(2)} MJ 더 사용`);
   if (!out.length) out.push(s.entryLoss >= s.exitLoss ? '진입(브레이킹~정점)에서 손해' : '탈출(정점 이후)에서 손해');
@@ -542,7 +542,7 @@ async function refTick() {
   if (!l) { $('hStat').textContent = '내 랩을 기다리는 중'; if (!S.cmp || S.uid !== S.info.uid || !S.cmp.ref) wait('받은 기록 <b>' + esc(m.driver) + ' ' + fmtT(m.lapTimeMs) + '</b> 을 기준으로 잡았습니다.<br>한 랩을 처음부터 끝까지 달리면 바로 비교가 나타나고, 랩이 끝날 때마다 새로 바뀝니다.'); S.key = ''; return; }
   const key = ['ref', S.info.uid, S.us, S.refFile, n, l.ms].join('|');
   if (key !== S.key) { let A = S.refLap && S.refLap.f === S.refFile ? S.refLap.l : null;
-    if (!A) { if (MATE.mem.has(S.refFile)) A = MATE.mem.get(S.refFile); else { const r = await fetch('/api/lap?f=' + encodeURIComponent(S.refFile)); if (!r.ok) { $('hStat').textContent = '받은 랩 파일을 읽을 수 없습니다'; return; } A = await r.json(); } if (A.meta) for (const k of ['driver', 'n0', 'dn', 'rx', 'rxMe', 'isPlayer']) if (m[k] !== undefined) A.meta[k] = m[k]; fixT(A); S.refLap = { f: S.refFile, l: A }; }
+    if (!A) { if (MATE.mem.has(S.refFile)) A = MATE.mem.get(S.refFile); else { const r = await fetch('/api/lap?f=' + encodeURIComponent(S.refFile)); if (!r.ok) { $('hStat').textContent = '받은 랩 파일을 읽을 수 없습니다'; return; } A = MATE.form(await r.json()); } if (A.meta) for (const k of ['driver', 'n0', 'dn', 'rx', 'rxMe', 'isPlayer']) if (m[k] !== undefined) A.meta[k] = m[k]; fixT(A); S.refLap = { f: S.refFile, l: A }; }
     const B = await getLive(S.us, n); if (!B) return; S.cmp = compare(A, B); S.cmp.ref = true; S.key = key; S.uid = S.info.uid; S.cursor = null; S.hot = -1; render(true); }
   $('hStat').textContent = S.info.live ? (S.lapU === 'auto' ? '랩이 끝날 때마다 자동 갱신' : '고른 랩으로 고정') : '끝난 세션의 기록';
 }
@@ -564,7 +564,7 @@ function insights(c) {
     const diff = segs.filter(s => s.uA.dep != null).map(s => ({ s, d: s.uB.dep - s.uA.dep })).filter(x => Math.abs(x.d) > 0.08).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 3);
     if (diff.length) out.push(['e', '배터리를 다르게 쓴 곳: ' + diff.map(x => `<b>${x.s.name}</b> ${x.d > 0 ? '우리가' : '상대가'} ${Math.abs(x.d).toFixed(2)} MJ 더`).join(' · ')]);
   } else out.push(['', '배터리 기록이 없는 랩입니다. (상대가 텔레메트리를 비공개로 두면 시간 차이만 비교됩니다)']);
-  if (!c.bothTel) out.push(['', '상대 또는 우리 차량의 텔레메트리가 비공개라 브레이킹·스로틀 비교는 빠져 있습니다.']);
+  if (!c.bothTel) out.push(['', '상대 또는 우리 차량의 텔레메트리가 비공개라 브레이킹·쓰로틀 비교는 빠져 있습니다.']);
   return out;
 }
 
@@ -585,8 +585,8 @@ function render(fresh) {
   </div></section>
   <section class="card"><h2>어디서 차이 났나 <span><b class="loss">빨강</b> 우리가 잃는 곳 · <b class="gain">초록</b> 우리가 따는 곳 · 숫자 = 코너 번호<span id="bdLg"> · <b style="color:#5aa9ff">파란 눈금</b> 브레이킹 보드 자리</span></span></h2><canvas id="map"></canvas></section>
   <section class="card"><h2>코너별 손익 <span>막대가 오른쪽(빨강) = 손해 · 왼쪽(초록) = 이득 · 누르면 지도에 표시</span></h2><div class="bars" id="bars"></div></section>
-  <section class="card wide"><h2>AI 최적 주행 제안 <span>트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 스로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div class="body"><div id="coach"></div></div></section>
-  <section class="card wide"><h2>섹터별 상세 분석 <span>배터리 · 스로틀 · 브레이크 · 코너별 기록 차이 · <b class="gain">초록</b> = 우리가 유리, <b class="loss">빨강</b> = 불리</span></h2><div class="body secgrid" id="secDet"></div></section>
+  <section class="card wide"><h2>AI 최적 주행 제안 <span>트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 쓰로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div class="body"><div id="coach"></div></div></section>
+  <section class="card wide"><h2>섹터별 상세 분석 <span>배터리 · 쓰로틀 · 브레이크 · 코너별 기록 차이 · <b class="gain">초록</b> = 우리가 유리, <b class="loss">빨강</b> = 불리</span></h2><div class="body secgrid" id="secDet"></div></section>
   <section class="card wide"><h2>누적 시간 차이 <span>위로 갈수록 우리가 뒤처짐 · 세로 점선 = 섹터 경계 · T = 코너</span></h2><canvas id="cDelta"></canvas><div id="read"></div></section>
   ${haveErs ? `<section class="card wide"><h2>배터리 전략 <span>선 = 배터리 잔량(%) · 아래 띠 = 배터리를 쓰는 구간 (<b style="color:var(--us)">우리</b> / <b style="color:var(--them)">상대</b>)</span></h2>
     <canvas id="cErs"></canvas><div class="body" style="overflow:auto"><table id="ersTbl"></table></div></section>` : ''}
@@ -598,7 +598,7 @@ function render(fresh) {
     return `<div class="brow" data-k="${k}"><span class="nm">${s.name}${s.nm ? ' <small>' + esc(s.nm) + '</small>' : ''}</span><span class="tr"><u></u><i style="${s.loss >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${s.loss >= 0 ? C.red : C.green}"></i></span><span class="v ${cls(s.loss)}">${sgn(s.loss)}</span></div>`; }).join('') + (() => { const add = f => c.segs.reduce((x, s) => x + (f(s.loss) ? s.loss : 0), 0), t = add(() => true);
     return `<div class="brow tot" title="모든 구간의 손익을 더한 값"><span class="nm">합계</span><span class="totm">이득 <b class="gain">${sgn(add(v => v < 0))}</b> · 손해 <b class="loss">${sgn(add(v => v > 0))}</b></span><span class="v ${cls(t)}">${sgn(t)}</span></div>`; })();
   const e2 = v => v == null ? '–' : v.toFixed(2);
-  $('tbl').innerHTML = '<thead><tr><th>구간</th><th>손익(초)</th><th>최저속도 우리 / 상대</th><th>브레이킹 시작</th><th>턴 인</th><th>풀스로틀 복귀</th><th>배터리 사용 우리 / 상대 (MJ)</th><th style="text-align:left">진단</th></tr></thead><tbody>' +
+  $('tbl').innerHTML = '<thead><tr><th>구간</th><th>손익(초)</th><th>최저속도 우리 / 상대</th><th>브레이킹 시작</th><th>턴 인</th><th>풀쓰로틀 복귀</th><th>배터리 사용 우리 / 상대 (MJ)</th><th style="text-align:left">진단</th></tr></thead><tbody>' +
     c.segs.map((s, k) => `<tr data-k="${k}"><td>${s.name}${s.nm ? ' <small class="tnm">' + esc(s.nm) + '</small>' : ''}</td><td class="${cls(s.loss)}">${sgn(s.loss)}</td>` +
       `<td>${s.apex == null ? '–' : Math.round(s.mB.vmin) + ' / ' + Math.round(s.mA.vmin)}</td>` +
       `<td>${s.dBrake == null ? '–' : (Math.abs(s.dBrake) < 3 ? '같음' : Math.abs(Math.round(s.dBrake)) + 'm ' + (s.dBrake > 0 ? '늦게' : '먼저'))}</td><td title="${esc(turnTitle(s))}">${turnCell(s)}</td>` +
@@ -647,7 +647,7 @@ function sectorHtml(c) {
       ${row('구간 시간 (초)', b.T, a.T, 3, '', -1)}
       ${grp('① 배터리 (ERS)')}${hasE ? row('사용량 (MJ)', b.dep, a.dep, 2) + row('회수량 (MJ)', b.harv, a.harv, 2) + row('시작 잔량 (%)', b.e0, a.e0, 0, '%p') + row('끝 잔량 (%)', b.e1, a.e1, 0, '%p') : na('배터리 기록 없음')}
       ${hasM ? row('방출 모드 시간 (%)', b.boost, a.boost, 0, '%p') + row('오버테이크 모드 (%)', b.ot, a.ot, 0, '%p') + row('스트레이트 모드 (%)', b.sm, a.sm, 0, '%p') : ''}
-      ${grp('② 스로틀')}${tel ? row('풀스로틀 비율 (%)', b.full, a.full, 1, '%p', 1) + row('풀스로틀 시간 (초)', b.fullSec, a.fullSec, 2) + row('평균 스로틀 (%)', b.thrAvg, a.thrAvg, 1, '%p', 1) + row('타력 주행 (초)', b.coastSec, a.coastSec, 2, '', -1) : na('한쪽 텔레메트리가 비공개')}
+      ${grp('② 쓰로틀')}${tel ? row('풀쓰로틀 비율 (%)', b.full, a.full, 1, '%p', 1) + row('풀쓰로틀 시간 (초)', b.fullSec, a.fullSec, 2) + row('평균 쓰로틀 (%)', b.thrAvg, a.thrAvg, 1, '%p', 1) + row('타력 주행 (초)', b.coastSec, a.coastSec, 2, '', -1) : na('한쪽 텔레메트리가 비공개')}
       ${grp('③ 브레이크')}${tel ? row('브레이크 시간 (초)', b.brkSec, a.brkSec, 2, '', -1) + row('브레이크 거리 (m)', b.brkDist, a.brkDist, 0, '', -1) + row('브레이킹 횟수', b.zones, a.zones, 0) + row('평균 압력 (%)', b.brkAvg, a.brkAvg, 0, '%p') + row('최대 압력 (%)', b.peak, a.peak, 0, '%p') : na('한쪽 텔레메트리가 비공개')}
       ${grp('④ 속도')}${row('최고속도 (km/h)', b.vmax, a.vmax, 0, '', 1)}${row('최저속도 (km/h)', b.vmin, a.vmin, 0, '', 1)}
       </tbody></table>

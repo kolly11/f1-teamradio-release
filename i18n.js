@@ -49,10 +49,12 @@
     var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 }, ATTR = ['title', 'placeholder', 'alt', 'aria-label'];
     var el = function (e) { if (e.nodeType !== 1) return; for (var i = 0; i < ATTR.length; i++) { var a = e.getAttribute(ATTR[i]); if (a && KO.test(a)) { var r = tr(a); if (r !== a) e.setAttribute(ATTR[i], r); } }
       if (e.tagName === 'INPUT' && (e.type === 'button' || e.type === 'submit') && KO.test(e.value)) { var v = tr(e.value); if (v !== e.value) e.value = v; } };
-    var walk = function (n) { if (n.nodeType === 3) { var t = n.nodeValue; if (t && KO.test(t)) { var r = tr(t); if (r !== t) n.nodeValue = r; } return; }
+    // 굵은 글씨 · 단추 이름 바로 뒤에 조사가 붙던 자리는 영어에서 한 칸 띄운다 (4.88)
+    var gap = function (n, t, r) { var p = n.previousSibling; return p && p.nodeType === 1 && !/^\s/.test(t) && /^[A-Za-z0-9(\u201c"]/.test(r) && /[A-Za-z0-9.)\u201d"%]$/.test((p.textContent || '').trim()) ? ' ' + r : r; };
+    var walk = function (n) { if (n.nodeType === 3) { var t = n.nodeValue; if (t && KO.test(t)) { var r = tr(t); if (r !== t) n.nodeValue = gap(n, t, r); } return; }
       if (n.nodeType !== 1 || SKIP[n.tagName]) return; if (n.isContentEditable || (n.hasAttribute && n.hasAttribute('data-notr'))) return; el(n); for (var c = n.firstChild; c; c = c.nextSibling) walk(c); };
     var mo = new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var m = ms[i];
-        if (m.type === 'characterData') { var t = m.target.nodeValue; if (t && KO.test(t) && !(m.target.parentNode && SKIP[m.target.parentNode.tagName])) { var r = tr(t); if (r !== t) m.target.nodeValue = r; } }
+        if (m.type === 'characterData') { var t = m.target.nodeValue; if (t && KO.test(t) && !(m.target.parentNode && SKIP[m.target.parentNode.tagName])) { var r = tr(t); if (r !== t) m.target.nodeValue = gap(m.target, t, r); } }
         else if (m.type === 'attributes') el(m.target);
         else for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]); } });
     var start = function () { if (document.title && KO.test(document.title)) document.title = tr(document.title); walk(document.body);

@@ -717,7 +717,7 @@ function ttHtml(c) {
   if (!c.tt) return na(c);
   return '<div class="tt">' + c.tt.map(v => '<span style="color:' + tyreTempCol(c, v) + '">' + v + '°</span>').join('') + '</div>';
 }
-// 대미지 색: 게임(F1 25) 차량 대미지 화면의 색 키와 같다 (오버레이와 같은 값). 차체 0/33/66/100%, 엔진 · 기어박스 0/50/75/90/100%
+// 데미지 색: 게임(F1 25) 차량 데미지 화면의 색 키와 같다 (오버레이와 같은 값). 차체 0/33/66/100%, 엔진 · 기어박스 0/50/75/90/100%
 function dmgCol(v, wear) {
   const K = wear ? [[0, 110, 247, 42], [50, 0, 198, 0], [75, 240, 198, 0], [90, 255, 147, 30], [100, 255, 74, 71]] : [[0, 110, 247, 42], [33, 240, 198, 0], [66, 255, 147, 30], [100, 255, 74, 71]];
   v = Math.max(0, Math.min(100, v)); let i = 1; while (i < K.length - 1 && v > K[i][0]) i++;
@@ -725,7 +725,7 @@ function dmgCol(v, wear) {
 }
 function dmgHtml(c) {
   if (!c.dmg) return na(c);
-  // 심한 부품부터 적는다: 자리가 모자라 … 으로 줄어도 가장 큰 대미지는 보이게. 전체는 마우스를 올리면 나온다
+  // 심한 부품부터 적는다: 자리가 모자라 … 으로 줄어도 가장 큰 데미지는 보이게. 전체는 마우스를 올리면 나온다
   const l = c.dmg.map((v, k) => [v, k]).filter(e => e[0] > 0).sort((p, q) => q[0] - p[0]), a = l.map(e => '<span style="font-weight:700;color:' + dmgCol(e[0], /엔진|기어|Engine|Gear/i.test(DMG[e[1]])) + '">' + DMG[e[1]] + ' ' + e[0] + '%</span>');
   if (a.length) return '<span title="' + l.map(e => DMG[e[1]] + ' ' + e[0] + '%').join(' · ') + '">' + a.join(' ') + '</span>';
   return '<span class="dim">' + (hidden(c) ? '비공개' : '없음') + '</span>';
@@ -828,7 +828,7 @@ const COLS = [
   { id:'last', m:'r', label:'전랩', r:(c, x) => { const h = c.h || []; const v = (h.length && h[0][0] === c.last) ? h[0][1] : 1; return lapCell(c.last, v, c, x); }, w:() => W_LAP },
   { id:'p2', m:'r', label:'전전랩', r:(c, x) => { const p = prevLaps(c)[0]; return p ? lapCell(p[0], p[1], c, x) : DASH; }, w:() => W_LAP },
   { id:'p3', m:'r', label:'전전전랩', r:(c, x) => { const p = prevLaps(c)[1]; return p ? lapCell(p[0], p[1], c, x) : DASH; }, w:() => W_LAP },
-  { id:'dmg', m:'r', label:'차량 대미지', r:dmgHtml, clip:true, w:() => '<span>FW좌 99%</span> <span>플로어 9%</span>' },   // 넘치면 … 으로 줄이는 칸이라 예약은 적당히만
+  { id:'dmg', m:'r', label:'차량 데미지', r:dmgHtml, clip:true, w:() => '<span>FW좌 99%</span> <span>플로어 9%</span>' },   // 넘치면 … 으로 줄이는 칸이라 예약은 적당히만
 ];
 
 let off = {};
@@ -858,7 +858,7 @@ function incTurn(m) {   // 가까운 코너 이름. 120 m 넘게 떨어져 있�
 const incLap = m => m.lap > 0 ? LT(m.lap + '랩', 'L' + m.lap) : '–', incTrk = t => String(t || '').replace(/_/g, ' ');
 const incUrl = p => (window.__mateSet ? '/m/' + encodeURIComponent(window.__mateSet) : '') + '/api/incident/' + p;
 function incFeed(txt) {
-  if (txt !== INC.sig) { INC.sig = txt; INC.all = txt.split('\n').map(l => { try { return l.trim() ? JSON.parse(l) : null; } catch (e) { return null; } }).filter(m => m && m.file && !incCut(m)).reverse(); }
+  if (txt !== INC.sig) { INC.sig = txt; INC.all = txt.replace(/[<>]/g, '').split('\n').map(l => { try { return l.trim() ? JSON.parse(l) : null; } catch (e) { return null; } }).filter(m => m && m.file && !incCut(m)).reverse(); }
   const f = incNow(), n = f ? INC.all.filter(m => m.session === f).length : 0, b = $('incBtn'), t = LT('사고 기록', 'Incident log') + (n ? ' ' + n : ''); if (b.textContent !== t) b.textContent = t; if (INC.open) incDraw();
 }
 const incNow = () => { const s = last && last.view && last.view.session; return s && s.fold || ''; };   // 지금 세션의 기록 폴더
@@ -1215,7 +1215,7 @@ $('setupBtn').addEventListener('click', () => { setupOpen = true; $('setupOv').c
 $('setupOv').addEventListener('mousedown', e => { if (e.target.id === 'setupOv' || e.target.closest('[data-close]')) { setupOpen = false; $('setupOv').classList.remove('on'); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && setupOpen) { setupOpen = false; $('setupOv').classList.remove('on'); } });
 const SU = [['공기역학'], ['프런트 윙', 'fw'], ['리어 윙', 'rw'],
-  ['디퍼런셜'], ['온 스로틀', 'on', '%'], ['오프 스로틀', 'off', '%'],
+  ['디퍼런셜'], ['온 쓰로틀', 'on', '%'], ['오프 쓰로틀', 'off', '%'],
   ['서스펜션 지오메트리'], ['프런트 캠버', 'fc', '°', 2], ['리어 캠버', 'rc', '°', 2], ['프런트 토', 'ft', '°', 2], ['리어 토', 'rt', '°', 2],
   ['서스펜션'], ['프런트 서스펜션', 'fs'], ['리어 서스펜션', 'rs'], ['프런트 안티롤 바', 'fa'], ['리어 안티롤 바', 'ra'], ['프런트 라이드 하이트', 'fh'], ['리어 라이드 하이트', 'rh'],
   ['브레이크'], ['브레이크 압력', 'bp', '%'], ['브레이크 바이어스', 'bb', '%'], ['엔진 브레이크', 'eb', '%'],
@@ -1243,7 +1243,7 @@ function buildCols() {
   $('cols').innerHTML = COLS.map(c => '<label><input type="checkbox" data-id="' + c.id + '"' + (off[c.id] ? '' : ' checked') + '> ' + c.label + '</label>').join('') +
     '<button class="sm" id="laySave" style="display:block;margin-top:8px" title="지금 화면 구성(보이는 항목 · 한눈에 보기 · 칸 너비)을 이 PC에 저장합니다. 다음에 열 때 이 구성으로 시작합니다. 방 주소나 브라우저가 바뀌어도 같은 이름이면 그대로 불러옵니다.">💾 이 구성 저장</button><span id="layMsg" class="dim" style="display:block;margin-top:4px;font-size:13px;max-width:190px">' + (window.__layMsg || '') + '</span>';
   // 머리글은 render 가 이번 세션(퀄리 · 레이스)에 맞는 열로 그린다. 여기서 모든 열로 써 두면, 지금 세션에 없는 열(레이스 중의 S1 등)을
-  // 켜고 끌 때 render 가 "바뀐 것 없음"으로 보고 다시 쓰지 않아 머리글과 행의 칸 수가 어긋났다 → 순위표 비율이 깨지고 전전랩 · 대미지 열이 자동으로 숨겨졌다
+  // 켜고 끌 때 render 가 "바뀐 것 없음"으로 보고 다시 쓰지 않아 머리글과 행의 칸 수가 어긋났다 → 순위표 비율이 깨지고 전전랩 · 데미지 열이 자동으로 숨겨졌다
   if (last) $('thead').__h = null;
   else $('thead').innerHTML = '<tr>' + COLS.filter(c => !off[c.id] && !c.m).map(c => '<th>' + c.label + '</th>').join('') + '</tr>';
 }
@@ -2295,7 +2295,7 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
       '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
       '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' + hvRow(c) +
-      '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
+      '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>데미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '');
   // 관전 중: 비어 있는 D1 · D2 자리에 고른 차를 보인다
   const specH = (c, slot, tip, tag) => '<div class="mate viewing"><h3><span class="dot on"></span><span class="nm" title="' + esc(nameOf(c)) + '">' + esc(nameOf(c)) + '</span><span class="tag tm">' + slot + '</span><span class="tag me" title="' + esc(tip) + '">' + (tag || '관전') + '</span></h3>' + rows(c) + '</div>';
@@ -2308,7 +2308,7 @@ function teamPanel(resp, cars, s, x) {
       '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
       '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
       '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' + hvRow(c) +
-      '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
+      '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>데미지</span><span>' + dmgHtml(c) + '</span></div>' +
       (c.pp || x.race ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (c.pp ? ppCell(c) : DASH) + '</span></div>' : '') + '</div>'; }   // 레이스에서는 완주 후에도 줄을 남겨 카드 높이가 그대로
   $('teamInfo').textContent = resp.role === 'host' ? LT(team.length + '명', team.length + (team.length > 1 ? ' drivers' : ' driver')) : resp.role === 'member' ? (resp.hostOk ? '참가 중 · 드라이버 ' + team.length + '명' : '호스트 연결 안 됨') : team.length > 1 ? '데모 · 드라이버 ' + team.length + '명' : '';
   { const en = resp.engs || [], wt = resp.waiting || [], ti = $('teamInfo');
@@ -2346,7 +2346,7 @@ function teamPanel(resp, cars, s, x) {
         '<div class="kv"><span>마모</span><span>' + wearHtml(c) + '</span></div>' +
         '<div class="kv opt"><span title="타이어 심부(내부) 온도 FL FR / RL RR">심부 온도</span><span>' + ttHtml(c) + '</span></div>' +
         '<div class="kv"><span>ERS / 연료</span><span>' + (c.ers === undefined ? '—' : c.ers + '%') + otBadge(c) + ' / ' + (c.fuel === undefined ? '—' : (c.fuel >= 0 ? '+' : '') + c.fuel.toFixed(2) + '랩') + '</span></div>' + hvRow(c) +
-        '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>대미지</span><span>' + dmgHtml(c) + '</span></div>' +
+        '<div class="kv' + (c.dmg && c.dmg.some(v => v > 0) ? '' : ' dz') + '"><span>데미지</span><span>' + dmgHtml(c) + '</span></div>' +
         (row && row.pp || sm.type >= 15 && sm.type <= 17 ? '<div class="kv opt"><span>피트 시 복귀</span><span>' + (row && row.pp ? ppCell(row) : DASH) + '</span></div>' : '');   // 레이스에서는 완주 후에도 줄을 남긴다
     }
     return h + '</div>';
