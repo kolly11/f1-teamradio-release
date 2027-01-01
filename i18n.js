@@ -39,7 +39,7 @@
   // 위 줄 탭 이름은 영어에서 짧게 (전체 이름은 마우스를 올리면 나온다)
   var NAV = { '/': 'Strategy', '/compare': 'Live compare', '/summary': 'Summary', '/viewer#live': 'Timing', '/viewer#hist': 'History', '/viewer#cmp': 'Laps', '/incident': 'Incidents' };
   function shortNav() { if (lang !== 'en') return; var l = document.querySelectorAll('header .mainnav a.nav');
-    for (var i = 0; i < l.length; i++) { var h = l[i].getAttribute('href'), v = NAV[h]; if (v && l[i].textContent !== v) { if (!l[i].title) l[i].title = l[i].textContent; l[i].textContent = v; } } }
+    for (var i = 0; i < l.length; i++) { var h = l[i].dataset.base || l[i].getAttribute('href'), v = NAV[h]; if (v && l[i].textContent !== v) { if (!l[i].title) l[i].title = l[i].textContent; l[i].textContent = v; } } }
   if (lang === 'en') {
     document.documentElement.lang = 'en';
     document.write('<script src="/i18n-en.js"><\/script>');

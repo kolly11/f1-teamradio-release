@@ -90,7 +90,12 @@
   .mk::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin: 0 6px 1px 2px; vertical-align: middle; border: 2px solid #8b93a1; }
   .mk.fly { color: var(--green); } .mk.fly::before { background: #cfd6e0; border: 0; width: 7px; height: 7px; margin-left: 4px; margin-right: 8px; box-shadow: 0 0 0 2px #15171c, 0 0 0 4px var(--green); } .mk.out { color: var(--yellow); } .mk.out::before { border-color: #cfd6e0; } .mk.lane::before { border-color: #5d6470; width: 4px; height: 4px; }
   /* 퀄리파잉 트래픽 (4.85) */
+  .tq { display: inline-block; font-style: normal; font-size: .86em; font-weight: 800; line-height: 1.34; padding: 0 4px; margin-right: 5px; border-radius: 3px; } .tb { display: inline-block; flex: none; width: 4px; height: 11px; border-radius: 1px; margin: 0 2px 0 1px; vertical-align: -1px; } .flag .tb { box-shadow: 0 0 0 1px #fff; margin: 0 4px 0 2px; }
+  .qsb { font-style: normal; } #qCard[data-d='1'] .qsb { display: none; }
+  #qTrap .kv { min-width: 0; } #qTrap .kv > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #qTrap .kv > span:last-child { flex: none; white-space: nowrap; }
   .tf { margin: 2px 0 6px; } .tfm { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 800; line-height: 1.35; white-space: nowrap; } .tfm b { flex: none; font-weight: 800; } .tfm span { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+  #qCard:not([data-d='1']):not([data-d=L]) .tfm { flex-wrap: wrap; gap: 2px 9px; } #qCard:not([data-d='1']):not([data-d=L]) .tfm span { flex: 1 0 100%; font-size: 15px; }
+  @media (max-width: 2299px) { #qCard[data-d=L] .tfm { flex-wrap: wrap; gap: 2px 9px; } #qCard[data-d=L] .tfm span { flex: 1 0 100%; font-size: 16px; } }
   .tfm:is(.r, .y) b { padding: 0 10px; border-radius: 6px; } .tfm.r b { background: #b3262a; color: #fff; } .tfm.y b { background: #facc15; color: #15171c; } .tfm.g b { color: var(--green); } .tfm.d b { color: var(--text); } .tfm:is(.g, .d) span { color: #b4bcc8; font-weight: 400; }
   .tfs { font-size: 13px; line-height: 1.5; color: #b4bcc8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tfs b { color: var(--text); } .tf canvas { display: block; width: 100%; height: 50px; margin-top: 3px; }
   .qln { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--dim); } .qln > div { display: inline; font-size: 13px; font-weight: 400; color: var(--dim) !important; margin-right: 8px; } .qln > .qmsg { font-weight: 600; }
@@ -203,7 +208,9 @@
       html[lang=en] body.fit > header .status button { padding: 4px 6px; } html[lang=en] body.fit > header .seg button { padding: 4px 6px; } }
     @media (max-width: 1949px) { html[lang=en] body.fit > header a.nav { font-size: 12px; padding: 4px 4px; } html[lang=en] body.fit > header #reloadBtn { font-size: 0; } html[lang=en] body.fit > header #reloadBtn::before { content: '↻'; font-size: 14px; } }
     body.fit > header #hFlag { text-overflow: ellipsis; } body.fit > header #hFlag:not(:empty) { min-width: 80px; }
-    @media (max-width: 1799px) { body.fit > header:has(#hFlag:not(:empty)) #fitBtn { font-size: 0; } body.fit > header:has(#hFlag:not(:empty)) #fitBtn::before { content: '▣'; font-size: 14px; } }   /* 경고의 차 이름이 잘리지 않게 (4.85) */
+    body.fit > header:is(.hi, :has(#hFlag:not(:empty))) :is(#fitBtn, #reloadBtn) { font-size: 0; } body.fit > header:is(.hi, :has(#hFlag:not(:empty))) #fitBtn::before { content: '▣'; font-size: 14px; } body.fit > header:is(.hi, :has(#hFlag:not(:empty))) #reloadBtn::before { content: '↻'; font-size: 14px; }   /* 경고의 차 이름이 잘리지 않게 (4.86: 모든 폭) */
+    body.fit > header.h1 .hitem:has(#hType), body.fit > header.h2 .hitem:has(#hTrack), body.fit > header.h3 .brand { display: none; }   /* 좁은 화면에서 글이 넘칠 때만 (두 이름은 아래 카드에도 있다) */
+    @media (max-width: 1699px) { body.fit > header #hFlag .flag { padding-left: 5px; padding-right: 5px; letter-spacing: -.3px; } }
     @media (max-width: 2149px) { html[lang=en] body.fit > header:has(#hFlag:not(:empty)) #fitBtn { font-size: 0; } html[lang=en] body.fit > header:has(#hFlag:not(:empty)) #fitBtn::before { content: '▣'; font-size: 14px; } }
     body.fit > #cols, body.fit > #qBar { grid-column: 1 / 4; margin: 0; }
     /* 퀄리파잉 막대는 높이를 고정: 문구가 바뀌거나(종료 · 추가 시간 · 마지막 랩 차량) 길어져도 아래 칸들이 위아래로 움직이지 않게 한 줄씩 … 으로 줄인다 */
@@ -563,6 +570,9 @@ const TEAMS = { 0:['Mercedes','#27F4D2'], 1:['Ferrari','#E8002D'], 2:['Red Bull'
   476:['Mercedes','#27F4D2'], 477:['Ferrari','#E8002D'], 478:['Red Bull','#3671C6'], 479:['Williams','#64C4FF'], 480:['Aston Martin','#229971'],
   481:['Alpine','#FF87BC'], 482:['Racing Bulls','#6692FF'], 483:['Haas','#B6BABD'], 484:['McLaren','#FF8000'], 485:['Audi','#E0544A'], 486:['Cadillac','#C9A227'] };
 for (let k = 220; k <= 230; k++) TEAMS[k] = TEAMS[k + 256];
+// 팀 칸(4.86): 팀 색 바탕에 팀 이름. 색이 비슷한 팀(Ferrari · Audi, Red Bull · Racing Bulls · Williams)도 글자로 구별된다. 글자는 바탕에 따라 검정 · 흰색 가운데 잘 보이는 쪽
+const tmName = c => { const t = TEAMS[c.team]; return t ? t[0] === 'Aston Martin' ? 'Aston' : t[0] : ''; }, inkOf = h => { const f = i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }, l = .2126 * f(1) + .7152 * f(3) + .0722 * f(5); return 1.05 / (l + .05) > (l + .05) / .05 ? '#fff' : '#0b0c0e'; };
+const tmTag = c => { const t = TEAMS[c.team]; return t ? '<i class="tq" style="background:' + t[1] + ';color:' + inkOf(t[1]) + '">' + tmName(c) + '</i>' : ''; };
 const TRACKS = { 0:'멜버른', 1:'폴 리카르', 2:'상하이', 3:'바레인', 4:'카탈루냐', 5:'모나코', 6:'몬트리올', 7:'실버스톤', 9:'헝가로링', 10:'스파', 11:'몬차',
   12:'싱가포르', 13:'스즈카', 14:'아부다비', 15:'오스틴', 16:'인터라고스', 17:'오스트리아', 19:'멕시코', 20:'바쿠', 26:'잔드보르트', 27:'이몰라',
   28:'포르티망', 29:'제다', 30:'마이애미', 31:'라스베이거스', 32:'루사일', 39:'실버스톤(역방향)', 40:'오스트리아(역방향)', 41:'잔드보르트(역방향)', 42:'마드리드' };
@@ -1581,7 +1591,7 @@ function lastRun(c, s, st, x, sh) {   // sh: 한 줄로 짧게
   const frac = Math.max(0, Math.min(1, (c.ld || 0) / s.trackLength)), so = statOf(c, x)[0];
   if (s.ext) return so === '어택 중' ? '<div class="qmsg yellow">퀄리파잉 종료 — 이번이 마지막 FLYING LAP</div><div class="qsub">추가 시간 ' + mmss(tl) + ' 안에 랩을 마쳐야 기록됩니다.</div>'
     : '<div class="qmsg red">퀄리파잉 종료</div><div class="qsub">제한 시간이 끝나 새 FLYING LAP 을 시작할 수 없습니다.</div>';
-  const ok = (v, a, b, z) => sh ? '<span title="' + b + '">' + (z || a) + '</span>' : '<div class="qmsg ' + (v > 0 ? (v > 15 ? 'green' : 'yellow') : 'red') + '">' + a + '</div><div class="qsub">' + b + '</div>';
+  const ok = (v, a, b, z) => sh ? '<span title="' + b + '">' + (z || a) + '</span>' : '<div class="qmsg ' + (v > 0 ? (v > 15 ? 'green' : 'yellow') : 'red') + '">' + a + '</div><div class="qsub">' + (b.endsWith(src) ? b.replace(/ \([^()]*\)$/, '<i class="qsb">$&</i>') : b) + '</div>';
   const src = 'OUT LAP ' + Math.round(out) + '초 기준 (' + oe.src + ')';
   if (so === '차고' || so === '피트 레인') {
     const m = tl - out;
@@ -1591,7 +1601,7 @@ function lastRun(c, s, st, x, sh) {   // sh: 한 줄로 짧게
   if (so === '어택 중') {
     const rem = lapS * (1 - frac), after = tl - rem, pit = after - out * 2;
     return ok(after, after > 0 ? '이 랩 뒤 연속 FLYING LAP 가능' : '이번이 마지막 FLYING LAP',
-      '랩 종료까지 약 ' + Math.round(rem) + '초 · 피트에 들렀다 재출발은 ' + (pit > 0 ? '가능 (여유 ' + mmss(pit) + ')' : '불가'), after > 0 ? LT('이 랩 뒤 연속 FLYING LAP 가능 · 피트 후 재출발 ' + (pit > 0 ? '여유 ' + mmss(pit) : '불가'), 'Another FLYING LAP possible · pit and go again: ' + (pit > 0 ? mmss(pit) + ' spare' : 'no')) : '');
+      LT('랩 종료까지 약 ' + Math.round(rem) + '초 · 피트에 들렀다 재출발은 ' + (pit > 0 ? '가능 (여유 ' + mmss(pit) + ')' : '불가'), 'Lap ends in ' + Math.round(rem) + ' s · pit and go again: ' + (pit > 0 ? 'yes (' + mmss(pit) + ' spare)' : 'no')), after > 0 ? LT('이 랩 뒤 연속 FLYING LAP 가능 · 피트 후 재출발 ' + (pit > 0 ? '여유 ' + mmss(pit) : '불가'), 'Another FLYING LAP possible · pit and go again: ' + (pit > 0 ? mmss(pit) + ' spare' : 'no')) : '');
   }
   if (so === '인랩') {
     const need = out * (1 - frac) + out, m = tl - need;
@@ -1772,16 +1782,16 @@ function trafOf(me, cars, s, x) {
     o.eta = !run ? o.b / Math.max(.5, w) : w - v > .03 ? Math.max(0, o.b - .5) / (w - v) : 1e9;   // 뒤차가 우리 바로 뒤(0.5초)까지 오는 데 걸리는 시간 (차고에 있으면 출발선에 올 때까지)
     o.met = run && v - w > .03 ? Math.max(0, o.a - .5) / (v - w) : 1e9; return o; });            // 우리가 앞차 바로 뒤까지 가는 데 걸리는 시간
   const R = Math.max(20, Math.min(40, Math.round(lapS / 2 / 5) * 5)), fb = all.filter(o => o.fly && !o.slw).sort((a, b) => a.b - b.b), ah = all.filter(o => o.a <= R).sort((a, b) => a.a - b.a);
-  const N = o => { const n = String(nameOf(o.c)); return esc(n.length > 11 ? n.slice(0, 10) + '…' : n); }, lb = o => o.slw ? LT('저속', 'SLOW') : STAT_EN[o.k[0]], where = d => { const q = ref && me.tr != null ? ldAt(s, me.tr + d * v) : null; return q == null ? '' : ' · ' + turnAt(s, q); };
+  const AB = abbrs(cars), N = o => '\x01' + o.c.i + '\x02', wr = (t, f) => t.replace(/\x01(\d+)\x02/g, (q, i) => f(cars.find(c => c.i === +i))), H = t => wr(t, c => tmTag(c) + esc(AB[c.i])), P = t => wr(t, c => esc((tmName(c) + ' ' + nameOf(c)).trim())).replace(/<[^>]+>/g, ''), lb = o => o.slw ? LT('저속', 'SLOW') : STAT_EN[o.k[0]], where = d => { const q = ref && me.tr != null ? ldAt(s, me.tr + d * v) : null; return q == null ? '' : ' · ' + turnAt(s, q); };
   // 아웃랩이면 출발선부터 우리도 제 속도로 달린다: 그 전에 따라붙는 차만 비켜 준다
   const th = fb.filter(o => o.eta < (my === 'outl' ? Math.min(60, toLine) : 60)).sort((a, b) => a.eta - b.eta), f = th[0], nx = fb[0], hz = ah.find(o => o.slw);
   const arr = o => LT(N(o) + ' ' + secR(o.eta) + ' 뒤 도착', N(o) + ' here in ' + secR(o.eta)) + where(o.eta), hzT = o => N(o) + ' ' + turnAt(s, o.c.ld) + ' · ' + LT(secS(o.a) + ' 앞', secS(o.a) + ' ahead');
   const M = [], add = (c, t, e) => M.push([c, t, e]); let sub = '';
-  if (!run) add('d', fb.length ? LT('FLYING LAP ' + fb.length + '대', fb.length + ' on a FLYING LAP') : LT('FLYING LAP 중인 차 없음', 'Nobody on a FLYING LAP'), nx ? LT('출발선까지 ' + secS(nx.b) + ' ' + N(nx), N(nx) + ' reaches the line in ' + secS(nx.b)) : '');
+  if (!run) add('d', fb.length ? LT('FLYING LAP ' + fb.length + '대', fb.length + ' on a FLYING LAP') : LT('FLYING LAP 중인 차 없음', 'Nobody on a FLYING LAP'), nx ? LT('출발선까지 ' + secS(nx.b) + ' ' + N(nx), N(nx) + ' at the line in ' + secS(nx.b)) : '');
   else if (fly) {
     const sl = ah.filter(o => o.bad && !o.slw && (o.a < 4 || o.met <= Math.min(30, toLine))).sort((a, b) => Math.min(a.met, a.a * 4) - Math.min(b.met, b.a * 4))[0];
     if (hz && hz.a < 25) add('r', LT('앞에 저속 차량', 'SLOW car ahead'), hzT(hz));
-    if (sl) add(sl.a < 4 || sl.met <= 10 ? 'r' : 'y', LT('앞 ' + lb(sl) + ' 차', lb(sl) + ' car ahead'), LT(N(sl) + ' ' + secS(sl.a) + ' 앞', N(sl) + ' ' + secS(sl.a) + ' ahead') + (sl.met < 60 ? LT(' · ' + secR(sl.met) + ' 뒤 만남', ' · met in ' + secR(sl.met)) + where(sl.met) : ''));
+    if (sl) add(sl.a < 4 || sl.met <= 10 ? 'r' : 'y', LT('앞 ' + lb(sl) + ' 차', lb(sl) + ' car ahead'), LT(N(sl) + ' ' + secS(sl.a) + ' 앞', N(sl) + ' ' + secS(sl.a) + ' ahead') + (sl.met < 60 ? (w => LT(' · ' + secR(sl.met) + ' 뒤 만남' + w, w ? w + ' in ' + secR(sl.met) : ' · met in ' + secR(sl.met)))(where(sl.met)) : ''));
     if (ah[0] && !ah[0].bad && ah[0].a < 3) add('y', LT('앞차와 가까움', 'Close to the car ahead'), LT(N(ah[0]) + ' ' + secS(ah[0].a) + ' 앞', N(ah[0]) + ' ' + secS(ah[0].a) + ' ahead'));
     if (!M.length) add('g', LT('앞이 비어 있습니다', 'Clear ahead'), ah[0] ? LT(N(ah[0]) + ' ' + secS(ah[0].a) + ' 앞', N(ah[0]) + ' ' + secS(ah[0].a) + ' ahead') : LT(R + '초 안에 차 없음', 'nobody within ' + R + ' s'));
   } else {
@@ -1798,10 +1808,10 @@ function trafOf(me, cars, s, x) {
     if (ok(n)) return hd + tx(n); for (let d = 1; d <= 20; d++) { const q = g(d); if (ok(q)) return hd + tx(n) + ' → <b>' + LT(d + '초 늦추면', 'drop back ' + d + ' s:') + '</b> ' + tx(q); } return hd + tx(n) + LT(' (늦춰도 빈 틈 없음)', ' (no gap even if you drop back)'); };
   // 뒤에서 오는 FLYING LAP 차들을 몇 대 보내면 몇 초가 비는지 (비 오는 날처럼 여러 대가 계속 달릴 때)
   const gap = () => { if (fly || fb.length < 2 || !(nx.b < 25)) return ''; let q = null; for (let i = 0; i < Math.min(4, fb.length); i++) { const w = (i + 1 < fb.length ? fb[i + 1].b : fb[0].b + lapS) - fb[i].b; if (!q || w > q.w * 1.25) q = { n: i + 1, w, c: fb[i] }; if (w >= 8) break; } return q.w < 5 ? '' : LT((q.n === 1 ? N(q.c) + ' 보내면 ' : q.n + '대 보내면 ') + '빈 틈 ' + secR(q.w), secR(q.w) + ' gap after ' + (q.n === 1 ? N(q.c) : q.n + ' cars')); };
-  if (M[1]) sub = '<b>' + M[1][1] + '</b> ' + M[1][2]; else if (run) { sub = slot(); const q = gap(); if (q && !(sub && sub.length > 60)) sub += (sub ? ' · ' : '') + q; if (!sub && !ref) sub = LT('기준 랩이 아직 없어 거리로 셈한 값입니다', 'no reference lap yet: worked out from distance'); if (!sub && fly && nx && nx.b <= R) sub = LT('뒤에서 오는 차 ', 'coming up behind: ') + N(nx) + ' ' + secS(nx.b); }
-  return { me, run, fly, cls: M[0][0], t: M[0][1], e: M[0][2], sub, fb, ah, f, R, lapS };
+  if (M[1]) sub = '<b>' + M[1][1] + '</b> ' + M[1][2]; else if (run) { sub = slot(); const q = gap(); if (q && !(sub && P(sub).length > 48)) sub += (sub ? ' · ' : '') + q; if (!sub && !ref) sub = LT('기준 랩이 아직 없어 거리로 셈한 값입니다', 'no reference lap yet: worked out from distance'); if (!sub && fly && nx && nx.b <= R) sub = LT('뒤에서 오는 차 ', 'coming up behind: ') + N(nx) + ' ' + secS(nx.b); }
+  return { me, run, fly, cls: M[0][0], t: M[0][1], e: H(M[0][2]), p: P(M[0][2]), sub: H(sub), sp: P(sub), fb, ah, f, R, lapS };
 }
-const trafHtml = (T, k) => T ? '<div class="tf"><div class="tfm ' + T.cls + '"><b>' + T.t + '</b><span title="' + T.e + '">' + T.e + '</span></div>' + (T.run ? '<div class="tfs">' + (T.sub || '&nbsp;') + '</div>' : '') + '<canvas data-tf="' + k + '"></canvas></div>' : '';
+const trafHtml = (T, k) => T ? '<div class="tf"><div class="tfm ' + T.cls + '"><b>' + T.t + '</b><span title="' + T.p + '">' + T.e + '</span></div>' + (T.run ? '<div class="tfs" title="' + T.sp + '">' + (T.sub || '&nbsp;') + '</div>' : '') + '<canvas data-tf="' + k + '"></canvas></div>' : '';
 // 막대: 윗줄 = 앞에 있는 차(몇 초 앞), 아랫줄 = 뒤에서 오는 FLYING LAP 차(몇 초 뒤). 비어 있는 자리가 그대로 보인다
 function drawTraf(cv, T, AB) {
   const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); if (!r.width || !T) return; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
@@ -1817,10 +1827,11 @@ function drawTraf(cv, T, AB) {
     for (const o of list) { g.fillStyle = colOf(o); g.fillRect(X(o[key]) - 1, y + h - 3, 3, 3); }   // 정확한 자리
     // 이름표: 겹치거나 제자리에서 너무 밀려나는 차는 바로 앞 이름표에 「+1」로 센다
     const Q = list.map(o => ({ o, n: 0, px: X(o[key]) }));
-    for (let i = 0, e = x0; i < Q.length; i++) { const q = Q[i]; q.t = AB[q.o.c.i] + (q.n ? ' +' + q.n : ''); q.w = g.measureText(q.t).width + 8; q.x = Math.min(Math.max(q.px - 1, e), W - 4 - q.w);
+    for (let i = 0, e = x0; i < Q.length; i++) { const q = Q[i]; q.t = AB[q.o.c.i] + (q.n ? ' +' + q.n : ''); q.w = g.measureText(q.t).width + 12; q.x = Math.min(Math.max(q.px - 1, e), W - 4 - q.w);
       if (i && (q.x < e - .5 || q.x - q.px > q.w * .8)) { Q[i - 1].n += q.n + 1; Q.splice(i, 1); i = -1; e = x0; continue; } e = q.x + q.w + 2; }
     for (const q of Q) { const o = q.o, col = colOf(o), fill = o.slw || o.fly; g.fillStyle = fill ? col : '#15171c'; g.fillRect(q.x, y + 1, q.w, h - 4); if (!fill) { g.strokeStyle = col; g.lineWidth = 1.2; g.strokeRect(q.x + .6, y + 1.6, q.w - 1.2, h - 5.2); }
-      g.fillStyle = o.slw ? '#fff' : o.fly ? '#08240f' : col; g.fillText(q.t, q.x + q.w / 2, y + h / 2 - .5); }
+      g.fillStyle = (TEAMS[o.c.team] || ['', '#94a3b8'])[1]; g.fillRect(q.x, y + 1, 5, h - 4); if (fill) { g.fillStyle = '#15171c'; g.fillRect(q.x + 5, y + 1, 1, h - 4); }
+      g.fillStyle = o.slw ? '#fff' : o.fly ? '#08240f' : col; g.fillText(q.t, q.x + q.w / 2 + 2.5, y + h / 2 - .5); }
     // 뒤쪽 줄: 8초 넘게 비어 있는 자리에 몇 초인지
     if (k === 1 && hot) { const p = [0].concat(list.map(o => o.b)), q = list.map(o => o.b).concat([T.R]); g.font = fs + 'px ' + F; g.fillStyle = '#9fb0a5';
       for (let i = 0; i < p.length; i++) { const wid = q[i] - p[i], full = i < list.length || T.fb.length > list.length ? wid : null; if (wid < 8) continue; let a = X(p[i]) + 4, b = X(q[i]) - 3; for (const r of Q) { if (r.x < a + 1) a = Math.max(a, r.x + r.w + 3); else b = Math.min(b, r.x - 3); } const t = LT('빈 틈 ', 'gap ') + (i === p.length - 1 && T.fb[i] ? (T.fb[i].b - p[i]).toFixed(0) : wid.toFixed(0)) + LT('초', ' s'); if (b - a > g.measureText(t).width + 4) g.fillText(i === p.length - 1 && !T.fb[i] ? LT('비어 있음', 'free') : t, (a + b) / 2, y + h / 2 + .5); } }
@@ -1869,7 +1880,7 @@ function drawMap(s, cars, x) {
       g.fillStyle = '#ffd60a'; g.fillRect(fx - 11, fy - 9, 22, 18); g.fillStyle = '#111'; g.font = 'bold 13px ' + F; g.fillText('⚑', fx, fy + 1); } }
   const AB = abbrs(cars), isD = c => (x.d1 && c.i === x.d1.i) || (x.d2 && c.i === x.d2.i), L = s.trackLength, LD = c => ((c.ld % L) + L) % L;
   // 퀄리파잉: 완전히 끝나기 전까지는 기록을 마친(종료) 차도 트랙 위에 있으면 계속 그린다. 출발선을 아직 안 지난 아웃랩 차는 랩 거리가 음수로 온다 → 한 바퀴 안쪽 자리로 바꿔 그린다
-  const live = !x.race, isQ = live && s.type >= 5 && s.type <= 14, qOver = isQ && (s.ext || s.timeLeft <= 0), lastSet = x.last || new Set();
+  const ringOf = k => k === 'fly' || k === 'last', big = W >= 520 && H >= 520, live = !x.race, isQ = live && s.type >= 5 && s.type <= 14, qOver = isQ && (s.ext || s.timeLeft <= 0), lastSet = x.last || new Set();
   const on = cars.filter(c => (c.rs === 2 || (isQ && c.rs === 3)) && c.pit !== 2 && c.ds !== 0 && c.ld != null && c.ld > -L);
   // 차마다 지금 하는 일: last 마지막 FLYING · fly · out · slowlap(느린 랩 · 인랩) · lane · fin(끝난 뒤) · run(레이스)
   const KD = c => { if (!live) return 'run'; const k = statOf(c, x)[1]; if (lastSet.has(c.i)) return 'last'; if (qOver) return 'fin'; return c.pit === 1 ? 'lane' : k === 'fly' ? 'fly' : k === 'outl' ? 'out' : k === 'inl' || k === 'cool' ? 'slowlap' : 'run'; };
@@ -1879,41 +1890,45 @@ function drawMap(s, cars, x) {
   if (T0) { const near = T0.fly ? T0.ah.filter(o => o.bad && (o.a < 8 || o.met < 30)).slice(0, 2).map(o => [o.c.i, o.a, 1, o.a < 4 || o.met < 10]) : T0.fb.filter(o => o.b < 8 || o.eta < 25).slice(0, 2).map(o => [o.c.i, o.b, 0]); for (const q of near) NUM[q[0]] = q;
     // 뒤에서 오는 가장 가까운 차와 우리 차 사이: 초록 점선 (노란 선은 깃발에만 쓴다)
     const q = T0.fly ? null : T0.fb[0]; if (q && (q.b < 6 || q.eta < 15)) { const a = LD(q.c) / L; let b = LD(T0.me) / L; if (b < a) b += 1; g.strokeStyle = '#4ade80'; g.lineWidth = 4; g.setLineDash([1, 8]); path(a, b); g.setLineDash([]); } }
-  const pr = c => isD(c) ? 9 : c.slw ? 8 : { last: 7, fly: 6, run: 5, out: 4, fin: 2, slowlap: 2, lane: 1 }[kd[c.i]], order = on.slice().sort((a, b) => pr(a) - pr(b) || b.pos - a.pos);   // 중요한 차를 나중에(맨 위에)
+  const pr = c => isD(c) ? 9 : c.slw ? 8 : NUM[c.i] ? 7.5 : { last: 7, fly: 6, run: 5, out: 4, fin: 2, slowlap: 2, lane: 1 }[kd[c.i]], order = on.slice().sort((a, b) => pr(a) - pr(b) || b.pos - a.pos);   // 중요한 차를 나중에(맨 위에)
   const dots = {};
   for (const c of order) {
-    const k = kd[c.i], q = at(LD(c) / L), col = (TEAMS[c.team] || ['', '#94a3b8'])[1], d = isD(c), solid = k === 'run' || k === 'fly' || k === 'last', rad = d ? 8.5 : solid ? 6.5 : k === 'out' ? 6 : 5;
+    const k = kd[c.i], q = at(LD(c) / L), col = (TEAMS[c.team] || ['', '#94a3b8'])[1], d = isD(c), solid = k === 'run' || k === 'fly' || k === 'last', ring = ringOf(k), rad = d ? 9 : ring ? 8 : solid ? 6.5 : k === 'out' ? 6 : 5;
     dots[c.i] = [q[0], q[1], rad]; g.globalAlpha = solid || k === 'out' || d || c.slw ? 1 : .55;
     g.beginPath(); g.arc(q[0], q[1], rad, 0, 7); g.fillStyle = solid ? col : '#1b1e24'; g.fill(); g.lineWidth = d ? 3 : solid ? 1.5 : 2.5; g.strokeStyle = d ? '#fff' : solid ? '#080808' : col; g.stroke();
     if (d && !solid) { g.beginPath(); g.arc(q[0], q[1], 3.5, 0, 7); g.fillStyle = col; g.fill(); }
-    if (k === 'fly' || k === 'last') { g.beginPath(); g.arc(q[0], q[1], rad + 4, 0, 7); g.strokeStyle = k === 'last' ? '#ffd60a' : '#4ade80'; g.lineWidth = 2.6; g.stroke(); }
+    if (ring) { g.beginPath(); g.arc(q[0], q[1], rad + (d ? 4 : 2.6), 0, 7); g.strokeStyle = k === 'last' ? '#ffd60a' : '#4ade80'; g.lineWidth = 2.6; g.stroke(); }
     if (c.slw) { g.beginPath(); g.arc(q[0], q[1], rad + 6, 0, 7); g.strokeStyle = '#ff3b3f'; g.lineWidth = 3.2; g.globalAlpha = blink ? 1 : .35; g.stroke(); }
     g.globalAlpha = 1; }
   // 이름표: 점 둘레에서 다른 이름표 · 점 · 코너 번호와 겹치지 않는 자리. 중요한 차부터 자리를 잡고, 자리가 없으면 덜 중요한 차(느린 랩 · 피트)는 점만 둔다
-  const ycs = s.yc || [], put = [], Dv = [[1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]];
+  const ycs = s.yc || [], put = [], Dv = [[1, 0], [1, -.5], [1, .5], [-1, 0], [-1, -.5], [-1, .5], [0, -1], [.5, -1], [-.5, -1], [1, -1], [-1, -1], [0, 1], [.5, 1], [-.5, 1], [1, 1], [-1, 1]];
   for (const c of order.slice().reverse()) {
     const k = kd[c.i], d = isD(c), q = dots[c.i], col = (TEAMS[c.team] || ['', '#94a3b8'])[1], f = LD(c) / L, a = T(mapPoint(m, f - 0.003)), b = T(mapPoint(m, f + 0.003)); let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (nx * (q[0] - W / 2) + ny * (q[1] - H / 2) < 0) { nx = -nx; ny = -ny; }
     const num = NUM[c.i], txt = AB[c.i] + (c.slw ? LT(' 저속', ' SLOW') : num ? LT(num[2] ? ' 앞 ' : ' 뒤 ', num[2] ? ' ahead ' : ' back ') + num[1].toFixed(1) + LT('초', 's') : k === 'fin' ? ' ✓' : k === 'out' && !d ? ' OUT' : k === 'lane' && !d ? ' PIT' : '');
-    g.font = 'bold ' + (d ? 14 : 12) + 'px ' + F; const tw = Math.ceil(g.measureText(txt).width) + (d ? 10 : 9), th = d ? 18 : 16, must = d || c.slw || num || k === 'last', old = MAPL.get(c.i); let best = null;
-    for (let i = 0; i < 32; i++) { const v = Dv[i % 8], R = [5, 13, 23, 35][i >> 3]; let ux = nx * v[0] - ny * v[1], uy = ny * v[0] + nx * v[1]; const ul = Math.hypot(ux, uy); ux /= ul; uy /= ul;
-      const ro = q[2] + R + (c.slw ? 6 : k === 'fly' || k === 'last' ? 4 : 0) - 2, dd = Math.min((tw / 2 + ro) / Math.max(.001, Math.abs(ux)), (th / 2 + ro) / Math.max(.001, Math.abs(uy))), lx = q[0] + ux * dd, ly = q[1] + uy * dd; if (lx - tw / 2 < 1 || lx + tw / 2 > W - 1 || ly - th / 2 < 1 || ly + th / 2 > H - 1) continue;
-      let sco = (i >> 3) * 6 + (i % 8) * .5 - (old === i ? 9 : 0); if (bb && lx + tw / 2 > bb[0] && ly - th / 2 < bb[3]) sco += 900;
+    // 팀 이름 칸: FLYING LAP 차와 지금 조심할 차(저속 · 초가 붙은 차)에만. 자리가 모자라면 팀 색 띠만 남긴다
+    const tg = live && !d && (c.slw || num || k === 'fly' || k === 'last') ? tmName(c) : ''; g.font = 'bold ' + (big ? 12 : 10.5) + 'px ' + F; const bw = tg ? Math.ceil(g.measureText(tg).width) + 7 : 0, fs = (d ? 14 : 12) + (big ? 2 : 0);
+    g.font = 'bold ' + fs + 'px ' + F; const tw0 = Math.ceil(g.measureText(txt).width) + (d ? 10 : 9), th = (d ? 18 : 16) + (big ? 3 : 0), must = d || c.slw || num || k === 'last', o0 = MAPL.get(c.i), old = o0 == null ? -1 : o0 % 100; let best = null, tw = tw0, box = 0;
+    for (const w of bw ? [bw, 0] : [0]) { box = w; tw = tw0 + (w ? w - 2 : 0); best = null;
+    for (let i = 0; i < 80; i++) { const v = Dv[i & 15], r = i >> 4, R = [3, 11, 21, 33, 50][r], ro = q[2] + R + (c.slw ? 6 : d && ringOf(k) ? 4 : ringOf(k) ? 2.6 : 0), side = (i & 15) < 6;
+      const lx = q[0] + (side ? v[0] * (tw / 2 + ro) : v[0] * (tw / 2 - 5)), ly = q[1] + (side ? v[1] * (th + 2) : v[1] * (th / 2 + ro)); if (lx - tw / 2 < 1 || lx + tw / 2 > W - 1 || ly - th / 2 < 1 || ly + th / 2 > H - 1) continue;
+      let sco = r * 7 + (1 - ((lx - q[0]) * nx + (ly - q[1]) * ny) / Math.max(1, Math.hypot(lx - q[0], ly - q[1]))) * 1.5 + Math.abs(v[side ? 1 : 0]) - (old === i ? 16 : 0); if (bb && lx + tw / 2 > bb[0] && ly - th / 2 < bb[3]) sco += 900;
       for (const o of put) if (Math.abs(o[0] - lx) < (o[2] + tw) / 2 + 1 && Math.abs(o[1] - ly) < (o[3] + th) / 2 + 1) sco += 1000;
-      for (const o of on) { if (o.i === c.i) continue; const e = dots[o.i], px = Math.max(Math.abs(e[0] - lx) - tw / 2, 0), py = Math.max(Math.abs(e[1] - ly) - th / 2, 0); if (px * px + py * py < (e[2] + 2) * (e[2] + 2)) sco += kd[o.i] === 'lane' || kd[o.i] === 'slowlap' ? 60 : 300; else if (isD(o) && Math.hypot(e[0] - lx, e[1] - ly) < Math.hypot(q[0] - lx, q[1] - ly) + 4) sco += 120; }   // 우리 차 점 옆에 남의 이름표가 붙지 않게
+      for (const o of on) { if (o.i === c.i) continue; const e = dots[o.i], px = Math.max(Math.abs(e[0] - lx) - tw / 2, 0), py = Math.max(Math.abs(e[1] - ly) - th / 2, 0); if (px * px + py * py < (e[2] + 2) * (e[2] + 2)) sco += kd[o.i] === 'lane' || kd[o.i] === 'slowlap' ? 100 : 300; else if (Math.hypot(px, py) - e[2] < ro - q[2] + 2) sco += isD(o) ? 120 : 26; }   // 우리 차 점 옆에 남의 이름표가 붙지 않게
       for (const o of MAPC.put) { const px = Math.max(Math.abs(o.x - lx) - tw / 2, 0), py = Math.max(Math.abs(o.y - ly) - th / 2, 0); if (px * px + py * py < 49) sco += 40; }
       if (!best || sco < best[2]) best = [lx, ly, sco, i]; }
+    if (best && best[2] < (must ? 250 : o0 >= 100 ? 99 : 80)) break; }
     if (!best || (best[2] > 250 && !must) || (best[2] >= 1000 && !d)) { MAPL.delete(c.i); continue; }
-    MAPL.set(c.i, best[3]); const lx = best[0], ly = best[1]; put.push([lx, ly, tw, th]); const fly = k === 'fly' || k === 'last', faint = k === 'slowlap' || k === 'lane' || k === 'fin';
-    if (best[3] >= 8) { g.strokeStyle = col; g.lineWidth = 1.2; g.globalAlpha = .8; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(lx, ly); g.stroke(); g.beginPath(); g.arc(q[0], q[1], q[2] - 2, 0, 7); }
+    MAPL.set(c.i, best[3] + (box ? 100 : 0)); const lx = best[0], ly = best[1]; put.push([lx, ly, tw, th]); const fly = k === 'fly' || k === 'last', faint = k === 'slowlap' || k === 'lane' || k === 'fin';
+    if (best[3] >= 16) { g.strokeStyle = col; g.lineWidth = 1.2; g.globalAlpha = .8; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(lx, ly); g.stroke(); g.beginPath(); g.arc(q[0], q[1], q[2] - 2, 0, 7); }
     g.globalAlpha = faint && !d && !c.slw ? .72 : 1;
-    const red = c.slw || num && num[3], full = fly && num && !num[2]; g.fillStyle = red ? '#b3262a' : d ? '#fff' : k === 'last' ? '#ffd60a' : full ? '#4ade80' : 'rgba(16,17,19,.86)'; g.fillRect(lx - tw / 2, ly - th / 2, tw, th); g.fillStyle = col; g.fillRect(lx - tw / 2, ly - th / 2, 3, th);
-    g.fillStyle = red ? '#fff' : d || full || k === 'last' ? '#101114' : fly ? '#5ee68c' : k === 'out' ? '#facc15' : '#f2f3f5'; g.fillText(txt, lx + 1.5, ly + .5); g.globalAlpha = 1; }
+    const red = c.slw || num && num[3], full = fly && num && !num[2]; g.fillStyle = red ? '#b3262a' : d ? '#fff' : k === 'last' ? '#ffd60a' : full ? '#4ade80' : 'rgba(16,17,19,.86)'; g.fillRect(lx - tw / 2, ly - th / 2, tw, th); g.fillStyle = col; g.fillRect(lx - tw / 2, ly - th / 2, box || (d ? 3 : 4), th); if (box) { g.fillStyle = inkOf(col); g.font = 'bold ' + (big ? 12 : 10.5) + 'px ' + F; g.fillText(tg, lx - tw / 2 + box / 2, ly + .5); g.font = 'bold ' + fs + 'px ' + F; }
+    g.fillStyle = red ? '#fff' : d || full || k === 'last' ? '#101114' : fly ? '#5ee68c' : k === 'out' ? '#facc15' : '#f2f3f5'; g.fillText(txt, lx + (box ? box / 2 : 1.5), ly + .5); g.globalAlpha = 1; }
   // 옐로 플래그 원인 차량: 노란 고리로 표시
   for (const y of ycs) { const c = cars.find(k => k.i === y[0]); if (!c || c.ld == null || c.ld < 0) continue; const q = at(c.ld / L); g.beginPath(); g.arc(q[0], q[1], 15, 0, 7); g.strokeStyle = '#ffd60a'; g.lineWidth = 3; g.globalAlpha = blink ? 1 : 0.5; g.stroke(); g.globalAlpha = 1; }
   const yT = ycs.map(y => ycText(y, cars, s)).filter(Boolean), mk = (k, t, n) => '<span class="mk ' + k + (n ? '' : ' z') + '">' + t + ' <b>' + n + '</b></span>';
   $('mapInfo').parentElement.style.flexWrap = 'wrap';
   $('mapInfo').innerHTML = (yel.length ? '<b style="color:#ffd60a;display:block">⚑ 옐로 플래그' + (yel.length > 1 ? ' ' + yel.length + LT('곳', ' places') : '') + ' — ' + (yT.length ? yT.join(' / ') : '원인 차량 확인 중') + '</b>' : '') +
-    (live ? '<span class="mks" title="' + LT('점 색 = 팀 · 흰 테두리 = 우리 드라이버 · 초록 고리 = FLYING LAP · 속이 찬 초록 이름표와 점선 = 우리 차로 다가오는 차 · 속이 빈 점 = 기록을 재지 않는 차(OUT LAP, COOL LAP, IN LAP, 피트 레인) · 이름표의 「앞 · 뒤 몇 초」 = 기준 드라이버와의 간격 · 빨간 고리 = 저속 차량', 'Dot colour = team · white outline = our driver · green ring = FLYING LAP · filled green tag and dotted line = coming up behind our car · hollow dot = not on a timed lap (OUT LAP, COOL LAP, IN LAP, pit lane) · seconds on a tag = gap to the reference driver · red ring = SLOW car') + '">' +
+    (live ? '<span class="mks" title="' + LT('점 색과 이름표 왼쪽 칸 = 팀 · 흰 테두리 = 우리 드라이버 · 초록 고리 = FLYING LAP · 속이 찬 초록 이름표와 점선 = 우리 차로 다가오는 차 · 속이 빈 점 = 기록을 재지 않는 차(OUT LAP, COOL LAP, IN LAP, 피트 레인) · 이름표의 「앞 · 뒤 몇 초」 = 기준 드라이버와의 간격 · 빨간 고리 = 저속 차량', 'Dot colour and left part of a tag = team · white outline = our driver · green ring = FLYING LAP · filled green tag and dotted line = coming up behind our car · hollow dot = not on a timed lap (OUT LAP, COOL LAP, IN LAP, pit lane) · seconds on a tag = gap to the reference driver · red ring = SLOW car') + '">' +
       mk('fly', 'FLYING', cnt.fly) + mk('out', 'OUT', cnt.out) + mk('cool', 'COOL / IN', cnt.slowlap) + mk('lane', 'PIT', cnt.lane) + (qOver ? mk('cool', LT('끝남 ✓', 'DONE ✓'), cnt.fin) : '') + '</span>'
       : '트랙 위 ' + on.length + '대 · 점 색 = 팀 · 흰 테두리 = 우리 드라이버') +
     (lastSet.size ? ' <span style="color:#ffd60a">노란 고리 = 마지막 FLYING LAP 중 ' + lastSet.size + '대</span>' : '') +
@@ -2235,7 +2250,7 @@ function gapRow(row, cars, isRace, len, why, trl) {
     else if (track) { const sec = front ? trkSec(o, row, len, trl, pace(row)) : trkSec(row, o, len, trl, pace(o));   // 뒤따르는 차가 앞차의 자리까지 오는 시간
       g = '<b class="' + (front ? 'red' : 'green') + '" title="트랙 위 약 ' + Math.round(front ? dF : dB) + 'm">' + (front ? '−' : '+') + sec.toFixed(sec < 10 ? 2 : 1) + '초</b>'; }
     else g = o.best && row.best ? '<b class="' + (o.best < row.best ? 'red' : 'green') + '">' + gapT(o.best - row.best) + '</b>' : '<span class="dim">—</span>';
-    return '<span class="gs" title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (isRace ? ' · 트랙 위 시간 차(초)' : track ? ' · 트랙 위 간격(초, 최고 랩 페이스로 환산)' : ' · 최고 랩 차이') + '">' + ar + '<span class="dim gn">' + esc(nameOf(o)) + '</span> ' + g + (isRace ? '' : stm(o)) + '</span>'; };
+    return '<span class="gs" title="' + (front ? '앞차' : '뒷차') + ' P' + o.pos + ' ' + esc(nameOf(o)) + (TEAMS[o.team] ? ' (' + TEAMS[o.team][0] + ')' : '') + (isRace ? ' · 트랙 위 시간 차(초)' : track ? ' · 트랙 위 간격(초, 최고 랩 페이스로 환산)' : ' · 최고 랩 차이') + '">' + ar + '<span class="dim gn" style="box-shadow:inset 0 -2px 0 ' + (TEAMS[o.team] || ['', '#64748b'])[1] + '">' + esc(nameOf(o)) + '</span> ' + g + (isRace ? '' : stm(o)) + '</span>'; };
   let h = '<div class="kv gap"><span title="' + (isRace ? '바로 앞 · 뒤 순위 차량과의 시간 차' : track ? '트랙에서 실제로 내 앞 · 뒤를 달리는 차량과의 간격(초), 그 차의 랩 종류' : '순위표에서 바로 앞 · 뒤 차량과의 최고 랩 차이, 그 차의 랩 종류') + '"><i class="hf">앞 / 뒤</i></span><span class="gapv">' + one(fr, true) + one(bk, false) + '</span></div>';
   if (isRace) {   // 레이스: 앞 · 뒤차의 배터리와 OT(오버테이크 모드) 보유 여부
     const bat = (o, front) => { const ar = '<span class="fb">' + (front ? '앞' : '뒤') + '</span> ';
@@ -2377,7 +2392,7 @@ function render(resp) {
     const yTxt = (s.yc || []).map(y => ycText(y, cars, s)).filter(Boolean), yOn = (s.zones || []).some(z => z[1] === 3);
     $('hFlag').innerHTML = (s.sc === 1 ? '<span class="flag">세이프티카</span>' : s.sc === 2 ? '<span class="flag">VSC</span>' : s.sc === 3 ? '<span class="flag">포메이션 랩</span>' : '') +
       (yOn ? ' <span class="flag">⚑ 옐로' + (yTxt.length ? ' · ' + yTxt.join(' / ') : '') + '</span>' : '') +
-      (S => S.length ? ' <span class="flag" style="background:#b3262a;color:#fff" title="' + esc(LT('저속 차량 ', 'Slow car ') + S.map(c => nameOf(c) + ' ' + turnAt(s, c.ld)).join(' · ')) + '">⚠ ' + LT('저속 ', 'SLOW ') + S.map(c => esc(nameOf(c)) + ' ' + turnAt(s, c.ld)).join(' · ') + '</span>' : '')(cars.filter(c => c.slw && c.pit !== 2).slice(0, 3)) +
+      (S => S.length ? ' <span class="flag" style="background:#b3262a;color:#fff" title="' + esc(LT('저속 차량 ', 'Slow car ') + S.map(c => (tmName(c) + ' ' + nameOf(c)).trim() + ' ' + turnAt(s, c.ld)).join(' · ')) + '">⚠ ' + LT('저속 ', 'SLOW ') + S.map(c => '<i class="tb" style="background:' + (TEAMS[c.team] || ['', '#94a3b8'])[1] + '"></i>' + esc(S.length > 1 ? abbrs(cars)[c.i] : nameOf(c)) + ' ' + turnAt(s, c.ld)).join(S.length > 1 ? ' ' : '') + '</span>' : '')(cars.filter(c => c.slw && c.pit !== 2).slice(0, 3)) +
       cars.filter(c => c.gpenN && (c.i === st.player || team.some(t => t.sum && t.sum.car && t.sum.car.num === c.num && t.sum.car.team === c.team))).map(c => ' <span class="flag" style="background:#e5484d;color:#fff" title="' + esc(gpenTxt(c)) + '">그리드 페널티 ' + esc(nameOf(c)) + ' +' + (c.gpen || '?') + '</span>').join('');
     // 날씨 예보: 게임이 보내는 주말 전체 예보를 세션별(Q1 · Q2 · Q3 · 레이스 …)로 묶어 모두 보여 준다
     const groups = wxGroups(s.forecast || [], s.type, s.track, team);
@@ -2506,7 +2521,7 @@ function render(resp) {
   } else { if (document.activeElement !== $('lossIn')) $('lossIn').value = ''; $('lossSrc').textContent = '게임 데이터를 받으면 트랙에 맞는 값이 표시됩니다.'; }
   teamPanel(resp, cars, s, x);
   fitStandings();
-  fitNames();
+  fitNames(); requestAnimationFrame(fitHead);   // 영어 화면은 글이 바뀐 뒤의 길이로 잰다
   fitDense('wearCard', $('wearBody').children.length); fitDense('ppCard', $('ppBody').children.length);
   fitDense('qCard', $('qBody').children.length); fitDense('qExtra', $('qExtra').children.length); fitTight();
 }
@@ -2516,6 +2531,15 @@ const DENSE = new Map(), DENSE_STEPS = { wearCard: ['0', '1', '2:160', '2:140', 
   // 퀄리파잉 카드는 세션이 진행되며 내용(랩 기록 · 구간 표)이 늘어난다 → 넘친 뒤에 접으면 세션 중간에 글씨가 바뀌므로, 내용이 다 찼을 때 원래 크기로 들어가는 칸 높이보다 낮으면 처음부터 압축으로 시작한다
   DENSE_START = { qCard: [[760, 0], [555, 1], [0, 2]], qExtra: [[520, 0], [405, 1], [0, 2]] };   // [칸 높이 이상, 시작 단계]
 // 이름이 칸보다 길면 글자를 조금씩 줄여 전체 이름이 보이게 한다 (줄 높이는 그대로 → 카드 크기 변화 없음, 아주 길 때만 …)
+let hfK = '', hfT = 0;
+function fitHead() {
+  const h = document.querySelector('header'), F = $('hFlag'), now = Date.now();
+  if (F.textContent.trim()) hfT = now; else if (h.classList.contains('h1') && now - hfT < 15000) return;   // 경고가 잠깐 꺼졌다 켜져도 줄이 좌우로 흔들리지 않게
+  const k = innerWidth + '|' + document.body.className + '|' + h.textContent.replace(/\d/g, '0'); if (k === hfK) return; hfK = k;
+  h.classList.remove('hi', 'h1', 'h2', 'h3'); if (!document.body.classList.contains('fit')) return;
+  const S = h.querySelector('.status'), over = () => F.scrollWidth > F.clientWidth + 1 || S.getBoundingClientRect().right > h.getBoundingClientRect().right - 8;
+  for (const c of ['hi', 'h1', 'h2', 'h3']) { if (!over()) break; h.classList.add(c); }
+}
 function fitNames() {
   const on = document.body.classList.contains('fit');
   // 드라이버 카드는 내용 높이만큼 자리를 확보한다 (그리드가 카드를 눌러 안쪽이 잘리거나 스크롤되지 않게 → 아래 마모 카드가 대신 접힌다)
@@ -2523,6 +2547,7 @@ function fitNames() {
   // 값이 칸보다 길면(예: 세 자리 온도) 그 줄의 값 글자만 조금 줄인다
   for (const k of document.querySelectorAll('#team .mate .kv:not(.gap)')) { const v = k.lastElementChild; if (!v) continue; v.style.fontSize = '';
     if (!on || k.scrollWidth <= k.clientWidth + 1) continue; for (let f = 11.5; f >= 9; f -= 0.5) { v.style.fontSize = f + 'px'; if (k.scrollWidth <= k.clientWidth + 1) break; } }
+  for (const e of document.querySelectorAll('#qBody .tfm span, #qBody .tfs')) { e.style.fontSize = ''; if (e.scrollWidth <= e.clientWidth) continue; for (let f = parseFloat(getComputedStyle(e).fontSize) - .5; f >= 10.5; f -= .5) { e.style.fontSize = f + 'px'; if (e.scrollWidth <= e.clientWidth) break; } }
   for (const e of document.querySelectorAll('#team .gs .gn, #team .mate h3 .nm')) {
     e.style.fontSize = '';
     if (!on || e.scrollWidth <= e.clientWidth + 1) continue;
