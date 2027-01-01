@@ -12,7 +12,7 @@
   :root {
     --bg: #0d1117; --panel: #151b24; --panel2: #1b2330; --line: #263041;
     --text: #e6ebf2; --dim: #8492a6; --accent: #38bdf8;
-    --us: #38bdf8; --them: #fb923c; --green: #4ade80; --red: #f87171; --yellow: #facc15; --purple: #c084fc;
+    --us: #fb923c; --them: #4aa8ff; --green: #4ade80; --red: #f87171; --yellow: #facc15; --purple: #c084fc;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px "Segoe UI", "Malgun Gothic", sans-serif; }
@@ -71,7 +71,7 @@
   .bars { padding: 8px 14px 12px; max-height: 380px; overflow: auto; }
   .brow { display: grid; grid-template-columns: 92px 1fr 76px; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; border-radius: 4px; }
   .brow:hover, .brow.hot { background: var(--panel2); }
-  .brow .nm { color: var(--text); font-size: 14px; white-space: nowrap; }
+  .brow .nm { color: var(--text); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #bars .brow { grid-template-columns: 172px 1fr 76px; } .brow .nm small, small.tnm { font-size: 12px; color: var(--dim); font-weight: 400; margin-left: 3px; }
   .brow .tr { position: relative; height: 18px; }
   .brow .tr i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
   .brow .tr u { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line); }
@@ -258,7 +258,7 @@ function compare(lapA, lapB) {
   }
   // 이 랩에서 몇 번째로 감속했는지가 아니라, 트랙의 실제 코너 번호로 부른다
   const rest = window.nameSegs ? nameSegs(lapA.meta.track || (S.info || {}).track, L, segs) : null;
-  for (const s of segs) if (s.tname) { s.short = s.tname; s.name = s.turns.length ? s.tname.slice(1) + '번 코너' : s.tname; }
+  for (const s of segs) if (s.tname) { s.short = s.tname; s.name = s.turns.length ? s.tname.slice(1) + '번 코너' : s.tname; if (window.turnName && s.turns.length) s.nm = turnName(lapA.meta.track || (S.info || {}).track, s.turns); }   // nm = 코너의 이름 (4.85)
   segs.rest = rest || [];
   if (!segs.length) segs.push({ name: '전체', start: 0, end: n - 1, apex: null });
   const tail = segs[segs.length - 1].end; if (n - 1 - tail > 30) segs.push({ name: '마지막 직선', start: tail, end: n - 1, apex: null });   // 마지막 코너 구간 뒤 결승선까지도 넣어야 합계가 한 랩이 된다
@@ -283,7 +283,7 @@ function compare(lapA, lapB) {
 function diagnose(s) {
   const out = [], dEnd = s.vendB - s.vendA;
   if (Math.abs(s.loss) < 0.02) return '차이 거의 없음';
-  if (s.apex == null) return (s.loss > 0 ? '직선에서 손해 — 직전 코너 탈출 속도와 배터리 사용 확인' : '상대보다 빠름') + ` (끝 속도 ${dEnd > 0 ? '+' : ''}${Math.round(dEnd)} km/h)`;
+  if (s.apex == null) return (s.loss > 0 ? '직전 코너 탈출 속도와 배터리 사용 확인' : '상대보다 빠름') + ` (끝 속도 ${dEnd > 0 ? '+' : '−'}${Math.abs(Math.round(dEnd))} km/h)`;
   if (s.loss < 0) {
     const why = []; if (s.dBrake != null && s.dBrake > 8) why.push(`브레이킹 ${Math.round(s.dBrake)}m 더 늦음`); if (s.dV > 4) why.push(`최저속도 +${Math.round(s.dV)} km/h`);
     if (s.dThr != null && s.dThr < -8) why.push(`가속 ${Math.round(-s.dThr)}m 더 빠름`);
@@ -553,8 +553,8 @@ function insights(c) {
   const out = [], segs = c.segs;
   const worst = segs.filter(s => s.loss > 0.03).sort((a, b) => b.loss - a.loss).slice(0, 3);
   const bestS = segs.filter(s => s.loss < -0.03).sort((a, b) => a.loss - b.loss).slice(0, 2);
-  for (const s of worst) out.push(['l', `<b>${s.name}</b>에서 <b class="loss">${sgn(s.loss)}초</b> 손해 — ${esc(s.diag)}`]);
-  for (const s of bestS) out.push(['g', `<b>${s.name}</b>에서 <b class="gain">${sgn(s.loss)}초</b> 이득 — ${esc(s.diag)}`]);
+  for (const s of worst) out.push(['l', `<b>${s.name}</b>${s.nm ? ' <b>' + esc(s.nm) + '</b>' : ''}${window.TR_LANG === 'en' ? ' at ' : '에서 '}<b class="loss">${sgn(s.loss)}초</b> 손해 — ${esc(s.diag)}`]);
+  for (const s of bestS) out.push(['g', `<b>${s.name}</b>${s.nm ? ' <b>' + esc(s.nm) + '</b>' : ''}${window.TR_LANG === 'en' ? ' at ' : '에서 '}<b class="gain">${sgn(s.loss)}초</b> 이득 — ${esc(s.diag)}`]);
   if (!worst.length && !bestS.length) out.push(['', '구간별 차이가 모두 0.03초 안쪽입니다. 거의 같은 랩입니다.']);
   const a = c.uA, b = c.uB;
   if (a.dep != null && b.dep != null) {
@@ -583,7 +583,7 @@ function render(fresh) {
     </div>
     <ul class="ins">${insights(c).map(x => `<li class="${x[0]}">${x[1]}</li>`).join('')}</ul>
   </div></section>
-  <section class="card"><h2>어디서 차이 났나 <span><b class="loss">빨강</b> 우리가 잃는 곳 · <b class="gain">초록</b> 우리가 따는 곳 · 숫자 = 코너 번호 · <b style="color:#5aa9ff">파란 눈금</b> 브레이킹 보드</span></h2><canvas id="map"></canvas></section>
+  <section class="card"><h2>어디서 차이 났나 <span><b class="loss">빨강</b> 우리가 잃는 곳 · <b class="gain">초록</b> 우리가 따는 곳 · 숫자 = 코너 번호<span id="bdLg"> · <b style="color:#5aa9ff">파란 눈금</b> 브레이킹 보드 자리</span></span></h2><canvas id="map"></canvas></section>
   <section class="card"><h2>코너별 손익 <span>막대가 오른쪽(빨강) = 손해 · 왼쪽(초록) = 이득 · 누르면 지도에 표시</span></h2><div class="bars" id="bars"></div></section>
   <section class="card wide"><h2>AI 최적 주행 제안 <span>트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 스로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div class="body"><div id="coach"></div></div></section>
   <section class="card wide"><h2>섹터별 상세 분석 <span>배터리 · 스로틀 · 브레이크 · 코너별 기록 차이 · <b class="gain">초록</b> = 우리가 유리, <b class="loss">빨강</b> = 불리</span></h2><div class="body secgrid" id="secDet"></div></section>
@@ -592,14 +592,14 @@ function render(fresh) {
     <canvas id="cErs"></canvas><div class="body" style="overflow:auto"><table id="ersTbl"></table></div></section>` : ''}
   <section class="card wide"><h2>속도 <span>km/h</span></h2><canvas id="cSpd"></canvas></section>
   <section class="card wide"><h2>구간 상세</h2><div style="overflow:auto"><table id="tbl"></table></div>
-    <div class="note">코너 번호는 상대 랩의 속도 기록에서 감속 구간을 자동으로 찾아 순서대로 붙인 것이라, 연속 코너가 하나로 묶이면 공식 코너 번호와 다를 수 있습니다.</div></section>`;
+    <div class="note"${c.segs.some(s => s.turns && s.turns.length) ? ' hidden' : ''}>코너 번호는 상대 랩의 속도 기록에서 감속 구간을 자동으로 찾아 순서대로 붙인 것이라, 연속 코너가 하나로 묶이면 공식 코너 번호와 다를 수 있습니다.</div></section>`;
   const mx = Math.max(0.05, ...c.segs.map(s => Math.abs(s.loss)));
   $('bars').innerHTML = c.segs.map((s, k) => { const w = Math.abs(s.loss) / mx * 50;
-    return `<div class="brow" data-k="${k}"><span class="nm">${s.name}</span><span class="tr"><u></u><i style="${s.loss >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${s.loss >= 0 ? C.red : C.green}"></i></span><span class="v ${cls(s.loss)}">${sgn(s.loss)}</span></div>`; }).join('') + (() => { const add = f => c.segs.reduce((x, s) => x + (f(s.loss) ? s.loss : 0), 0), t = add(() => true);
+    return `<div class="brow" data-k="${k}"><span class="nm">${s.name}${s.nm ? ' <small>' + esc(s.nm) + '</small>' : ''}</span><span class="tr"><u></u><i style="${s.loss >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${s.loss >= 0 ? C.red : C.green}"></i></span><span class="v ${cls(s.loss)}">${sgn(s.loss)}</span></div>`; }).join('') + (() => { const add = f => c.segs.reduce((x, s) => x + (f(s.loss) ? s.loss : 0), 0), t = add(() => true);
     return `<div class="brow tot" title="모든 구간의 손익을 더한 값"><span class="nm">합계</span><span class="totm">이득 <b class="gain">${sgn(add(v => v < 0))}</b> · 손해 <b class="loss">${sgn(add(v => v > 0))}</b></span><span class="v ${cls(t)}">${sgn(t)}</span></div>`; })();
   const e2 = v => v == null ? '–' : v.toFixed(2);
   $('tbl').innerHTML = '<thead><tr><th>구간</th><th>손익(초)</th><th>최저속도 우리 / 상대</th><th>브레이킹 시작</th><th>턴 인</th><th>풀스로틀 복귀</th><th>배터리 사용 우리 / 상대 (MJ)</th><th style="text-align:left">진단</th></tr></thead><tbody>' +
-    c.segs.map((s, k) => `<tr data-k="${k}"><td>${s.name}</td><td class="${cls(s.loss)}">${sgn(s.loss)}</td>` +
+    c.segs.map((s, k) => `<tr data-k="${k}"><td>${s.name}${s.nm ? ' <small class="tnm">' + esc(s.nm) + '</small>' : ''}</td><td class="${cls(s.loss)}">${sgn(s.loss)}</td>` +
       `<td>${s.apex == null ? '–' : Math.round(s.mB.vmin) + ' / ' + Math.round(s.mA.vmin)}</td>` +
       `<td>${s.dBrake == null ? '–' : (Math.abs(s.dBrake) < 3 ? '같음' : Math.abs(Math.round(s.dBrake)) + 'm ' + (s.dBrake > 0 ? '늦게' : '먼저'))}</td><td title="${esc(turnTitle(s))}">${turnCell(s)}</td>` +
       `<td>${s.dThr == null ? '–' : (Math.abs(s.dThr) < 3 ? '같음' : Math.abs(Math.round(s.dThr)) + 'm ' + (s.dThr > 0 ? '늦게' : '먼저'))}</td>` +
@@ -642,7 +642,7 @@ function sectorHtml(c) {
     const a = ustats(c.A, s.start, s.end), b = ustats(c.B, s.start, s.end), tel = c.bothTel, hasE = a.dep != null || b.dep != null, hasM = a.boost != null || b.boost != null;
     const cs = c.segs.map((g, k) => ({ g, k })).filter(o => { const m = o.g.apex != null ? o.g.apex : (o.g.start + o.g.end) / 2; return m >= s.start && (m < s.end || (s.end === c.n - 1 && m <= s.end)); });
     const mx = Math.max(0.05, ...cs.map(o => Math.abs(o.g.loss)));
-    return `<div class="secbox"><div class="sechead"><b>섹터 ${s.name.slice(1)}</b><span>${s.start}–${s.end} m</span><b class="${cls(s.loss)}">${sgn(s.loss)}</b></div>
+    return `<div class="secbox"><div class="sechead"><b>섹터 ${s.name.slice(1)}</b><span title="${s.start}–${s.end} m">${window.sectorTurns ? sectorTurns(c.lapA.meta.track || (S.info || {}).track, c.L, s) : s.start + '–' + s.end + ' m'}</span><b class="${cls(s.loss)}">${sgn(s.loss)}</b></div>
       <table><thead><tr><th></th><th><i class="sw" style="background:var(--us)"></i>우리</th><th><i class="sw" style="background:var(--them)"></i>상대</th><th>차이</th></tr></thead><tbody>
       ${row('구간 시간 (초)', b.T, a.T, 3, '', -1)}
       ${grp('① 배터리 (ERS)')}${hasE ? row('사용량 (MJ)', b.dep, a.dep, 2) + row('회수량 (MJ)', b.harv, a.harv, 2) + row('시작 잔량 (%)', b.e0, a.e0, 0, '%p') + row('끝 잔량 (%)', b.e1, a.e1, 0, '%p') : na('배터리 기록 없음')}
@@ -653,7 +653,7 @@ function sectorHtml(c) {
       </tbody></table>
       <div class="grpt">⑤ 코너별 기록 차이 <span>초</span></div>
       ${cs.length ? cs.map(o => { const w = Math.abs(o.g.loss) / mx * 50;
-        return `<div class="brow" data-k="${o.k}" title="${esc(o.g.diag || '')}"><span class="nm">${o.g.name}</span><span class="tr"><u></u><i style="${o.g.loss >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${o.g.loss >= 0 ? C.red : C.green}"></i></span><span class="v ${cls(o.g.loss)}">${sgn(o.g.loss)}</span></div>`; }).join('') : '<div class="note">이 섹터에서 찾은 코너가 없습니다.</div>'}
+        return `<div class="brow" data-k="${o.k}" title="${esc((o.g.nm ? o.g.nm + ' · ' : '') + (o.g.diag || ''))}"><span class="nm">${o.g.name}</span><span class="tr"><u></u><i style="${o.g.loss >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${o.g.loss >= 0 ? C.red : C.green}"></i></span><span class="v ${cls(o.g.loss)}">${sgn(o.g.loss)}</span></div>`; }).join('') : '<div class="note">이 섹터에서 찾은 코너가 없습니다.</div>'}
     </div>`; }).join('');
 }
 
@@ -705,13 +705,15 @@ function draw() {
     if (S.hot >= 0) { const s = c.segs[S.hot]; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); for (let i = s.start; i <= s.end; i += 4) i === s.start ? g.moveTo(PX(i), PY(i)) : g.lineTo(PX(i), PY(i)); g.stroke(); }
     const used = [], bdt = c.lapA.meta.track || (S.info || {}).track; if (!c.boards) c.boards = (window.trackBoards && trackBoards(bdt, A.x, A.z, c.n)) || { zones: [] };   // 브레이킹 보드 (게임 안의 실제 자리)
     g.font = 'bold 13px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    c.segs.forEach((s, k) => { if (s.apex == null) return; const i = s.apex, j = Math.min(c.n - 1, i + 8), h = Math.max(0, i - 8);
+    const real = c.segs.some(s => s.turns && s.turns.length); c.segs.forEach((s, k) => { if (s.apex == null || real && !(s.turns && s.turns.length)) return; const i = s.apex, j = Math.min(c.n - 1, i + 8), h = Math.max(0, i - 8);
       let nx = -(A.z[j] - A.z[h]), nz = A.x[j] - A.x[h]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
       const cx = PX(i) + nx * 22, cy = PY(i) + nz * 22;
       g.fillStyle = Math.abs(s.loss) < 0.02 ? '#2a3445' : s.loss > 0 ? C.red : C.green; const lab = s.turns && s.turns.length ? s.short.slice(1) : String(k + (c.segs[0].apex == null ? 0 : 1)), bw = Math.max(24, g.measureText(lab).width + 12);   // 실제 코너 번호
       g.beginPath(); if (g.roundRect) g.roundRect(cx - bw / 2, cy - 12, bw, 24, 12); else g.arc(cx, cy, 12, 0, 7); g.fill();
       g.fillStyle = Math.abs(s.loss) < 0.02 ? C.text : '#0d1117'; g.fillText(lab, cx, cy + 0.5); used.push([cx, cy, bw / 2, 12]); });
-    if (window.drawTrackBoards) drawTrackBoards(g, c.boards, i => [PX(i), PY(i)], c.n, 5.5, W, H, used);
+    // 브레이크 없이 지나는 코너도 번호를 보여 준다 (4.85)
+    if (window.cornerPut) { const put = cornerPut((c.segs.rest || []).map(r => ({ n: r.n, f: r.x / (c.n - 1) })), f => { const i = Math.min(c.n - 1, Math.round(f * (c.n - 1))); return [PX(i), PY(i)]; }, [0, 0, W, H], 9, 5.5, used); drawCorners(g, put, 9); for (const q of put) used.push([q.x, q.y, 10, 10]); }
+    if (window.drawTrackBoards) drawTrackBoards(g, c.boards, i => [PX(i), PY(i)], c.n, 5.5, W, H, used, 1); { const q = $('bdLg'); if (q) q.hidden = !c.boards.zones.length; }
     g.fillStyle = C.text; g.beginPath(); g.arc(PX(0), PY(0), 4, 0, 7); g.fill();
     if (S.cursor != null) { g.fillStyle = '#fff'; g.beginPath(); g.arc(PX(S.cursor), PY(S.cursor), 6, 0, 7); g.fill(); } }
   // ---- readout
@@ -843,11 +845,12 @@ colResizer({ grid: 'main', col: 2, edge: 'l', v: '--cmpR', key: 'rsz.cmp.right',
   load(); setInterval(load,5000); })();</script>
 <script>
 // ---- 3D 분석: 지금 비교 중인 두 랩을 3D 화면(/incident?lap=1)에 넘긴다
-window.lap3dData = () => S.cmp;
+window.lap3dData = () => S.cmp; window.lap3dNo = 1;   // 주변 차는 랩 비교 분석에서만 찾는다
+window.lap3dCap = async m => m && m.hc > 1 ? m.hc : 0;
 window.lap3dCoach = () => { const el = $('coach'), c = S.cmp; if (!c) return { st: 'no' }; if (el.__c !== c) return { st: 'wait' }; if (el.__r) return el.__r3 || (el.__r3 = { st: 'ok', src: c, r: { lap: el.__r.r.lap, L: el.__r.L } }); return { st: el.__bad ? 'bad' : 'wait' }; };
 window.lap3dCoachDone = () => { const w = document.getElementById('l3d').contentWindow; try { if (w && w.lapCoach) w.lapCoach(); } catch (e) { } };
 (function(){ const fr=document.getElementById('l3d'); let last=null, pop=null;
-  document.getElementById('l3dOpen').addEventListener('click',()=>{ if(fr.style.display==='none'){ fr.style.display='block'; if(!fr.src) fr.src='/incident?lap=1'; document.getElementById('l3dOpen').textContent='3D 접기'; } else { fr.style.display='none'; document.getElementById('l3dOpen').textContent='3D 로 보기'; } });
+  document.getElementById('l3dOpen').addEventListener('click',()=>{ if(fr.style.display==='none'){ fr.style.display='block'; if(!fr.src) fr.src='/incident?lap=1'; document.getElementById('l3dOpen').textContent='3D 접기'; } else { try{ const w=fr.contentWindow; if(w.recBusy&&w.recBusy()) w.recStop(); }catch(e){} fr.style.display='none'; document.getElementById('l3dOpen').textContent='3D 로 보기'; } });
   document.getElementById('l3dPop').addEventListener('click',()=>{ pop=window.open('/incident?lap=1','tr3dlap','popup=yes,width=1600,height=920'); if(pop) pop.focus(); });
   setInterval(()=>{ if(S.cmp===last) return; last=S.cmp; for(const w of [fr.contentWindow, pop&&!pop.closed?pop:null]) { try{ if(w&&w.lapLoad) w.lapLoad(); }catch(e){} } if(window.renderProgress) renderProgress(); },700); })();
 </script>

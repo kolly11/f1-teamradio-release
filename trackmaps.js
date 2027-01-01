@@ -40,13 +40,14 @@ Catalunya:[.183,.199,.253,.370,.458,.505,.544,.572,.613,.751,.775,.812,.877,.933
 Hungaroring:[.142,.258,.302,.412,.472,.542,.555,.594,.618,.664,.713,.802,.866,.924],
 Zandvoort:[.086,.160,.197,.238,.293,.328,.397,.480,.527,.591,.728,.745,.820,.890],
 Montreal:[.063,.077,.168,.180,.237,.290,.303,.458,.473,.618,.646,.715,.894,.904],
-Brazil:[.088,.108,.139,.331,.385,.480,.510,.551,.578,.644,.689,.758,.800,.840,.875],
+Brazil:[.088,.108,.139,.331,.385,.480,.510,.551,.578,.644,.689,.760,.795,.856,.942],
 Abu_Dhabi:[.073,.127,.163,.195,.273,.506,.516,.546,.713,.775,.815,.832,.850,.880,.925,.968],
 Baku_Azerbaijan:[.053,.111,.255,.294,.351,.359,.426,.459,.470,.478,.487,.500,.545,.585,.627,.686,.721,.763,.784,.841],
 Imola:[.105,.188,.206,.223,.316,.336,.395,.473,.517,.555,.600,.625,.642,.728,.737,.847,.885,.915,.981],
 Jeddah:[.083,.092,.114,.165,.177,.211,.238,.252,.266,.282,.300,.318,.393,.440,.464,.486,.503,.522,.574,.623,.673,.700,.718,.740,.780,.860,.907],
 Las_Vegas:[.051,.082,.098,.116,.256,.315,.341,.355,.368,.450,.485,.521,.607,.839,.848,.858,.974],
 Losail:[.151,.198,.247,.320,.360,.410,.486,.522,.549,.590,.640,.700,.740,.777,.838,.922],
+Madrid:[.082,.092,.114,.245,.284,.297,.354,.365,.385,.416,.436,.505,.610,.645,.690,.726,.739,.781,.825,.885,.913,.968],
 Melbourne:[.070,.093,.209,.237,.271,.357,.375,.399,.628,.648,.786,.838,.883,.903],
 Mexico:[.290,.306,.318,.484,.499,.534,.605,.635,.660,.684,.723,.855,.895,.907,.918,.936,.972],
 Miami:[.076,.092,.115,.220,.237,.268,.295,.312,.408,.463,.583,.605,.626,.640,.648,.661,.910,.957,.980],
@@ -85,6 +86,60 @@ window.nameSegs=function(track,L,segs){
   });
   var rest=[]; pos.forEach(function(p,i){ if(!used[i]) rest.push({n:i+1,x:Math.round(p)}); }); return rest;
 };
+// ---- 코너 이름 (4.85). 이름이 없는 코너는 비워 둔다. 리버스 트랙은 달리는 방향으로 번호가 거꾸로이므로 이름도 거꾸로 찾는다
+window.TURN_NAMES={
+Abu_Dhabi:{5:'North Hairpin',9:'Marsa'},
+Austria:{1:'Niki Lauda',2:'Münzer',3:'Remus',4:'Rauch',7:'Graz',9:'Jochen Rindt'},
+Brazil:{1:'Senna S',2:'Senna S',3:'Curva do Sol',4:'Descida do Lago',5:'Descida do Lago',6:'Ferradura',7:'Laranjinha',9:'Pinheirinho',10:'Bico de Pato',11:'Mergulho',12:'Junção',13:'Café',14:'Subida dos Boxes',15:'Arquibancadas'},
+Catalunya:{1:'Elf',3:'Renault',4:'Repsol',5:'Seat',9:'Campsa',10:'La Caixa'},
+Hungaroring:{1:'Piquet',2:'Hamilton',3:'Spring',4:'Mansell',5:'Mogyoród',6:'Driving Center',7:'Driving Center',8:'Buda',9:'Pest',10:'Danube',11:'Alesi',12:'Schumacher',13:'Senna',14:'Szisz'},
+Imola:{2:'Tamburello',3:'Tamburello',4:'Tamburello',5:'Villeneuve',6:'Villeneuve',7:'Tosa',9:'Piratella',11:'Acque Minerali',12:'Acque Minerali',13:'Acque Minerali',14:'Variante Alta',15:'Variante Alta',17:'Rivazza',18:'Rivazza'},
+Madrid:{3:'Hortaleza',6:'Cárcavas',7:'Cárcavas',8:'Búnker',10:'La Chicane',11:'La Chicane',12:'Monumental',14:'Valdebebas',15:'Valdebebas',16:'Valdebebas',18:'Norte',22:'El Parque'},
+Melbourne:{6:'In Her Corner'},
+Mexico:{1:'Moisés Solana',2:'Moisés Solana',3:'Moisés Solana',6:'Rebaque',7:'Eses',8:'Eses',9:'Eses',12:'Adrián Fernández',13:'Foro Sol',14:'Foro Sol',15:'Foro Sol',17:'Nigel Mansell'},
+Monaco:{1:'Sainte-Dévote',2:'Beau Rivage',3:'Massenet',4:'Casino',5:'Mirabeau Haute',6:'Fairmont Hairpin',7:'Mirabeau Bas',8:'Portier',9:'Tunnel',10:'Nouvelle Chicane',11:'Nouvelle Chicane',12:'Tabac',13:'Swimming Pool',14:'Swimming Pool',15:'Swimming Pool',16:'Swimming Pool',18:'La Rascasse',19:'Antony Noghès'},
+Montreal:{1:'Senna',2:'Senna',8:'Pont de la Concorde',10:'L\'Épingle',13:'Wall of Champions',14:'Wall of Champions'},
+Monza:{1:'Rettifilo',2:'Rettifilo',3:'Curva Grande',4:'Roggia',5:'Roggia',6:'Lesmo 1',7:'Lesmo 2',8:'Ascari',9:'Ascari',10:'Ascari',11:'Parabolica'},
+Paul_Ricard:{1:'Verrerie',2:'Verrerie',3:'Hôtel',4:'Hôtel',5:'Camp',6:'Sainte-Baume',7:'École',8:'Chicane Nord',9:'Chicane Nord',10:'Signes',11:'Beausset',12:'Bendor',13:'Garlaban',14:'Lac',15:'Pont'},
+Portimao:{1:'Primeira',3:'Lagos',5:'Torre VIP',8:'Samsung',9:'Craig Jones',10:'Portimão',11:'Portimão',14:'Sagres',15:'Galp'},
+Sakhir_Bahrain:{1:'Schumacher'},
+Silverstone:{1:'Abbey',2:'Farm',3:'Village',4:'The Loop',5:'Aintree',6:'Brooklands',7:'Luffield',8:'Woodcote',9:'Copse',10:'Maggotts',11:'Maggotts',12:'Becketts',13:'Becketts',14:'Chapel',15:'Stowe',16:'Vale',17:'Club',18:'Club'},
+Singapore:{1:'Sheares',7:'Memorial',10:'Singapore Sling'},
+Spa:{1:'La Source',2:'Eau Rouge',3:'Raidillon',4:'Raidillon',5:'Les Combes',6:'Les Combes',7:'Malmedy',8:'Bruxelles',10:'Pouhon',11:'Pouhon',12:'Fagnes',13:'Fagnes',14:'Campus',15:'Paul Frère',16:'Blanchimont',17:'Blanchimont',18:'Bus Stop',19:'Bus Stop'},
+Suzuka:{3:'S Curves',4:'S Curves',5:'S Curves',6:'Gyaku Bank',7:'Dunlop',8:'Degner 1',9:'Degner 2',10:'110R',11:'Hairpin',12:'200R',13:'Spoon',14:'Spoon',15:'130R',16:'Casio Triangle',17:'Casio Triangle'},
+Texas:{1:'Big Red',3:'Esses',4:'Esses',5:'Esses',6:'Esses',11:'Bobby Pin',20:'Andretti'},
+Zandvoort:{1:'Tarzan',2:'Gerlach',3:'Hugenholtz',4:'Hunserug',5:'Slotemaker',7:'Scheivlak',8:'Masters',11:'Hans Ernst',12:'Hans Ernst',14:'Arie Luyendyk'}
+};
+// t = 코너 번호 · 번호 목록 · 'T13-14' 같은 글자. 이름이 여럿이면 '/' 로 잇는다. 없으면 ''
+window.turnName=function(track,t){
+  var A={Sakhir:'Sakhir_Bahrain',Baku:'Baku_Azerbaijan',Lusail:'Losail'}, k=String(track||'').replace(/ /g,'_'), rv=/_Reverse$/.test(k); k=k.replace(/_Reverse$/,''); k=A[k]||k;
+  var N=window.TURN_NAMES[k]; if(!N) return ''; var a=typeof t==='number'?[t]:Array.isArray(t)?t:null;
+  if(!a){ var m=/^T(\d+)(?:-(\d+))?((?:·\d+)*)$/.exec(String(t||'')); if(!m) return ''; a=[]; for(var i=+m[1];i<=+(m[2]||m[1]);i++) a.push(i); (m[3]||'').split('·').forEach(function(x){ if(x) a.push(+x); }); }
+  var n=(window.TRACK_TURNS[k]||[]).length, o=[]; a.forEach(function(q){ var x=N[rv?n+1-q:q]; if(x&&o.indexOf(x)<0) o.push(x); }); return o.join('/');
+};
+// 랩 안의 자리를 거리(m) 대신 코너로 말한다 (4.85). 코너 목록 [{x: m, t: 'T15', nm: 'Stowe'}]
+// alt = 그 랩의 코너 [{x: 정점, t}]. 표가 있는 트랙도 번호가 같은 코너는 그 랩의 정점을 쓴다 (긴 코너는 표의 자리와 80 m 까지 다르다). 표가 없으면 alt 만 쓴다
+window.cornerMarks=function(track,L,alt){ var T=L>0?window.trackTurns(track):null, P={}; (alt||[]).forEach(function(a){ P[a.t]=a.x; });
+  return (T?T.map(function(f,i){ var k='T'+(i+1); return {x:P[k]!=null?P[k]:f*L,t:k,nm:window.turnName(track,i+1)}; }):(alt||[]).map(function(a){ return {x:a.x,t:a.t,nm:window.turnName(track,a.t)}; })).sort(function(a,b){ return a.x-b.x; }); };
+// 막 지난 코너(60 m 안)가 더 가까우면 그 코너, 아니면 다음 코너. d = 코너까지 남은 m (지났으면 음수)
+window.cornerNear=function(M,L,m){ if(!M||!M.length) return null; var q=null,p=null,dq=1e9,dp=1e9; M.forEach(function(c){ var a=c.x-m, b=m-c.x; if(a<0) a+=L; if(b<0) b+=L; if(a<dq){ dq=a; q=c; } if(b<dp){ dp=b; p=c; } }); return dp<=60&&dp<dq?{c:p,d:-dp}:{c:q,d:dq}; };
+window.cornerSay=function(M,L,m,en){ var r=window.cornerNear(M,L,m); if(!r) return ''; var s=r.c.t+(r.c.nm?' '+r.c.nm:''), d=Math.round(Math.abs(r.d)); return d<=10?s:r.d>0?(en?d+' m before '+s:s+' '+d+' m 전'):(en?d+' m after '+s:s+' 지나 '+d+' m'); };
+// 지도의 코너 번호 (4.85): 어두운 동그라미에 흰 숫자. 트랙 선 · 다른 글씨와 겹치지 않는 가까운 자리를 찾는다
+// list = [{n: 번호, f: 랩의 비율}], at(f) = 화면 좌표, box = [왼쪽, 위, 오른쪽, 아래], half = 트랙 선 굵기의 절반, used = 다른 글씨 자리 [x, y, 반폭, 반높이]
+window.cornerPut=function(list,at,box,R,half,used){ var line=[],put=[],i; for(i=0;i<360;i++) line.push(at(i/360)); used=used||[]; half=half||1.5;
+  function free(x,y,k){ var q; if(x<box[0]+R+1||x>box[2]-R-1||y<box[1]+R+1||y>box[3]-R-1) return false; for(q=0;q<put.length;q++) if(Math.hypot(put[q].x-x,put[q].y-y)<R*2+1) return false;
+    for(q=0;q<used.length;q++) if(Math.abs(used[q][0]-x)<used[q][2]+R&&Math.abs(used[q][1]-y)<used[q][3]+R) return false; for(q=0;q<line.length;q++) if(Math.hypot(line[q][0]-x,line[q][1]-y)<R+half+(k?-0.5:1)) return false; return true; }
+  list.forEach(function(c){ var p=at(c.f), a=at((c.f+0.994)%1), b=at((c.f+0.006)%1), tx=b[0]-a[0], ty=b[1]-a[1], l=Math.hypot(tx,ty)||1, nx=-ty/l, ny=tx/l, hit=null, k, r, s;
+    if(((a[0]+b[0])/2-p[0])*nx+((a[1]+b[1])/2-p[1])*ny>0){ nx=-nx; ny=-ny; }   // 코너 바깥쪽
+    if(p[0]<box[0]-4||p[0]>box[2]+4||p[1]<box[1]-4||p[1]>box[3]+4) return;     // 확대해서 화면 밖에 있는 코너
+    for(k=0;k<2&&!hit;k++) for(r=0;r<5&&!hit;r++) for(s=0;s<10&&!hit;s++){ var d=R+half+[3,7,12,18,25][r], w=[0,0.5,-0.5,1,-1,Math.PI,Math.PI-0.6,Math.PI+0.6,1.5,-1.5][s], co=Math.cos(w), si=Math.sin(w), x=p[0]+(nx*co-ny*si)*d, y=p[1]+(nx*si+ny*co)*d; if(free(x,y,k)) hit={x:x,y:y,r:r}; }
+    if(!hit) hit={x:p[0]+nx*(R+half+3),y:p[1]+ny*(R+half+3),r:0}; put.push({x:hit.x,y:hit.y,px:p[0],py:p[1],far:hit.r>1,n:String(c.n),f:c.f}); }); return put; };
+window.drawCorners=function(g,put,R,now){ g.save(); g.textAlign='center'; g.textBaseline='middle';
+  put.forEach(function(c){ if(!c.far) return; g.strokeStyle='rgba(255,255,255,.4)'; g.lineWidth=1; g.beginPath(); g.moveTo(c.px,c.py); g.lineTo(c.x,c.y); g.stroke(); });
+  put.forEach(function(c){ var on=now!=null&&c.n===String(now), q=c.n.length>1?0:1; g.fillStyle=on?'#ffd60a':'#1d2127'; g.strokeStyle=on?'#fff':'rgba(255,255,255,.55)'; g.lineWidth=on?1.6:1; g.beginPath(); g.arc(c.x,c.y,on?R+1.5:R,0,7); g.fill(); g.stroke(); g.fillStyle=on?'#111':'#fff'; g.font='bold '+(Math.round(R*1.2)+(on?1:0)+q)+'px "Segoe UI",sans-serif'; g.fillText(c.n,c.x,c.y+0.8); }); g.restore(); };
+// 섹터(거리 구간) 안의 코너: 'T1–T5'. 표가 없는 트랙은 거리로 적는다
+window.sectorTurns=function(track,L,s){ var T=window.trackTurns(track), a=[]; if(!T) return s.start+'–'+s.end+' m'; T.forEach(function(f,i){ if(f*L>=s.start&&f*L<s.end) a.push(i+1); }); return a.length?'T'+a[0]+(a.length>1?'–T'+a[a.length-1]:''):''; };
+window.cornerList=function(track){ var T=window.trackTurns(track); return T?T.map(function(f,i){ return {n:i+1,f:f}; }):[]; };
 // ---- 브레이킹 보드 (4.32): 게임 안에 실제로 서 있는 거리 표지판의 자리 "거리,x,z ..." (m). 좌표는 게임이 보내는 차 위치와 같다. 트랙 양쪽에 있으면 두 개
 window.TRACK_BOARDS={
 Abu_Dhabi:"150,-68,137 100,-49,176 50,-27,218 150,620,-162 100,667,-184 50,718,-208 200,-191,-309 150,-241,-309 100,-291,-309 50,-341,-309 200,-715,362 150,-721,412 100,-726,462 50,-730,512",
@@ -135,8 +190,20 @@ window.drawTrackBoards=function(g,B,at,n,half,W,H,used,part){   // part: 1 = 눈
     if(part!==2) P.forEach(function(p){ if(p.x<-20||p.y<-20||p.x>W+20||p.y>H+20) return; g.strokeStyle='#0b0c0f'; g.lineWidth=4; g.beginPath(); g.moveTo(p.x-p.nx*(half+4),p.y-p.ny*(half+4)); g.lineTo(p.x+p.nx*(half+4),p.y+p.ny*(half+4)); g.stroke(); g.strokeStyle='#5aa9ff'; g.lineWidth=2; g.stroke(); });
     if(part===1) return;
     // 숫자: 먼 보드(큰 숫자)부터, 이미 쓴 자리와 겹치지 않는 쪽에
-    g.font='bold 10px "Segoe UI",sans-serif'; P.forEach(function(p){ if(p.x<4||p.y<4||p.x>W-4||p.y>H-4) return; var t=String(p.m), w=g.measureText(t).width/2+4, h=7, s, k, ok=null;
+    g.font='bold 12px "Segoe UI",sans-serif'; P.forEach(function(p){ if(p.x<4||p.y<4||p.x>W-4||p.y>H-4) return; var t=String(p.m), w=g.measureText(t).width/2+4, h=7, s, k, ok=null;
       for(k=0;k<4&&!ok;k++){ s=k%2?-1:1; var o=half+7+Math.abs(p.nx)*w+Math.abs(p.ny)*h+(k>1?13:0), x=p.x+p.nx*o*s, y=p.y+p.ny*o*s; if(x-w<2||x+w>W-2||y-h<2||y+h>H-2) continue; if(used.some(function(u){ return Math.abs(u[0]-x)<u[2]+w+1&&Math.abs(u[1]-y)<u[3]+h+1; })) continue; ok=[x,y,w,h]; }
-      if(!ok) return; used.push(ok); g.fillStyle='#f4f4f2'; g.strokeStyle='#5aa9ff'; g.lineWidth=1.2; g.beginPath(); if(g.roundRect) g.roundRect(ok[0]-w,ok[1]-h,w*2,h*2,3); else g.rect(ok[0]-w,ok[1]-h,w*2,h*2); g.fill(); g.stroke(); g.fillStyle='#111'; g.fillText(t,ok[0],ok[1]+0.5); }); });
+      if(!ok) return; used.push(ok); g.strokeStyle='#0b0c0f'; g.lineWidth=3.5; g.lineJoin='round'; g.strokeText(t,ok[0],ok[1]+0.5); g.fillStyle='#9fd0ff'; g.fillText(t,ok[0],ok[1]+0.5); }); });
   g.restore();
 };
+// ---- OT(오버테이크)를 켠 랩과 안 켠 랩 (4.85)
+// 한 세션의 모든 랩: 랩마다 OT 를 켠 비율(%)과 직선을 달린 시간. 같은 세션은 한 번만 읽고, 랩이 늘면(n) 다시 읽는다
+window.otLoad=(function(){ var M=new Map(); return function(id,get,n){ var k=id+'|'+(n||0), p=M.get(k); if(!p){ p=(async function(){ try{ var r=await get('/api/ot?f='+encodeURIComponent(id)); if(!r.ok) return null; var j=await r.json(); if(!j.laps||!j.laps.length) return null; j.m=new Map(j.laps.map(function(l){ return [l.c+'|'+l.n,l]; })); return j; }catch(e){ return null; } })(); if(M.size>60) M.clear(); M.set(k,p); } return p; }; })();
+// 두 랩의 차이(B−A)를 직선(둘 다 250 m 넘게 끝까지 밟은 곳)과 코너(나머지)로 나누고, 랩마다 OT 를 켠 비율(0~1, 모르면 null)을 구한다
+window.otPair=function(a,b,L){
+  if(!a||!b||!a.d||!b.d||!(L>1000)) return null; var n=Math.floor(L/10), g=function(p){ var d=p.d, m=d.length, fl=p.fl&&p.fl.length===m&&p.meta.hasT2?p.fl:null, th=p.thr&&p.thr.length===m&&p.meta.hasTel?p.thr:null, T=new Float64Array(n+1), H=new Uint8Array(n+1), j=0, on=0, all=0, i, x, f, dt;
+    for(i=0;i<=n;i++){ x=i*10; while(j<m-2&&d[j+1]<x) j++; f=Math.max(0,Math.min(1,(x-d[j])/Math.max(1e-6,d[j+1]-d[j]))); T[i]=p.t[j]+(p.t[j+1]-p.t[j])*f; H[i]=th&&th[j]>=97?1:0; } T[n]=p.meta.lapTimeMs; if(fl) for(i=1;i<m;i++){ dt=p.t[i]-p.t[i-1]; if(dt>0){ all+=dt; if(fl[i-1]&2) on+=dt; } } return {T:T,H:H,ot:fl&&all?on/all:null}; };
+  var A=g(a), B=g(b), o={a:A.ot,b:B.ot,st:0,n:0,gap:(b.meta.lapTimeMs-a.meta.lapTimeMs)/1000}, i, j; for(i=0;i<=n;i++) if(A.H[i]&&B.H[i]){ j=i; while(j<n&&A.H[j+1]&&B.H[j+1]) j++; if(j-i>=25){ o.n++; o.st+=(B.T[j]-A.T[j]-B.T[i]+A.T[i])/1000; } i=j; } o.co=o.gap-o.st; return o;
+};
+// 그 결과를 글로: {ot: 'A 켬 · B 안 켬', sp: '직선 −0.52 · 코너 +0.21', why: 한쪽만 켰을 때의 도움말}
+window.otSay=function(o,en){ if(!o) return null; var s=function(v){ return v==null?(en?'no data':'기록 없음'):v>=0.85?(en?'on':'켬'):v<=0.03?(en?'off':'안 켬'):(en?'on for '+Math.round(v*100)+'% of the lap':'랩의 '+Math.round(v*100)+'%만 켬'); }, c=function(v){ return '<b class="'+(v>0.02?'lossT':v<-0.02?'gainT':'')+'">'+(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'</b>'; }, d=o.a!=null&&o.b!=null?o.b-o.a:0, w=d>0.4?'B':'A';
+  return {ot:o.a==null&&o.b==null?'':'A '+s(o.a)+' · B '+s(o.b), sp:o.n?(en?'straights '+c(o.st)+' · corners '+c(o.co):'직선 '+c(o.st)+' · 코너 '+c(o.co)):'', why:Math.abs(d)>0.4?(en?'Only '+w+' had OT, which helps on the straights. Look at the corners for the driving difference.':w+' 만 OT 를 켠 랩이라 직선에서 유리합니다. 운전 차이는 코너 쪽 숫자를 보세요.'):''}; };

@@ -46,6 +46,9 @@
   .aiS{border-top:1px solid var(--grid);padding:8px 0;display:flex;flex-wrap:wrap;gap:5px} .aiS>div{flex-basis:100%} .aiS button{font-size:13px;padding:2px 8px} .aiS button.off{opacity:.45;text-decoration:line-through}
   #laps td{padding:2px 4px;font-size:14px} #laps tr.inv td{color:#777}
   #laps tr.me td:first-child{font-weight:600}
+  #laps tr.avg td{background:#26241c;color:#f0d9a0;font-weight:700;border-top:1px solid #57492a;border-bottom:1px solid #57492a} #laps tr.avg .sub{font-weight:400}
+  #laps tr.cut td:not(:last-child){opacity:.5}
+  #laps td.hiB{color:#d3a4ff;font-weight:700;background:rgba(192,132,252,.17)} #laps td.loB{color:#ff9d94;font-weight:700;background:rgba(255,90,82,.15)}
   #laps button{padding:0 6px;font-size:13px;line-height:18px}
   #laps button.selA,#rLaps button.selA{background:var(--a);border-color:var(--a);color:#fff;font-weight:700}
   #laps button.selB,#rLaps button.selB{background:var(--b);border-color:var(--b);color:#fff;font-weight:700}
@@ -100,6 +103,8 @@
   #readout{display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums;min-height:20px;color:var(--text2);font-size:14px}
   #readout b{color:var(--text);font-weight:600}
   #tips li{margin:3px 0} #tips{margin:0;padding-left:18px}
+  .otS{display:none} #laps.hasOt .otS{display:inline-block;width:30px;text-align:right}
+  .otB{display:inline-block;background:#b07af5;color:#111;font-weight:700;font-size:11.5px;line-height:1.5;border-radius:3px;padding:0 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
   .tag{display:inline-block;padding:0 6px;border-radius:3px;font-size:13px;background:var(--surface2);color:var(--text2);margin-left:4px}
   .lossT{color:#ff9c9c} .gainT{color:#53c556}
   #empty{padding:60px 20px;text-align:center;color:var(--text2)}
@@ -278,7 +283,7 @@
     <div class="row"><select id="drvF" style="flex:1;min-width:0"></select><select id="lapSort" style="width:auto"><option value="lap">랩 순서</option><option value="time">빠른 순</option><option value="slow">느린 순</option><option value="date">최신 순</option></select></div>
     <select id="lapPick" style="margin-top:4px" title="어떤 기록을 볼지"><option value="">모든 랩</option><option value="valid">유효 랩만</option><option value="best">드라이버별 가장 빠른 기록만</option><option value="worst">드라이버별 가장 느린 기록만</option><option value="day">날짜별 가장 빠른 기록만</option><option value="sess">세션별 가장 빠른 기록만</option><option value="top">세션에서 가장 빠른 10개</option><option value="bottom">세션에서 가장 느린 10개</option></select>
     <table id="laps" style="margin-top:6px"><thead><tr id="lapsHead"><th>드라이버</th><th>랩</th><th>타임</th><th>S1</th><th>S2</th><th>S3</th><th></th></tr></thead><tbody></tbody></table>
-    <p class="sub"><span id="lapsNote"></span>A = 기준 랩(더 빠른 랩), B = 분석할 랩.<br>세션을 「전체」로 두면 위 조건에 맞는 모든 세션의 랩이 함께 나옵니다. <span style="color:#c084fc">보라</span> = 목록에서 가장 빠른 기록, 회색 = 무효 랩.</p>
+    <p class="sub"><span id="lapsNote"></span>A = 기준 랩(더 빠른 랩), B = 분석할 랩.<br>세션을 「전체」로 두면 위 조건에 맞는 모든 세션의 랩이 함께 나옵니다. <b style="color:#c084fc">보라</b> = 가장 좋은 기록 · <b style="color:#ff8a80">빨강</b> = 가장 나쁜 기록 (랩 타임 · 섹터마다).<br>흐린 줄 = 평균에서 뺀 랩: 무효 랩(회색 글씨), 정지 출발인 레이스 1랩, 가장 빠른 랩의 107% 보다 느린 랩.</p>
     </details>
     <div id="pkFoot" data-notr></div>
     </div>
@@ -302,16 +307,17 @@
         <div class="rlgrid"><div id="rlList"></div>
           <div><canvas id="rl"></canvas>
             <div class="row" style="margin-top:6px"><button id="rlPlay">▶ 재생</button><button id="rlPrev">◀ 이전 구간</button><button id="rlNext">다음 구간 ▶</button><button id="rlAll">전체 트랙</button><label class="sub"><input type="checkbox" id="rlFollow"> 차량 따라가기 (확대)</label></div>
-            <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 점선 = A</b> · <b style="color:var(--b)">주황 점선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀스로틀 복귀 지점(각 랩의 색). <b>점선</b> = 미니 섹터 경계(위 섹터 막대의 칸과 같음, 숫자는 출발선부터의 거리) · 점선 사이의 색과 숫자 = 그 미니 섹터에서 B가 번/잃은 시간. 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
+            <p class="sub" style="margin:6px 0 0"><b style="color:var(--a)">파랑 점선 = A</b> · <b style="color:var(--b)">주황 점선 = B</b> 의 실제 주행선. ▼ 브레이크 시작 · ○ 풀스로틀 복귀 지점(각 랩의 색). <b>점선</b> = 미니 섹터 경계(위 섹터 막대의 칸과 같음, 글씨 = 코너에서 얼마나 떨어진 곳인지) · 점선 사이의 색과 숫자 = 그 미니 섹터에서 B가 번/잃은 시간. 마우스 휠: 확대/축소 · 드래그: 이동 · 선 위에 마우스를 올리면 그 지점까지의 시간 차가 나옵니다. <span id="rlNote"></span></p></div></div></div>
       <div class="card"><h2>AI 최적 주행 제안 <span class="sub">— 트랙 폭과 내 차가 실제로 낸 한계로 더 빠른 주행선 · 속도 · 브레이크 · 스로틀을 계산합니다 · 줄일 수 있는 시간이 큰 코너부터</span></h2><div id="coach"></div></div>
       <div class="card" id="pgCard"><h2>발전 가이드 <span class="sub">— B 드라이버의 예전 랩과 지금 랩(B)을 같은 기준 랩(A)에 대 보고, 어디가 늘었고 어디를 더 고치면 좋은지 정리합니다</span></h2>
         <div class="row"><span class="sub">비교할 예전 랩</span><select id="pgSel" style="max-width:420px"></select></div>
         <div id="pgBody" class="sub" style="margin-top:8px"></div></div>
       <div class="card"><h2>한눈에 보기 — 어디서 차이 났나 <span class="sub">빨강: B가 느린 코너 · 초록: B가 빠른 코너 · 숫자 = 그 코너에서 잃은(+) / 번(−) 시간(초) · 막대나 맵의 코너를 누르면 강조됩니다</span></h2><div id="ov"></div></div>
       <div class="mid">
-        <div class="card"><h2>트랙 맵 <span class="sub">— 빨강: B가 시간을 잃는 곳 · 초록: B가 더 빠른 곳 · <b style="color:#5aa9ff">파랑</b>: 보드</span>
+        <div class="card"><h2>트랙 맵 <span class="sub">— 빨강: B가 시간을 잃는 곳 · 초록: B가 더 빠른 곳</span>
           <button id="flip" style="float:right;padding:0 6px;font-size:13px">좌우반전</button></h2>
-          <canvas id="map" title="파란 눈금과 숫자 = 브레이킹 보드 (코너까지 남은 거리 m)"></canvas>
+          <canvas id="map"></canvas>
+          <p class="sub" id="bdNote" style="margin:5px 0 0"><b style="color:#5aa9ff">┃ 파란 눈금</b> = 게임 속 브레이킹 보드가 서 있는 자리 · 지도를 확대하면 코너까지 남은 거리(m)도 나옵니다</p>
           <div class="row" style="margin-top:6px"><button id="tpPlay">▶ 재생</button>
             <select id="tpSpd" style="width:auto"><option value="0.25">0.25배속</option><option value="0.5">0.5배속</option><option value="1" selected>1배속</option><option value="2">2배속</option><option value="4">4배속</option></select>
             <input type="range" id="tpT" min="0" max="1000" value="0" style="flex:1;min-width:90px"><span id="tpInfo" class="sub" style="font-variant-numeric:tabular-nums"></span></div>
@@ -334,7 +340,7 @@
       <div class="card"><h2>사용량 분석 <span class="sub">— 배터리 · 스로틀 · 브레이크 (랩 전체)</span></h2><div id="usage"></div></div>
       <div class="card" style="overflow:auto"><h2>구간별 분석 <span class="sub">— 행을 클릭하면 해당 구간으로 확대 · 거리 차이는 B−A (음수 = B가 더 앞에서/일찍)</span></h2>
           <table id="corners"><thead><tr><th>구간</th><th>손익(초)</th><th>브레이킹 시작</th><th title="핸들을 꺾기 시작한 곳(최대 각의 35%)이 A 보다 늦은지 이른지, 꺾는 빠르기가 다른지">턴 인</th><th>최저속도 A→B</th><th>풀스로틀 복귀</th><th>구간 끝 속도</th><th title="구간 안에서 풀스로틀이었던 시간 비율 A → B">풀스로틀 %</th><th title="브레이크를 밟은 거리 A → B">브레이크 m</th><th title="구간에서 쓴 배터리 A → B (MJ)">배터리 MJ</th><th style="text-align:left">진단</th></tr></thead><tbody></tbody></table></div>
-      <div class="card"><h2><span id="coWho" data-notr></span> 일관성 · 이론상 베스트 <span class="sub">— B 드라이버가 같은 트랙에서 달린 유효 랩을 코너별 · 섹터별로 비교</span></h2>
+      <div class="card"><h2><span id="coWho" data-notr></span> 일관성 · 이론상 베스트 <span class="sub">— B 드라이버가 같은 트랙에서 달린 유효 랩을 코너별 · 섹터별로 비교 (정지 출발인 레이스 1랩은 제외)</span></h2>
         <div id="coBar">
           <label>랩 고르기 <select id="coOrd" style="width:190px"><option value="new">최신 랩</option><option value="fast">가장 빠른 랩</option><option value="old">오래된 랩</option><option value="slow">가장 느린 랩</option><option value="sess">세션별 가장 빠른 랩</option><option value="pick">직접 고르기…</option></select></label>
           <label>범위 <select id="coScope" style="width:250px"><option value="auto">이 세션 먼저, 모자라면 다른 세션</option><option value="sess">이 세션만</option><option value="track">이 트랙의 모든 세션</option><option value="q">이 트랙의 퀄리파잉만</option><option value="r">이 트랙의 레이스만</option><option value="d7">이 트랙 · 최근 7일</option><option value="d30">이 트랙 · 최근 30일</option></select></label>
@@ -395,6 +401,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&
 // ------------------------------------------------------------------ data loading
 // 예전 버전이 저장한 깨진 랩(랩 타임이 20초 미만이거나 평균 330 km/h 를 넘는 랩)은 목록에서 뺀다
 const badLap = m => m.lapTimeMs>0 && (m.lapTimeMs<20000 || (m.trackLength>0 && m.trackLength/(m.lapTimeMs/1000)*3.6>330));
+// 레이스 1랩은 멈춰 있다가 출발하는 랩이라, 다른 랩과 견주거나 평균에 넣지 않는다 (4.85)
+const stLap = m => m.lap===1 && /race/i.test(m.sessionType||'');
 async function loadIndex(){
   try{
     const M=typeof MATE!=='undefined'?MATE:null; if(M) await M.whoLoad(); const r = await api('/api/index'); const txt = await r.text();
@@ -424,6 +432,9 @@ function renderSessions(){
   renderLaps(); pkDraw();
 }
 function sessionLaps(){ const k=$('sess').value; return peers().filter(m=>k==='*'?S.sessKeys&&S.sessKeys.has(m.session):m.session===k); }
+// 평균과 가장 좋은 · 나쁜 기록 (4.85): 유효 랩 가운데 레이스 1랩과 가장 빠른 랩의 107% 보다 느린 랩은 뺀다
+function lapStat(ls){ const ok=ls.filter(m=>m.valid&&m.lapTimeMs>0&&!stLap(m)), b=ok.reduce((x,m)=>Math.min(x,m.lapTimeMs),1e12), u=ok.filter(m=>m.lapTimeMs<=b*1.07); if(u.length<2) return null;
+  const f=k=>{ const v=u.map(m=>m[k]).filter(x=>x>0); return v.length<2?null:{avg:v.reduce((p,c)=>p+c,0)/v.length, lo:Math.min(...v), hi:Math.max(...v)}; }, o={n:u.length, cut:ls.length-u.length, use:new Set(u.map(m=>m.file))}; for(const k of ['lapTimeMs','s1','s2','s3']) o[k]=f(k); return o; }
 function renderLaps(){
   const all=sessionLaps(), dsel=$('drvF'), prev=dsel.value, cnt=new Map(); let me=0;
   for(const m of all){ cnt.set(m.driver,(cnt.get(m.driver)||0)+1); if(m.isPlayer) me++; }
@@ -444,12 +455,19 @@ function renderLaps(){
   $('lapsHead').innerHTML=`${S.exp?'<th></th>':''}<th>드라이버</th>${multi?'<th>날짜</th>':''}<th>랩</th><th>타임</th><th>S1</th><th>S2</th><th>S3</th><th></th>`;
   $('lapsNote').innerHTML=multi&&tracks.size>1?'<span style="color:var(--b)">트랙 '+tracks.size+'곳의 랩이 섞여 있습니다. 비교하려면 위에서 트랙을 고르세요.</span><br>':''; if(laps.length>1000) $('lapsNote').innerHTML+=`<span style="color:var(--b)">${say2(`${laps.length}랩 가운데 1000랩만 보여 줍니다. 위에서 세션이나 드라이버를 고르세요.`,`Showing 1000 of ${laps.length} laps. Choose a session or driver above.`)}</span><br>`;
   const best=laps.reduce((b,m)=>m.valid&&m.lapTimeMs>0&&(!b||m.lapTimeMs<b)?m.lapTimeMs:b,0);
-  $('laps').querySelector('tbody').innerHTML = laps.slice(0,1000).map(m=>
-    `<tr class="${m.valid?'':'inv'} ${m.isPlayer?'me':''}">${xc(m)}<td title="${esc(m.driver+(m.dn?' · '+m.dn:''))}">${m.isPlayer?'★ ':''}${esc(m.driver.slice(0,12))}</td>${multi?`<td title="${esc(m.date+' · '+m.track+' · '+m.sessionType.replace(/_/g,' '))}">${esc(m.date.slice(5,16))}</td>`:''}<td>${m.lap}</td><td${m.valid&&m.lapTimeMs===best?' style="color:#c084fc;font-weight:700" title="이 목록에서 가장 빠른 기록"':''}>${fmtT(m.lapTimeMs)}</td><td>${fmtS(m.s1)}</td><td>${fmtS(m.s2)}</td><td>${fmtS(m.s3)}</td>`+
+  // 평균 줄은 한 사람이 한 종류의 세션에서 달린 랩끼리만 낸다. 여러 사람이 랩 순서로 나오면 사람마다 한 줄씩
+  const gk=m=>m.track+'|'+m.driver+'|'+kindOfType(m.sessionType||''), gs=new Set(laps.map(gk)), part=gs.size===1||(!multi&&srt==='lap'&&!pick), G=new Map(); if(part) for(const k of gs) G.set(k,lapStat(laps.filter(m=>gk(m)===k)));
+  const avgRow=s=>`<tr class="avg" title="${s.cut?'무효 랩, 정지 출발인 레이스 1랩, 가장 빠른 랩의 107% 보다 느린 랩은 평균에서 뺐습니다':'보이는 랩 전부의 평균'}">${S.exp?'<td></td>':''}<td colspan="${multi?3:2}">평균 <span class="sub">${s.n}랩</span></td>`+['lapTimeMs','s1','s2','s3'].map(k=>`<td>${s[k]?(k==='lapTimeMs'?fmtT:fmtS)(Math.round(s[k].avg)):'–'}</td>`).join('')+'<td></td></tr>';
+  const mk=(m,k,t)=>{ const s=G.get(gk(m)), q=s&&s[k]&&s.use.has(m.file)&&s[k].hi>s[k].lo?s[k]:null; return q&&m[k]===q.lo?`<td class="hiB" title="${k==='lapTimeMs'?'가장 빠른 랩':'가장 좋은 섹터 기록'}">${t}</td>`:q&&m[k]===q.hi?`<td class="loB" title="${k==='lapTimeMs'?'가장 느린 랩':'가장 나쁜 섹터 기록'}">${t}</td>`:k==='lapTimeMs'&&m.valid&&m.lapTimeMs===best?`<td style="color:#c084fc;font-weight:700" title="이 목록에서 가장 빠른 기록">${t}</td>`:`<td>${t}</td>`; }; let gp=null;
+  $('laps').querySelector('tbody').innerHTML = laps.slice(0,1000).map(m=>{ const k=gk(m), s=k!==gp?G.get(k):null; gp=k; return s?[s,m]:[null,m]; }).map(([s,m])=>(s?avgRow(s):'')+
+    `<tr class="${m.valid?'':'inv'} ${m.isPlayer?'me':''}${(q=>q&&!q.use.has(m.file)?' cut':'')(G.get(gk(m)))}">${xc(m)}<td title="${esc(m.driver+(m.dn?' · '+m.dn:''))}">${m.isPlayer?'★ ':''}${esc(m.driver.slice(0,12))}</td>${multi?`<td title="${esc(m.date+' · '+m.track+' · '+m.sessionType.replace(/_/g,' '))}">${esc(m.date.slice(5,16))}</td>`:''}<td${m.fmt===2026&&m.hasT2&&kindOfType(m.sessionType||'')==='r'?` data-ot="${esc(m.session)}|${m.carIdx}|${m.lap}"`:''}>${m.lap}<span class="otS"></span></td>${mk(m,'lapTimeMs',fmtT(m.lapTimeMs))}${mk(m,'s1',fmtS(m.s1))}${mk(m,'s2',fmtS(m.s2))}${mk(m,'s3',fmtS(m.s3))}`+
     `<td><button data-f="${esc(m.file)}" data-w="A" class="${S.A===m.file?'selA':''}">A</button> <button data-f="${esc(m.file)}" data-w="B" class="${S.B===m.file?'selB':''}">B</button></td></tr>`).join('')
     || '<tr><td colspan="9" class="sub">랩이 없습니다</td></tr>';
-  expLapUi();
+  lapOt(); expLapUi();
 }
+// OT(오버테이크)를 켜고 달린 레이스 랩에 표시를 단다 (4.85). 세션마다 한 번 읽어 와 늦게 붙인다. 위에서부터 세션 여섯 개까지
+async function lapOt(){ const C=[...$('laps').querySelectorAll('td[data-ot]')], G=new Map(); $('laps').classList.toggle('hasOt',C.length>0); for(const c of C){ const p=c.dataset.ot.split('|'), n=+p.pop(), k=+p.pop(), s=p.join('|'); if(!G.has(s)) G.set(s,[]); G.get(s).push([c,k,n]); }
+  for(const [s,a] of [...G].slice(0,6)){ const o=await otLoad(s,api,S.index.filter(m=>m.session===s).length); if(!o) continue; for(const [c,k,n] of a){ const z=c.querySelector('.otS'); if(!c.isConnected||!z||z.firstChild) continue; const q=o.m.get(k+'|'+n); if(q&&q.ot>=50) z.innerHTML=`<span class="otB" title="${say2('OT(오버테이크)를 켜고 달린 랩 · 랩 시간의 '+q.ot+'% · OT 를 켠 랩과 안 켠 랩의 차이는 「레이스 분석」의 페이스 분석 표에 나옵니다','Driven with OT (overtake mode) on · '+q.ot+'% of the lap time · the difference between laps with and without OT is in the pace table of Race analysis')}">OT</span>`; } } }
 // ---- 랩 내보내기: 목록에서 고른 랩을 파일로 저장. 1개 = 랩 파일 그대로, 여러 개 = 한 파일에 묶음 (둘 다 「받은 파일 불러오기」로 불러온다)
 function expLapUi(){ $('expLapBar').style.display=S.exp?'flex':'none'; $('expLapBtn').style.display=S.exp?'none':''; if(S.exp){ $('expLapCnt').textContent=S.exp.size?`내보낼 랩 ${S.exp.size}개를 골랐습니다`:'목록 왼쪽의 네모를 눌러 내보낼 랩을 고르세요'; $('expLapGo').disabled=!S.exp.size; } }
 $('expLapBtn').addEventListener('click',()=>{ S.exp=new Set(); renderLaps(); });
@@ -578,7 +596,7 @@ function compare(lapA, lapB){
   }
   // official corner numbers instead of "the n-th braking zone of this lap"
   const rest=window.nameSegs?nameSegs(lapA.meta.track,L,segs):null;
-  for(const s of segs) if(s.tname){ s.name=s.tname; s.short=s.tname; }
+  for(const s of segs) if(s.tname){ s.name=s.tname; s.short=s.tname; if(window.turnName&&s.turns&&s.turns.length) s.nm=turnName(lapA.meta.track,s.turns); }   // nm = 코너의 이름 (4.85)
   segs.ticks=segs.filter(s=>s.apex!=null).map(s=>({x:s.apex,t:s.short})).concat((rest||[]).map(r=>({x:r.x,t:'T'+r.n,dim:true})));
   if(!segs.length) segs.push({name:'전체', start:0, end:n-1, apex:null});
   const tail=segs[segs.length-1].end; if(n-1-tail>30) segs.push({name:'마지막 직선', start:tail, end:n-1, apex:null});   // 마지막 코너 구간 뒤 결승선까지도 넣어야 합계가 한 랩이 된다
@@ -593,7 +611,7 @@ function compare(lapA, lapB){
     s.dThr = (bothTel && s.mA.thrOn!=null && s.mB.thrOn!=null) ? s.mB.thrOn-s.mA.thrOn : null;
     s.dV = s.mB.vmin-s.mA.vmin; if(bothTel&&!lapA.meta.__ai) turnSet(s);
   }
-  for(const s of segs) s.diag = diagnose(s);
+  for(const s of segs){ s.f26=lapB.meta.fmt===2026; s.diag=diagnose(s); }
   // local loss rate (s per 100 m) for map colouring
   const rate=new Float32Array(n), w=15; for(let i=0;i<n;i++){ const a=Math.max(0,i-w), b=Math.min(n-1,i+w); rate[i]=(delta[b]-delta[a])/(b-a)*100; }
   // where B is on track at the moment A passes each metre (same start time) -> lets the map show both cars at once
@@ -608,11 +626,14 @@ function compare(lapA, lapB){
   for(const [R2,TT] of [[A,TA],[B,TB]]){ let i=0; for(let k=0;k<=K;k++){ while(i<n-1 && R2.t[i]<k*100) i++; TT[k]=i; } }
   return {L, n, A, B, delta, segs, rate, lapA, lapB, bothTel, jB, uA:usage(A,0,n-1), uB:usage(B,0,n-1), segOf, secs, tA:tA/1000, tB:tB/1000, tMax, K, TA, TB};
 }
+// 랩 안의 자리(m)를 코너로 (4.85): 'T15 Stowe 120 m 전'
+function whereAt(cmp,i){ if(!window.cornerSay) return i+' m'; const M=cmp.cm||(cmp.cm=cornerMarks(cmp.lapA.meta.track,cmp.L,cmp.segs.filter(s=>s.apex!=null).map(s=>({x:s.apex,t:s.short||s.name})))); return cornerSay(M,cmp.L,i,window.TR_LANG==='en')||i+' m'; }
+const nmOf=s=>s.nm?` <span class="sub" style="font-weight:400">${esc(s.nm)}</span>`:'';
 function diagnose(s){
   const out=[]; const dEnd = s.vendB-s.vendA;
   if(s.apex==null){
     if(Math.abs(s.loss)<0.02) return '차이 거의 없음';
-    return (s.loss>0 ? `직선에서 ${s.loss.toFixed(3)}초 손해 — 직전 코너 탈출 속도/ERS·DRS 사용 확인` : '기준보다 빠름') + ` (끝 속도 ${sgn0(dEnd)} km/h)`;
+    return (s.loss>0 ? `직선에서 ${s.loss.toFixed(3)}초 손해 — 직전 코너 탈출 속도/${s.f26?'배터리·OT':'ERS·DRS'} 사용 확인` : '기준보다 빠름') + ` (끝 속도 ${sgn0(dEnd)} km/h)`;
   }
   if(Math.abs(s.loss)<0.02) return '차이 거의 없음';
   if(s.loss<0){
@@ -821,15 +842,21 @@ function drawMap(){
   // corner labels: TURN n (+ time lost / gained there), placed on the outside of the track
   const used=[];
   for(const s of cmp.segs){ if(s.apex==null) continue; const x=PX(s.apex), y=PZ(s.apex); if(x<-40||x>W+40||y<-20||y>H+20) continue; const dx=x-cx, dy=y-cy; let [nx,ny]=nrm(s.apex); if(nx*dx+ny*dy<0){ nx=-nx; ny=-ny; }
-    const off=12+trackW/2, lx=x+nx*(off+14), ly=y+ny*off; g.font='bold 10px "Segoe UI",sans-serif'; g.fillStyle=C.text; g.fillText(s.name, lx, ly); used.push([lx,ly+5,g.measureText(s.name).width/2+2,12]);
-    if(Math.abs(s.loss)>=0.01){ g.font='10px "Segoe UI",sans-serif'; g.fillStyle=s.loss>0?'#ff9c9c':'#53c556'; g.fillText(sgn(s.loss,2), lx, ly+11); } }
+    const big=Math.abs(s.loss)>=0.01; g.font='bold 12px "Segoe UI",sans-serif'; const txt=(s.short||s.name)+(big?'  '+sgn(s.loss,2):''), w=g.measureText(txt).width+12, off=11+trackW/2+Math.abs(nx)*w/2+Math.abs(ny)*10, lx=Math.max(w/2+2,Math.min(W-w/2-2,x+nx*off)), ly=Math.max(12,Math.min(H-12,y+ny*off));
+    g.fillStyle=!big?'#3a4252':s.loss>0?'#a8383a':'#0c7a22'; g.strokeStyle='rgba(0,0,0,.6)'; g.lineWidth=1; g.beginPath(); g.roundRect(lx-w/2,ly-10,w,20,10); g.fill(); g.stroke(); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); used.push([lx,ly,w/2+1,11]); }
   if(window.trackBoards){ if(!cmp.boards) cmp.boards=trackBoards(cmp.lapA.meta.track,A.x,A.z,n)||{zones:[]}; drawTrackBoards(g,cmp.boards,i=>[PX(i),PZ(i)],n,trackW/2,W,H,used,1); g.lineCap='round'; g.textAlign='center'; g.textBaseline='middle'; }
   // sector boundaries + SECTOR labels (inside of the track)
   for(const sc2 of cmp.secs){ const i=sc2.start, x=PX(i), y=PZ(i), [nx,ny]=nrm(i), hw=trackW/2+5; g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(x-nx*hw,y-ny*hw); g.lineTo(x+nx*hw,y+ny*hw); g.stroke();
     const im=Math.min(n-1,i+Math.round(Math.min(120,(sc2.end-sc2.start)/4))), mx2=PX(im), my2=PZ(im); let [ax,ay]=nrm(im); if(ax*(mx2-cx)+ay*(my2-cy)>0){ ax=-ax; ay=-ay; }
-    const txt=sc2.name+'  '+sgn(sc2.loss,3), lx=mx2+ax*34, ly=my2+ay*22; g.font='bold 11px "Segoe UI",sans-serif'; const w=g.measureText(txt).width+10; used.push([lx,ly,w/2,9]); g.fillStyle='rgba(0,0,0,.7)'; g.fillRect(lx-w/2,ly-9,w,18); g.strokeStyle=sc2.loss>0?C.loss:C.gain; g.lineWidth=1; g.strokeRect(lx-w/2+.5,ly-8.5,w-1,17); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
+    const txt=sc2.name+'  '+sgn(sc2.loss,3); g.font='bold 11px "Segoe UI",sans-serif'; const w=g.measureText(txt).width+10; let lx=mx2+ax*34, ly=my2+ay*22;
+    // 다른 글씨와 겹치면 섹터를 따라 조금씩 옮겨 빈자리를 찾는다 (4.85)
+    for(let q=0;q<14;q++){ const k=Math.min(n-1,im+Math.round((sc2.end-sc2.start)*0.045*q)), px=PX(k), py=PZ(k); let [ux,uy]=nrm(k); if(ux*(px-cx)+uy*(py-cy)>0){ ux=-ux; uy=-uy; } const s2=q%2?-1:1, X2=px+ux*s2*(14+Math.abs(ux)*w/2+Math.abs(uy)*6), Y2=py+uy*s2*(14+Math.abs(uy)*8); if(X2-w/2<2||X2+w/2>W-2||Y2<10||Y2>H-10||used.some(u=>Math.abs(u[0]-X2)<u[2]+w/2+2&&Math.abs(u[1]-Y2)<u[3]+10)) continue; lx=X2; ly=Y2; break; }
+    used.push([lx,ly,w/2,9]); g.fillStyle='rgba(0,0,0,.7)'; g.fillRect(lx-w/2,ly-9,w,18); g.strokeStyle=sc2.loss>0?C.loss:C.gain; g.lineWidth=1; g.strokeRect(lx-w/2+.5,ly-8.5,w-1,17); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
+  // 브레이크 없이 지나는 코너도 번호를 보여 준다 (4.85)
+  if(window.cornerPut){ const put=cornerPut((cmp.segs.ticks||[]).filter(t=>t.dim).map(t=>({n:t.t.slice(1),f:t.x/(n-1)})),f=>{ const i=Math.min(n-1,Math.round(f*(n-1))); return [PX(i),PZ(i)]; },[0,0,W,H],8,trackW/2,used); drawCorners(g,put,8); for(const c of put) used.push([c.x,c.y,9,9]); }
+  $('bdNote').hidden=!(cmp.boards&&cmp.boards.zones.length);
   // 브레이킹 보드 (게임 안의 실제 자리): 확대하면 숫자가 더 많이 보인다
-  if(window.trackBoards){ drawTrackBoards(g,cmp.boards,i=>[PX(i),PZ(i)],n,trackW/2,W,H,used,2); }
+  if(window.trackBoards&&Z.k>=1.6){ drawTrackBoards(g,cmp.boards,i=>[PX(i),PZ(i)],n,trackW/2,W,H,used,2); }
   g.lineCap='round'; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=2; g.font='11px "Segoe UI",sans-serif';
   g.fillStyle=C.text; g.beginPath(); g.arc(PX(0),PZ(0),4,0,7); g.fill();
   // when zoomed in: the actual driving lines of both laps (blue A, orange B)
@@ -855,7 +882,7 @@ function drawReadout(){
   // while replaying, B's numbers are taken where B is at this moment (not at A's metre)
   const tm=S.tNow!=null&&S.cursor===S.tCur, j=tm?curIdx().j:i, B=tm?{spd:{[i]:B0.spd[j]},thr:{[i]:B0.thr[j]},brk:{[i]:B0.brk[j]},gear:{[i]:B0.gear[j]},ers:B0.ers?{[i]:B0.ers[j]}:null}:B0;
   const pair=(a,b,u)=>`<span class="sw" style="background:${C.a}"></span><b>${a}</b> <span class="sw" style="background:${C.b};margin-left:6px"></span><b>${b}</b>${u}`;
-  $('readout').innerHTML = `<span>거리 <b>${i} m</b>${seg?' ('+seg.name+')':''}</span><span>시간 차 <b style="color:${cmp.delta[i]>0?C.a:C.b}">${cmp.delta[i]>0?'A':'B'}가 ${Math.abs(cmp.delta[i]).toFixed(3)}초 앞</b></span>`+
+  $('readout').innerHTML = `<span><b>${esc(whereAt(cmp,i))}</b></span><span>시간 차 <b style="color:${cmp.delta[i]>0?C.a:C.b}">${cmp.delta[i]>0?'A':'B'}가 ${Math.abs(cmp.delta[i]).toFixed(3)}초 앞</b></span>`+
     `<span>속도 ${pair(Math.round(A.spd[i]),Math.round(B.spd[i]),' km/h')}</span><span>스로틀 ${pair(Math.round(A.thr[i]),Math.round(B.thr[i]),'%')}</span>`+
     `<span>브레이크 ${pair(Math.round(A.brk[i]),Math.round(B.brk[i]),'%')}</span><span>기어 ${pair(A.gear[i],B.gear[i],'')}</span>`+
     (A.ers||B.ers?`<span>배터리 ${pair(A.ers?Math.round(A.ers[i]):'–',B.ers?Math.round(B.ers[i]):'–','%')}</span>`:'')+`<span>같은 시각 B 위치 <b>${i-cmp.jB[i]>=0?(i-cmp.jB[i])+' m 뒤':(cmp.jB[i]-i)+' m 앞'}</b></span>`;
@@ -990,18 +1017,19 @@ function renderCompare(){
   $('aTime').textContent=fmtT(a.lapTimeMs); $('aInfo').innerHTML=info(a);
   $('bTime').textContent=fmtT(b.lapTimeMs); $('bInfo').innerHTML=info(b);
   const gap=(b.lapTimeMs-a.lapTimeMs)/1000; $('gap').textContent=sgn(gap)+' 초'; $('gap').className='big '+(gap>0?'lossT':'gainT');
-  const sd=k=> (a[k]>0&&b[k]>0) ? k.toUpperCase()+' '+sgn((b[k]-a[k])/1000) : ''; $('gapInfo').textContent=[sd('s1'),sd('s2'),sd('s3')].filter(Boolean).join(' · ');
+  const sd=k=> (a[k]>0&&b[k]>0) ? k.toUpperCase()+' '+sgn((b[k]-a[k])/1000) : ''; $('gapInfo').textContent=[sd('s1'),sd('s2'),sd('s3')].filter(Boolean).join(' · '); { const o=a.__ai||b.__ai?null:otSay(cmp.otp||(cmp.otp=otPair(cmp.lapA,cmp.lapB,cmp.L)),window.TR_LANG==='en'); if(o&&o.sp) $('gapInfo').innerHTML+=`<br>${o.sp}`; if(o&&o.ot) $('gapInfo').innerHTML+=`<br><span class="otB" style="margin-left:0">OT</span> ${o.ot}${o.why?`<br><span style="font-size:13px">${esc(o.why)}</span>`:''}`; }
   const w=[]; if(a.track!==b.track) w.push('두 랩의 트랙이 다릅니다. 비교 결과가 의미 없을 수 있습니다.');
   if(!cmp.bothTel) w.push('한쪽 랩의 텔레메트리가 비공개라 브레이크/스로틀 비교는 불가능합니다. 속도는 위치·시간으로 계산한 값입니다.');
+  for(const [k,m] of [['A',a],['B',b]]) if(stLap(m)) w.push(say2(`${k} 는 레이스 1랩입니다. 멈춰 있다가 출발한 랩이라 출발 구간과 랩 타임의 차이는 운전 차이가 아닙니다.`,`${k} is race lap 1. It began from a standing start, so the gap in the start section and in lap time is not a driving difference.`));
   $('warn').innerHTML=w.map(esc).join('<br>');
   const worst=cmp.segs.filter(s=>s.loss>0.03).sort((x,y)=>y.loss-x.loss).slice(0,4);
-  $('tips').innerHTML = worst.length ? worst.map(s=>`<li><b>${s.name}</b> <span class="sub">(${s.start}–${s.end} m)</span> <span class="lossT">${sgn(s.loss)}초</span> — ${esc(s.diag)}</li>`).join('') : '<li>0.03초 이상 손해 보는 구간이 없습니다.</li>';
+  $('tips').innerHTML = worst.length ? worst.map(s=>`<li><b>${s.name}</b>${nmOf(s)} <span class="lossT">${sgn(s.loss)}초</span> — ${esc(s.diag)}</li>`).join('') : '<li>0.03초 이상 손해 보는 구간이 없습니다.</li>';
   const maxAbs=Math.max(0.05,...cmp.segs.map(s=>Math.abs(s.loss)));
   const dm=(v)=> v==null?'–':(Math.abs(v)<1?'0':sgn0(v))+' m';
   $('corners').querySelector('tbody').innerHTML = cmp.segs.map((s,i)=>{
     const wf=Math.abs(s.loss)/maxAbs/2, q=v=>`calc((100% - 72px) * ${v.toFixed(3)}`, bar = s.loss>=0 ? `left:${q(.5)} + 64px);width:${q(wf)});background:${C.loss}` : `right:${q(.5)} + 8px);width:${q(wf)});background:${C.gain}`;   // 숫자는 왼쪽, 막대는 그 오른쪽 (서로 가리지 않게)
     const c = s.apex!=null;
-    return `<tr data-i="${i}"><td><b>${s.name}</b> <span class="sub">${s.start}–${s.end}m</span></td><td class="barcell"><span class="bar" style="${bar}"></span><span class="barval">${sgn(s.loss)}</span></td>`+
+    return `<tr data-i="${i}"><td title="${s.start}–${s.end} m"><b>${s.name}</b>${nmOf(s)}</td><td class="barcell"><span class="bar" style="${bar}"></span><span class="barval">${sgn(s.loss)}</span></td>`+
       `<td>${c?dm(s.dBrake):'–'}</td><td title="${c?esc(turnTitle(s)):''}">${c?turnCell(s):'–'}</td><td>${c?Math.round(s.mA.vmin)+' → '+Math.round(s.mB.vmin)+' ('+sgn0(s.dV)+')':'–'}</td><td>${c?dm(s.dThr):'–'}</td><td>${sgn0(s.vendB-s.vendA)} km/h</td><td>${cmp.bothTel?Math.round(s.uA.full)+' → '+Math.round(s.uB.full):'–'}</td><td>${cmp.bothTel?s.uA.brkDist+' → '+s.uB.brkDist:'–'}</td><td>${s.uA.dep!=null||s.uB.dep!=null?(s.uA.dep!=null?s.uA.dep.toFixed(2):'–')+' → '+(s.uB.dep!=null?s.uB.dep.toFixed(2):'–'):'–'}</td><td class="diag">${esc(s.diag)}</td></tr>`; }).join('');
   $('usage').innerHTML=usageHtml(cmp)+sectorHtml(cmp);
   ovMount('ov',cmp); rlMount(cmp);
@@ -1031,7 +1059,7 @@ function sectorHtml(cmp){
     const hasE=a.dep!=null||b.dep!=null, hasM=ma.boost!=null||mb.boost!=null;
     const cs=cmp.segs.filter(g=>{ const m=g.apex!=null?g.apex:(g.start+g.end)/2; return m>=s.start && (m<s.end || (s.end===cmp.n-1 && m<=s.end)); });
     const mx=Math.max(0.05,...cs.map(g=>Math.abs(g.loss)));
-    let h=`<div class="card" style="padding:12px;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">${s.name}</b><span class="sub">${s.start}–${s.end} m</span><b class="${s.loss>0?'lossT':'gainT'}" style="font-size:20px">${sgn(s.loss)} 초</b></div>`;
+    let h=`<div class="card" style="padding:12px;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">${s.name}</b><span class="sub" title="${s.start}–${s.end} m">${sectorTurns(cmp.lapA.meta.track,cmp.L,s)}</span><b class="${s.loss>0?'lossT':'gainT'}" style="font-size:20px">${sgn(s.loss)} 초</b></div>`;
     h+='<table style="width:100%"><thead><tr><th style="text-align:left"></th><th><span class="sw" style="background:var(--a)"></span>A</th><th><span class="sw" style="background:var(--b)"></span>B</th><th>B−A</th></tr></thead><tbody>';
     h+=row('구간 시간 (초)',a.T,b.T,3,'',-1);
     h+=grp('① 배터리 (ERS)')+(hasE? row('사용량 (MJ)',a.dep,b.dep,2)+row('회수량 (MJ)',a.harv,b.harv,2)+row('섹터 시작 잔량 (%)',a.e0,b.e0,0,'%p')+row('섹터 끝 잔량 (%)',a.e1,b.e1,0,'%p') : na('배터리 기록 없음'));
@@ -1070,7 +1098,7 @@ function usageHtml(cmp){
 const CO={token:0, track:'', picks:null, shown:[], sig:''};
 function consLaps(track, sess){
   const ord=$('coOrd').value, sc=$('coScope').value, N=+$('coN').value, dt=m=>String(m.date||''), key=m=>dt(m)+String(m.lap).padStart(3,'0');
-  const who=MATE.pkey(S.cmp.lapB.meta), okLap=m=>!m.ai && MATE.pkey(m)===who && m.valid && m.track===track && m.lapTimeMs>20000 && !m.approxTime;
+  const who=MATE.pkey(S.cmp.lapB.meta), okLap=m=>!m.ai && MATE.pkey(m)===who && m.valid && m.track===track && m.lapTimeMs>20000 && !m.approxTime && !stLap(m);
   const all=allMeta().filter(m=>okLap(m) && (sc==='sess'?m.session===sess:sc==='q'||sc==='r'?kindOfType(m.sessionType||'')===sc:sc==='d7'||sc==='d30'?inPeriod(dt(m).slice(0,10),sc):true));
   const by={new:(a,b)=>key(b).localeCompare(key(a)), old:(a,b)=>key(a).localeCompare(key(b)), slow:(a,b)=>b.lapTimeMs-a.lapTimeMs}[ord]||((a,b)=>a.lapTimeMs-b.lapTimeMs);
   if(CO.track!==track){ CO.track=track; CO.picks=null; CO.shown=[]; }
@@ -1308,7 +1336,7 @@ function rlMount(cmp){
   $('f1Secs').innerHTML=P.map((x,si)=>`<div class="f1sec"><div class="f1sh"><b>${x.s.name==='LAP'?'LAP':'S'+x.s.name.slice(7)}</b><span class="f1sv" data-s="${si}"></span></div><div class="f1ps">`+
     x.ps.map(p=>{ const sg=cmp.segs[p.k]; return `<span class="f1p" data-k="${p.k}" data-a="${p.a}" data-e="${p.e}" style="flex:1 1 0" title="미니 섹터 ${p.no} · ${esc(sg?sg.name:'구간')} 부근 · ${sgn(p.loss)}초 (${p.a}–${p.e} m)"><i></i></span>`; }).join('')+'</div></div>').join('');
   const row=(s,k)=>{ const al=Math.abs(s.loss)<0.005?0:0.10+Math.min(0.34,Math.abs(s.loss)*1.4), bg=s.loss>0?`rgba(235,98,99,${al})`:`rgba(10,172,35,${al})`;
-    return `<div class="rlrow" data-k="${k}" style="background:${bg}" title="${esc(s.diag||'')}"><span>${s.name}</span><b class="${s.loss>0.005?'lossT':s.loss<-0.005?'gainT':''}">${sgn(s.loss)}s</b></div>`; };
+    return `<div class="rlrow" data-k="${k}" style="background:${bg}" title="${esc(s.diag||'')}"><span>${s.name}${nmOf(s)}</span><b class="${s.loss>0.005?'lossT':s.loss<-0.005?'gainT':''}">${sgn(s.loss)}s</b></div>`; };
   const tot=cmp.delta[cmp.n-1]; let h=`<div class="rlrow all hot" data-k="-1"><span>전체 트랙</span><b class="${tot>0?'lossT':'gainT'}">${sgn(tot)}s</b></div>`;
   const used=new Set();
   for(const x of P){ if(P.length>1) h+=`<div class="rlsec"><span>${x.s.name}</span><b class="${x.s.loss>0.005?'lossT':x.s.loss<-0.005?'gainT':''}">${sgn(x.s.loss)}s</b></div>`;
@@ -1394,7 +1422,7 @@ function drawRL(){
     { const seen=new Set(); g.font='10px '+F; g.textBaseline='middle';
       for(const q of sl){ const i=q.m; if(i<=0||seen.has(i)) continue; seen.add(i); const l=XY(E.lx[i],E.lz[i]), r=XY(E.rx[i],E.rz[i]); if(Math.min(l[0],r[0])<-20||Math.max(l[0],r[0])>W+20||Math.min(l[1],r[1])<-20||Math.max(l[1],r[1])>H+20) continue;
         g.setLineDash([4,4]); g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=1.3; g.beginPath(); g.moveTo(l[0],l[1]); g.lineTo(r[0],r[1]); g.stroke(); g.setLineDash([]);
-        if((q.e-q.m)*ppm>=52){ let dx=l[0]-r[0], dy=l[1]-r[1], d2=Math.hypot(dx,dy)||1; dx/=d2; dy/=d2; const t=i+' m', w=g.measureText(t).width; g.fillStyle='#c9ccd3'; g.textAlign='center'; g.fillText(t,l[0]+dx*(10+Math.abs(dx)*w/2),l[1]+dy*(10+Math.abs(dx)*2)); } }
+        if((q.e-q.m)*ppm>=52){ let dx=l[0]-r[0], dy=l[1]-r[1], d2=Math.hypot(dx,dy)||1; dx/=d2; dy/=d2; const t=whereAt(cmp,i).replace(/^(T\d+) (?!지나|\d).*?(?= 지나| \d+ m|$)/,'$1').replace(/((?:before|after) T\d+) .*$/,'$1'), w=g.measureText(t).width; g.fillStyle='#c9ccd3'; g.textAlign='center'; g.fillText(t,l[0]+dx*(10+Math.abs(dx)*w/2),l[1]+dy*(10+Math.abs(dx)*2)); } }
       g.font='bold 11px '+F; g.textAlign='center'; for(const q of sl){ if(q.vis*ppm<70||Math.abs(q.v)<0.002) continue; const i=Math.round((q.m+q.e)/2), l=XY(E.lx[i],E.lz[i]), r=XY(E.rx[i],E.rz[i]); let dx=r[0]-l[0], dy=r[1]-l[1], d2=Math.hypot(dx,dy)||1; dx/=d2; dy/=d2;
           const t=sgn(q.v,3), w=g.measureText(t).width, x=r[0]+dx*(9+Math.abs(dx)*w/2), y=r[1]+dy*13; if(x<w/2||x>W-w/2||y<8||y>H-8) continue; g.fillStyle=q.v>0?'#ff9c9c':'#53c556'; g.fillText(t,x,y); }
       g.textBaseline='middle'; g.textAlign='center'; }
@@ -1539,7 +1567,7 @@ $('hList').addEventListener('click', async e=>{ const it=e.target.closest('.hrow
   const i=H.sel.indexOf(':'), src=H.sel.slice(0,i), f=H.sel.slice(i+1);
   $('hDetail').innerHTML='<div class="sub" style="padding:40px;text-align:center">불러오는 중…</div>';
   try{ const r=await api((src==='own'?'/api/session?f=':'/api/png?f=')+encodeURIComponent(f)); if(!r.ok) throw new Error('파일을 읽을 수 없습니다'); const j=await r.json();
-    H.sess = MATE.sess(src==='own' ? j : normPng(j), f); H.driver=null; renderSession(H.sess, $('hDetail'), false, 'driver'); }
+    H.sess = src==='own' ? MATE.fill(MATE.sess(j, f), f, S.index) : MATE.sess(normPng(j), f); H.driver=null; renderSession(H.sess, $('hDetail'), false, 'driver'); }
   catch(err){ $('hDetail').innerHTML='<div class="card warn">오류: '+esc(err.message)+'</div>'; } });
 
 // per-lap battery figures stored in older imported files (snapshot taken when each lap ends)
@@ -1723,13 +1751,13 @@ async function drawCompare(sess,cars,noTel){
     g.textAlign='center';
     for(const sg of hc.segs){ const f=Math.min(0.99999,(sg.apex!=null?sg.apex:(sg.start+sg.end)/2)/hc.L), q=T(mapPoint(m,f)), o=out(f,q), has=Math.abs(sg.loss)>=0.01;
       const lx=Math.max(22,Math.min(W-22,q[0]+o[0]*22)), ly=Math.max(10,Math.min(Hh-18,q[1]+o[1]*17));
-      g.font='bold 10px '+F; g.fillStyle='#d6d6d6'; g.fillText(sg.name, lx, ly);
-      if(has){ g.font='bold 11px '+F; g.fillStyle=sg.loss>0?'#ff8f8f':'#4fd163'; g.fillText(sgn(sg.loss,2), lx, ly+12); } } }
+      g.font='bold 12px '+F; const tx=(sg.short||sg.name)+(has?'  '+sgn(sg.loss,2):''), tw=g.measureText(tx).width+12, bx=Math.max(tw/2+2,Math.min(W-tw/2-2,q[0]+o[0]*(14+tw/2))), by=Math.max(12,Math.min(Hh-12,q[1]+o[1]*22));
+      g.fillStyle=!has?'#3a4252':sg.loss>0?'#a8383a':'#0c7a22'; g.strokeStyle='rgba(0,0,0,.6)'; g.lineWidth=1; g.beginPath(); g.roundRect(bx-tw/2,by-10,tw,20,10); g.fill(); g.stroke(); g.fillStyle='#fff'; g.fillText(tx,bx,by+0.5); } }
   else for(let s=0;s<3;s++){ g.strokeStyle=colOf(ds[s]); strokeRange(g,m,T,fr[s],Math.min(0.99999,fr[s+1]),2); }
-  for(let s=0;s<3;s++){ const p=T(mapPoint(m,Math.min(0.99999,fr[s]))), [nx,ny]=nrm(fr[s]); g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(p[0]-nx*9,p[1]-ny*9); g.lineTo(p[0]+nx*9,p[1]+ny*9); g.stroke();
-    const v=ds[s], fm=(fr[s]+fr[s+1])/2, q=T(mapPoint(m,fm)), o=out(fm,q), txt='SECTOR '+(s+1)+'  '+(v==null?'–':sgn(v)); g.font='bold 12px '+F; const w=g.measureText(txt).width+12, lx=Math.max(w/2+2,Math.min(W-w/2-2,q[0]-o[0]*38)), ly=Math.max(11,Math.min(Hh-11,q[1]-o[1]*24));
+  const secBox=[]; for(let s=0;s<3;s++){ const p=T(mapPoint(m,Math.min(0.99999,fr[s]))), [nx,ny]=nrm(fr[s]); g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(p[0]-nx*9,p[1]-ny*9); g.lineTo(p[0]+nx*9,p[1]+ny*9); g.stroke();
+    const v=ds[s], fm=(fr[s]+fr[s+1])/2, q=T(mapPoint(m,fm)), o=out(fm,q), txt='SECTOR '+(s+1)+'  '+(v==null?'–':sgn(v)); g.font='bold 12px '+F; const w=g.measureText(txt).width+12, lx=Math.max(w/2+2,Math.min(W-w/2-2,q[0]-o[0]*38)), ly=Math.max(11,Math.min(Hh-11,q[1]-o[1]*24)); secBox.push([lx,ly,w/2,10]);
     g.fillStyle='rgba(0,0,0,.78)'; g.fillRect(lx-w/2,ly-10,w,20); g.strokeStyle=colOf(v); g.lineWidth=1.5; g.strokeRect(lx-w/2+.5,ly-9.5,w-1,19); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
-  if(!hc){ g.font='bold 10px '+F; mapTurns(m,sess.track).forEach((t,i)=>{ const p=T(mapPoint(m,t.f)), o=out(t.f,p); g.fillStyle='#b9b9b9'; g.fillText('T'+(i+1), p[0]+o[0]*15, p[1]+o[1]*13); }); }
+  if(!hc) drawCorners(g,cornerPut(mapTurns(m,sess.track).map((t,i)=>({n:i+1,f:t.f})),f=>T(mapPoint(m,Math.min(0.99999,f))),[0,0,W,Hh],9,5.5,secBox),9);
   const sf=T(mapPoint(m,0)), o0=out(0,sf); g.fillStyle=C.text2; g.font='10px '+F; g.fillText('S/F', sf[0]+o0[0]*18, sf[1]+o0[1]*14);
 }
 
@@ -1987,11 +2015,11 @@ async function drawLiveMap(j,cars,d,ahead,behind,AB){
   const SC=['#a8615f','#5f86a8','#a89a5f']; g.lineCap='round'; g.lineJoin='round'; g.lineWidth=7;
   for(let s=0;s<3;s++){ g.strokeStyle=SC[s]; strokeRange(g,m,T,fr[s],Math.min(0.99999,fr[s+1]),2); }
   // sector boundaries + labels (inside), corner numbers (outside)
-  for(let s=0;s<3;s++){ const p=T(mapPoint(m,Math.min(0.99999,fr[s]))), [nx,ny]=nrm(fr[s]); g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(p[0]-nx*9,p[1]-ny*9); g.lineTo(p[0]+nx*9,p[1]+ny*9); g.stroke();
+  const secBox=[]; for(let s=0;s<3;s++){ const p=T(mapPoint(m,Math.min(0.99999,fr[s]))), [nx,ny]=nrm(fr[s]); g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(p[0]-nx*9,p[1]-ny*9); g.lineTo(p[0]+nx*9,p[1]+ny*9); g.stroke();
     // 섹터 표시는 경계선 바깥쪽에 작은 딱지(S1 · S2 · S3)로만: 큰 상자가 차량 이름을 가리지 않게
-    const o=out(fr[s],p), txt='S'+(s+1); g.font='bold 10px '+F; const w=g.measureText(txt).width+8, lx=p[0]+o[0]*24, ly=p[1]+o[1]*20;
+    const o=out(fr[s],p), txt='S'+(s+1); g.font='bold 10px '+F; const w=g.measureText(txt).width+8, lx=p[0]+o[0]*24, ly=p[1]+o[1]*20; secBox.push([lx,ly,w/2,8]);
     g.fillStyle=SC[s]; g.beginPath(); if(g.roundRect) g.roundRect(lx-w/2,ly-8,w,16,4); else g.rect(lx-w/2,ly-8,w,16); g.fill(); g.fillStyle='#fff'; g.fillText(txt,lx,ly+0.5); }
-  g.font='bold 10px '+F; mapTurns(m,j.track).forEach((t,i)=>{ const p=T(mapPoint(m,t.f)), o=out(t.f,p); g.fillStyle='#b9b9b9'; g.fillText('T'+(i+1), p[0]+o[0]*15, p[1]+o[1]*13); });
+  drawCorners(g,cornerPut(mapTurns(m,j.track).map((t,i)=>({n:i+1,f:t.f})),f=>T(mapPoint(m,Math.min(0.99999,f))),[0,0,W,H],9,3.5,secBox),9);
   // cars: team colour, short name beside
   const order=cars.slice().sort((a,b)=>(a===d)-(b===d)||(b.pos||99)-(a.pos||99)), placed=[];
   for(const c of order){ if(c.driverStatus===0||c.dist<0) continue; const f=((c.dist/L)%1+1)%1, p=T(mapPoint(m,Math.min(0.99999,f))), col=teamCol(c), r=c===d?9:6.5;
@@ -2093,7 +2121,7 @@ async function loadTrackRows(track){
   for(const x of list){
     $('rProg').textContent=`세션 읽는 중… ${++i}/${list.length}`;
     const key=x.src+':'+x.f; let rows=R.cache.get(key);
-    if(!rows){ rows=[]; try{ const r=await api((x.src==='own'?'/api/session?f=':'/api/png?f=')+encodeURIComponent(x.f)); if(r.ok){ const j=await r.json(); const s=MATE.sess(x.src==='own'?j:normPng(j),x.f);
+    if(!rows){ rows=[]; try{ const r=await api((x.src==='own'?'/api/session?f=':'/api/png?f=')+encodeURIComponent(x.f)); if(r.ok){ const j=await r.json(); const s=x.src==='own'?MATE.fill(MATE.sess(j,x.f),x.f,S.index):MATE.sess(normPng(j),x.f);
         for(const c of s.cars||[]){ if(c.ai) continue; const l=bestLapOf(c); if(l) rows.push({id:key+'|'+c.name, sess:key, laps:c.laps.filter(q=>q.ms>0), driver:c.name, dn:c.dn||'', isPlayer:!!c.isPlayer, team:c.team||'', date:x.date, type:x.label, lap:l, L:s.trackLength||0, s2:s.s2Start||0, s3:s.s3Start||0, tyre:l.tyre||''}); } } }catch(e){}
       R.cache.set(key,rows); }
     if(my!==R.token) return; R.rows.push(...rows);
@@ -2486,10 +2514,12 @@ const PG={pick:'',tok:0};
 async function renderProgress(){
   const cmp=S.cmp, body=$('pgBody'), sel=$('pgSel'); if(!cmp||!body) return; const a=cmp.lapA.meta, b=cmp.lapB.meta, tok=++PG.tok;
   const key=m=>(m.date||'')+'|'+String(m.lap||0).padStart(3,'0');
-  const old=allMeta().filter(m=>!m.ai===!b.ai&&MATE.pkey(m)===MATE.pkey(b)&&m.track===b.track&&m.file!==b.file&&m.file!==a.file&&m.lapTimeMs>0&&m.valid&&!m.flashback&&key(m)<key(b)).sort((x,y)=>key(x).localeCompare(key(y)));
+  const old=allMeta().filter(m=>!m.ai===!b.ai&&MATE.pkey(m)===MATE.pkey(b)&&m.track===b.track&&m.file!==b.file&&m.file!==a.file&&m.lapTimeMs>0&&m.valid&&!m.flashback&&!stLap(m)&&key(m)<key(b)).sort((x,y)=>key(x).localeCompare(key(y)));
+  if(stLap(a)||stLap(b)){ sel.innerHTML=''; sel.disabled=true; body.innerHTML='레이스 1랩은 멈춰 있다가 출발하는 랩이라 다른 랩과 견줄 수 없습니다. A · B 에 2랩부터의 랩을 골라 주세요.'; return; }
   if(!old.length){ sel.innerHTML=''; sel.disabled=true; body.innerHTML=`${esc(b.driver)} 의 이 트랙 랩 중 지금 랩(B)보다 먼저 저장된 유효 랩이 없습니다. 연습한 뒤의 랩을 B 로 고르면, 처음 랩과 견줘 얼마나 늘었는지가 여기에 나옵니다.`; return; }
-  sel.disabled=false; sel.innerHTML=old.map((m,i)=>`<option value="${esc(m.file)}">${i===0?'첫 랩 · ':''}${esc((m.date||'').slice(5,16))} · L${m.lap} · ${fmtT(m.lapTimeMs)}</option>`).join('');
-  if(old.some(m=>m.file===PG.pick)) sel.value=PG.pick; else sel.value=old[0].file;
+  const bi=allMeta().find(m=>m.file===b.file)||b, K=m=>kindOfType(m.sessionType||''), same=m=>K(m)===K(bi), ty=m=>same(m)&&m.ty&&m.ty===bi.ty, like=[m=>ty(m)&&m.fu!=null&&bi.fu!=null&&Math.abs(m.fu-bi.fu)<=10,ty,same,()=>true].map(f=>old.find(f)).find(Boolean);
+  sel.disabled=false; sel.innerHTML=old.map((m,i)=>`<option value="${esc(m.file)}">${i===0?'첫 랩 · ':''}${m===like&&i?say2('조건이 비슷한 첫 랩','First lap in similar conditions')+' · ':''}${esc((m.date||'').slice(5,16))} · L${m.lap} · ${fmtT(m.lapTimeMs)}</option>`).join('');
+  if(old.some(m=>m.file===PG.pick)) sel.value=PG.pick; else sel.value=like.file;
   const bm=old.find(m=>m.file===sel.value); body.textContent='계산 중…';
   let lap0; try{ lap0=await getLap(bm.file); }catch(e){ if(tok===PG.tok) body.textContent='예전 랩 파일을 읽을 수 없습니다.'; return; }
   if(tok!==PG.tok) return; const c0=compare(cmp.lapA,lap0), c1=cmp, n=Math.min(c0.segs.length,c1.segs.length);
@@ -2501,14 +2531,14 @@ async function renderProgress(){
     f('dBrake','m','브레이크','늦게','일찍'); f('dV',' km/h','최저 속도','빠름','느림'); f('dThr','m','풀 스로틀','늦게','일찍'); return o.join(' · '); };
   const li=(r,extra)=>`<li><b>${esc(r.name)}</b> <span class="${cls(r.l0)}">${sgn(r.l0)}</span> → <span class="${cls(r.l1)}">${sgn(r.l1)}</span> <span class="sub">(${r.imp>=0?'':'+'}${(-r.imp).toFixed(3)}초)</span>${how(r)?'<br><span class="sub">'+how(r)+'</span>':''}${extra?'<br>'+extra:''}</li>`;
   let h=`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px">
-    <div class="card"><div class="sub">랩 타임</div><div class="big">${fmtT(lap0.meta.lapTimeMs)} → ${fmtT(b.lapTimeMs)}</div><div class="${dl<0?'gainT':dl>0?'lossT':'sub'}" style="font-weight:700">${sgn(dl)} 초 ${dl<0?'빨라짐':dl>0?'느려짐':''}</div></div>
+    <div class="card"><div class="sub">랩 타임</div><div class="big">${fmtT(lap0.meta.lapTimeMs)} → ${fmtT(b.lapTimeMs)}</div><div class="${dl<0?'gainT':dl>0?'lossT':'sub'}" style="font-weight:700">${sgn(dl)} 초 ${dl<0?'빨라짐':dl>0?'느려짐':''}</div>${(f=>f(bm)&&f(bi)?`<div class="sub">${f(bm)} → ${f(bi)}</div>`:'')(m=>[m.ty?esc(m.ty)+(m.ta!=null?' '+m.ta+say2('랩',' laps'):''):'',m.fu!=null?say2('연료 ','fuel ')+Math.round(m.fu)+' kg':''].filter(Boolean).join(' · '))}</div>
     <div class="card"><div class="sub">기준 랩(A)과의 차이</div><div class="big"><span class="${cls(g0)}">${sgn(g0)}</span> → <span class="${cls(g1)}">${sgn(g1)}</span></div><div class="sub">${g0>0&&g1<g0?'차이의 '+Math.round((g0-Math.max(0,g1))/g0*100)+'%를 줄였습니다':''}</div></div>
     <div class="card"><div class="sub">구간 수</div><div class="big"><span class="gainT">${rows.filter(r=>r.imp>0.02).length}</span> 늘고 · <span class="lossT">${rows.filter(r=>r.imp<-0.02).length}</span> 줄고</div><div class="sub">나머지 ${rows.filter(r=>Math.abs(r.imp)<=0.02).length}곳은 비슷 (±0.02초)</div></div></div>`;
   h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start"><div><b class="gainT">가장 많이 는 곳</b><ul style="margin:4px 0 10px;padding-left:18px;color:var(--text)">${better.length?better.map(r=>li(r)).join(''):'<li class="sub">0.02초 넘게 는 구간이 아직 없습니다.</li>'}</ul>
     <b class="lossT">오히려 느려진 곳</b><ul style="margin:4px 0 0;padding-left:18px;color:var(--text)">${worse.length?worse.map(r=>li(r)).join(''):'<li class="sub">느려진 구간이 없습니다.</li>'}</ul></div>
     <div><b style="color:#ffd60a">다음에 고칠 곳 (지금도 A 에게 가장 많이 잃는 순)</b><ul style="margin:4px 0 0;padding-left:18px;color:var(--text)">${todo.length?todo.map(r=>li(r,'<span style="color:#ffd60a">→ '+esc(r.s1.diag||'')+'</span>')).join(''):'<li class="sub">0.03초 넘게 잃는 구간이 없습니다. 기준 랩과 거의 같습니다.</li>'}</ul></div></div>`;
   h+=`<details style="margin-top:10px"><summary class="sub" style="cursor:pointer">구간별 표 보기</summary><div style="overflow:auto"><table><thead><tr><th>구간</th><th>예전 (B−A)</th><th>지금 (B−A)</th><th>변화</th><th>지금 상태</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="${cls(r.l0)}">${sgn(r.l0)}</td><td class="${cls(r.l1)}">${sgn(r.l1)}</td><td class="${r.imp>0.02?'gainT':r.imp<-0.02?'lossT':''}">${r.imp>=0?'−':'+'}${Math.abs(r.imp).toFixed(3)}</td><td style="text-align:left">${esc(r.s1.diag||'')}</td></tr>`).join('')}</tbody></table></div></details>`;
-  h+=`<p class="sub" style="margin:8px 0 0">예전 랩과 지금 랩을 각각 같은 기준 랩(A · ${esc(a.driver)} ${fmtT(a.lapTimeMs)})과 견준 것입니다. 타이어 · 연료 · 날씨가 다르면 운전과 무관한 차이가 섞입니다. 고칠 곳은 위 「3D 분석」에서 그 코너를 눌러 지점을 확인하세요.</p>`;
+  h+=`<p class="sub" style="margin:8px 0 0">${say2(`예전 랩과 지금 랩을 각각 같은 기준 랩(A · ${esc(a.driver)} ${fmtT(a.lapTimeMs)})과 견준 것입니다. 레이스 1랩은 정지 출발이라 목록에서 뺍니다. 처음에는 같은 종류의 세션에서 타이어와 연료가 지금 랩과 비슷했던 가장 오래된 랩을 고릅니다. 타이어 · 연료 · 날씨가 다르면 운전과 무관한 차이가 섞입니다. 고칠 곳은 위 「3D 분석」에서 그 코너를 눌러 지점을 확인하세요.`,`The earlier lap and the current lap are each compared with the same reference lap (A · ${esc(a.driver)} ${fmtT(a.lapTimeMs)}). Race lap 1 is a standing start, so it is not in the list. By default the oldest lap from the same kind of session with similar tyres and fuel is chosen. Different tyres, fuel or weather add differences that have nothing to do with driving. To fix a corner, click it in "3D analysis" above and check the points.`)}</p>`;
   body.className=''; body.innerHTML=h;
 }
 window.renderProgress=renderProgress;
@@ -2521,7 +2551,7 @@ window.lap3dData = w => w && window.rv3Of && rv3Of(w) ? RV3.cmp : S.cmp;
 window.lap3dCoach = w => { if(w&&window.rv3Of&&rv3Of(w)) return {st:'no'}; const el=$('coach'), c=S.cmp; if(!c||c.org) return {st:'no'}; if(el.__for!==c) return {st:'wait'}; if(el.__r) return el.__r3||(el.__r3={st:'ok',src:c,r:{lap:el.__r.r.lap,L:el.__r.L}}); return {st:el.__bad?'bad':'wait'}; };
 (function(){ const fr=document.getElementById('l3d'), bt=document.getElementById('l3dOpen'); let last=null, pop=null;
   const wins=()=>[fr.contentWindow, pop&&!pop.closed?pop:null].filter(Boolean), each=(f,...a)=>{ for(const w of wins()) try{ if(w[f]) w[f](...a); }catch(e){} };
-  const show=on=>{ fr.style.display=on?'block':'none'; if(on&&!fr.src) fr.src='/incident?lap=1'; bt.textContent=on?'3D 접기':'3D 로 보기'; if(on) window.lap3dNeed(); };
+  const show=on=>{ if(!on) try{ const w=fr.contentWindow; if(w.recBusy&&w.recBusy()) w.recStop(); }catch(e){} fr.style.display=on?'block':'none'; if(on&&!fr.src) fr.src='/incident?lap=1'; bt.textContent=on?'3D 접기':'3D 로 보기'; if(on) window.lap3dNeed(); };
   window.lap3dNeed=()=>{ const el=$('coach'); if((fr.style.display!=='none'||pop&&!pop.closed)&&el.__go) setTimeout(()=>{ if(el.__go) el.__go(); },600); };
   window.lap3dCoachDone=()=>each('lapCoach'); window.lap3dSeek=m=>each('lapSeek',m);
   bt.addEventListener('click',()=>{ const on=fr.style.display==='none'; try{ localStorage.setItem('tr.l3dOpen',on?'1':'0'); }catch(e){} show(on); });

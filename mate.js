@@ -55,6 +55,13 @@ const MATE = {
     m.ai = MATE.isAi(m); const n = m.driver, id = MATE.idOf(m); if (id !== n) { m.n0 = n; m.driver = id; if (MATE.REAL.has(n)) m.dn = n; }
     if (m.rx) w.rxs[m.session] = 1; if (m.rxMe || m.by) w.rs[m.session] = id; return m;
   },
+  // 예전 세션 기록에는 끝까지 달린 온라인 레이스의 마지막 랩이 빠져 있다 (4.85 에서 고침). 저장된 랩이 있으면 그것으로 채운다
+  fill(j, folder, index) {
+    if (!j || !Array.isArray(j.cars) || !index || !index.length || !/^Race/.test(j.sessionType || '') || j.fill) return j; j.fill = 1; const by = {}; for (const m of index) if (m.session === folder && !m.approxTime && m.lapTimeMs > 0) (by[m.carIdx] = by[m.carIdx] || []).push(m);
+    for (const c of j.cars) { const L = c.laps || [], p = L[L.length - 1], m = p && (by[c.idx] || []).find(q => q.lap === p.n + 1); if (!m) continue;
+      L.push({ n: m.lap, ms: m.lapTimeMs, s1: m.s1, s2: m.s2, s3: m.s3, valid: m.valid !== false, pit: false, tyre: m.ty || p.tyre, age: m.ta, w: Array.isArray(m.wr) ? m.wr.reduce((a, v) => a + v, 0) / m.wr.length : null, wr: m.wr, fuel: m.fu, pos: (c.fin ? c.fin.rs : c.result) === 3 ? (c.fin && c.fin.pos) || c.pos : undefined, add: 1 }); }
+    return j;
+  },
   // 세션 기록(session.json)의 차 이름도 같은 규칙으로. 받은 세션에서는 보낸 사람의 차를 「내 차」로 보지 않는다
   sess(j, folder) {
     if (!j || !Array.isArray(j.cars) || j.nz) return j; j.nz = 1; const w = MATE.who, b = { session: folder, track: j.track, sessionType: j.sessionType }, rx = !!(MATE.tag(b) || w.rxs[folder]);

@@ -269,7 +269,10 @@ async function openSession(x, keep) {
   try {
     const url = x.src === 'live' ? '/api/live' : x.src === 'own' ? '/api/session?f=' + encodeURIComponent(x.f) : '/api/png?f=' + encodeURIComponent(x.f);
     const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json(); if (x.src === 'own') { if (!MATE.who.at) { MATE.who.at = 1; await MATE.whoLoad(); } MATE.sess(j, x.f); }   // 본인 ID 로 보여 준다 (4.84)
+    const j = await r.json(); if (x.src === 'own') { if (!MATE.who.at) { MATE.who.at = 1; await MATE.whoLoad(); } MATE.sess(j, x.f);   // 본인 ID 로 보여 준다 (4.84)
+      // 마지막 랩이 빠진 예전 기록은 저장된 랩으로 채운다 (4.85)
+      if (/^Race/.test(j.sessionType || '') && j.totalLaps > 1 && (j.cars || []).some(c => (c.fin ? c.fin.rs : c.result) === 3 && (c.laps || []).length && c.laps[c.laps.length - 1].n === j.totalLaps - 1)) try {
+        const q = await fetch('/api/index', { cache: 'no-cache' }), key = JSON.stringify(x.f).slice(1, -1); if (q.ok) MATE.fill(j, x.f, (await q.text()).split('\n').filter(l => l.includes(key)).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean)); } catch (e) { } }
     const M = enrich(x.src === 'png' ? fromPng(j) : fromOwn(j));
     if (!M.track) M.track = x.track; if (!M.type) M.type = x.type; if (!M.date) M.date = x.date + ' ' + x.time;
     if (S.cur !== x) return;
