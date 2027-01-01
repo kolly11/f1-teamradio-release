@@ -287,7 +287,8 @@ function carVis(D, c, fr) {
   const r = visTrack(D, c), i = fr.i, j = Math.min(D.n - 1, i + 1), f = fr.f, d = c.d; if (r.x[i] == null) return null; const k = r.x[j] == null || Math.hypot(d.x[j] - d.x[i], d.z[j] - d.z[i]) > 6 + (D.t[j] - D.t[i]) * 110 ? i : j, h = vt[j] - vt[i], f2 = f * f, f3 = f2 * f;
   const H = a => k === i ? r[a][i] : (2 * f3 - 3 * f2 + 1) * r[a][i] + (f3 - 2 * f2 + f) * h * r['d' + a][i] + (3 * f2 - 2 * f3) * r[a][k] + (f3 - f2) * h * r['d' + a][k], L = a => a[i] + (a[k] - a[i]) * f;
   let fx = H('fx'), fz = H('fz'); const l = Math.hypot(fx, fz); if (l > 1e-3) { fx /= l; fz /= l; } else { fx = 1; fz = 0; } const x = H('x');
-  return { x: S.flip ? -x : x, y: H('y'), z: H('z'), fx: S.flip ? -fx : fx, fz, v: L(c.v), thr: L(d.thr) || 0, brk: L(d.brk) || 0, str: (S.flip ? -1 : 1) * (L(d.str) || 0), bat: c.bat && d.bat[i] != null ? L(d.bat) : null, hv: d.hv && d.hv[i] != null ? L(d.hv) : null, otg: d.otg ? d.otg[f > 0.5 ? k : i] : 0, gear: d.gear ? d.gear[f > 0.5 ? k : i] : null, mode: d.mode ? d.mode[f > 0.5 ? k : i] : null };
+  const X = S.flip ? -x : x, z = H('z'); let y = H('y'); const bd = D.band; if (bd && bd.face && bd.flip === S.flip) { const g = bd.face(X, z, y - 0.33); if (g != null) y = seatY(y - 0.33, g) + 0.33; }   // 그려진 길 위에 정확히 놓는다 (4.87)
+  return { x: X, y, z, fx: S.flip ? -fx : fx, fz, v: L(c.v), thr: L(d.thr) || 0, brk: L(d.brk) || 0, str: (S.flip ? -1 : 1) * (L(d.str) || 0), bat: c.bat && d.bat[i] != null ? L(d.bat) : null, hv: d.hv && d.hv[i] != null ? L(d.hv) : null, otg: d.otg ? d.otg[f > 0.5 ? k : i] : 0, gear: d.gear ? d.gear[f > 0.5 ? k : i] : null, mode: d.mode ? d.mode[f > 0.5 ? k : i] : null };
 }
 const RX = (r, q) => S.flip ? -r.x[q] : r.x[q];
 
@@ -315,15 +316,24 @@ async function loadTrack(D) {
   const key = (D.meta.track || '') + '|' + (D.meta.trackLength || 0);
   sceneWant(D.meta.track || ''); if (S.trackKey === key) return; S.trackKey = key; S.track = null;
   if (!D.meta.track) return;
-  try { const txt = await (await fetch('/api/index', { cache: 'no-cache' })).text(); let best = null;
-    for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.track === D.meta.track && m.valid && !m.flashback && m.lapTimeMs > 20000 && !(m.trackLength > 0 && m.trackLength / (m.lapTimeMs / 1000) * 3.6 > 330) && (!best || m.lapTimeMs < best.lapTimeMs)) best = m; } catch (e) { } }
-    if (!best) return; const lap = await (await fetch('/api/lap?f=' + encodeURIComponent(best.file))).json();
-    if (lap && lap.x && lap.x.length > 50 && S.trackKey === key) { S.track = { x: lap.x, z: lap.z, d: lap.d, spd: lap.spd, t: lap.t, meta: lap.meta || {} }; draw();
+  try { const txt = await (await fetch('/api/index', { cache: 'no-cache' })).text(); const all = [];
+    for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.track === D.meta.track && m.valid && !m.flashback && m.lapTimeMs > 20000 && !(m.trackLength > 0 && m.trackLength / (m.lapTimeMs / 1000) * 3.6 > 330)) all.push(m); } catch (e) { } }
+    if (!all.length) return; const best = MATE.real(all).reduce((a, b) => b.lapTimeMs < a.lapTimeMs ? b : a); const lap = await (await fetch('/api/lap?f=' + encodeURIComponent(best.file))).json();
+    if (lap && lap.x && lap.x.length > 50 && S.trackKey === key) { S.track = { x: lap.x, z: lap.z, y: lap.y, d: lap.d, spd: lap.spd, t: lap.t, meta: lap.meta || {} }; draw();
       // 4.31: 판단은 트랙(저장된 랩)이 있어야 구간 · 옆 이동을 잴 수 있다. 사고를 연 직후에는 트랙이 아직 없어 「직선 · 계산 불가」로 나왔으므로, 트랙이 들어오면 판단 칸을 다시 그린다
       reVerdict(D.meta.track); } } catch (e) { }
 }
 function reVerdict(track) { const X = S.data; if (X && X.meta.track === track && !X.meta.live && !X.meta.lapMode && $('verdict')) { const b = $('iBody'), sc = b.scrollTop; b.innerHTML = evHtml(X) + '<div id="nowTbl"></div>'; b.scrollTop = sc; schedule(); } }   // 불러오는 사이 같은 트랙의 다른 사고를 열었을 수도 있다
-function sceneWant(track) { if (S.scnKey === track) return; S.scnKey = track; S.scene = null; sceneFetch(track).then(sc => { if (!sc || S.scnKey !== track) return; S.scene = sc; draw(); reVerdict(track); }); }   // 4.32: 실제 트랙 장면. 없는 트랙이면 저장된 랩으로 추정한다
+// 4.32: 실제 트랙 장면. 없는 트랙이면 저장된 랩으로 추정한다. 4.87: 트랙과 맞지 않는 기록(데모)을 한 번 본 뒤에도 다음 기록은 다시 실제 트랙으로 그린다
+function sceneWant(track) { if (S.scnKey === track) { if (S.scnAll) S.scene = S.scnAll; return; } S.scnKey = track; S.scene = S.scnAll = null; sceneFetch(track).then(sc => { if (!sc || S.scnKey !== track) return; S.scene = S.scnAll = sc; draw(); reVerdict(track); }); }
+// 4.87: 이 트랙 위를 달린 기록인가. 움직인 점 가운데 길에서 25 m 안에 있는 비율로 가린다(피트 레인은 길 끝에서 20 m 까지 떨어져 있다). 거의 서 있던 차는 알 수 없음(null)
+function onTrack(out, x, z, step) { let all = 0, on = 0, px = NaN, pz = 0; for (let q = 0; q < x.length; q += step) { if (x[q] == null || Math.hypot(x[q] - px, z[q] - pz) < 1) continue; px = x[q]; pz = z[q]; all++; if (out(S.flip ? -px : px, pz) < 25) on++; } return all < 5 ? null : on >= all * 0.6; }
+// 데모의 기록인가. 4.87부터는 사고 기록과 실시간 자료에 적혀 오고(demo), 랩은 세션 번호로 안다. 모르면 null
+const demoOf = (D, k) => D.meta.lapMode ? (k < 2 && LAP.src ? MATE.isDemo([LAP.src.lapA, LAP.src.lapB][k].meta) || null : null) : D.meta.demo == null ? null : !!D.meta.demo;
+const sceneOut = sd => (x, z) => { const h = sd.near(x, z); return h ? h.out : 1e9; };
+// 거리와 위치를 맞추는 기준 랩: 이 트랙 위를 달린 기록이어야 한다 (4.87)
+function fitLap(sd) { const T = S.track, D = S.data, ok = (o, step) => { if (o.fitFor !== sd.sc) { o.fitFor = sd.sc; o.fit = onTrack(sceneOut(sd), o.x, o.z, step); } return o.fit !== false; };
+  if (T && T.d && T.x && ok(T, 5)) return T; if (D && D.meta.lapMode && LAP.R) for (const R of LAP.R) if (ok(R, 25)) return { x: R.x, z: R.z, d: Array.from(R.x, (v, i) => i) }; return null; }
 function smoothArr(a, w) { const n = a.length, out = new Float32Array(n), pre = new Float64Array(n + 1); for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + a[i]; for (let i = 0; i < n; i++) { const lo = Math.max(0, i - w), hi = Math.min(n, i + w + 1); out[i] = (pre[hi] - pre[lo]) / (hi - lo); } return out; }
 function peakMins(v, delta) { const mins = []; let mn = Infinity, mx = -Infinity, mnp = 0, lookMax = true; for (let i = 0; i < v.length; i++) { const x = v[i]; if (x > mx) mx = x; if (x < mn) { mn = x; mnp = i; } if (lookMax) { if (x < mx - delta) { mn = x; mnp = i; lookMax = false; } } else if (x > mn + delta) { mins.push(mnp); mx = x; lookMax = true; } } return mins; }
 // 한 바퀴 기하: 3 m 간격 가운데 선, 좌우 방향, 굽은 정도, 연석 자리(추정), 코너 번호(공식 번호 표, 없는 트랙은 속도가 가장 낮아지는 곳을 차례로), 섹터 시작
@@ -333,7 +343,7 @@ function geoFor() {   // 실제 트랙 값이 있으면 그것으로, 없으면 
   for (let i = 0; i < n; i++) { const p = cl[W(i - 4)], q = cl[i], r = cl[W(i + 4)], l1 = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, l2 = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1; kv[i] = ((q[0] - p[0]) / l1 * (r[1] - q[1]) / l2 - (q[1] - p[1]) / l1 * (r[0] - q[0]) / l2) / 12; }
   const k = smoothArr(kv, 2); for (let i = 0; i < n; i++) kin[i] = Math.abs(k[i]) > 1 / 150 ? (k[i] > 0 ? 1 : -1) : 0;
   // 게임이 보내는 랩 거리와 맞춘다 (가운데 선으로 잰 거리와 몇 m 차이가 난다)
-  const len = S.scene.len; let off = null; if (T && T.d && T.x) { off = new Float32Array(n); const got = new Uint8Array(n); for (let q = 0; q < T.x.length; q++) { const h = sd.near(S.flip ? -T.x[q] : T.x[q], T.z[q], null, Math.round(T.d[q] / 3)); if (!h || h.d > 30) continue; let e = T.d[q] - h.i * 3; if (e > len / 2) e -= len; if (e < -len / 2) e += len; off[h.i] = e; got[h.i] = 1; } let last = 0; for (let i = 0; i < n; i++) if (got[i]) last = off[i]; else off[i] = last; off = smoothArr(off, 10); }
+  const len = S.scene.len, F = fitLap(sd); let off = null; if (F) { off = new Float32Array(n); const got = new Uint8Array(n); for (let q = 0; q < F.x.length; q++) { const h = sd.near(S.flip ? -F.x[q] : F.x[q], F.z[q], null, Math.round(F.d[q] / 3)); if (!h || h.d > 30) continue; let e = F.d[q] - h.i * 3; if (e > len / 2) e -= len; if (e < -len / 2) e += len; off[h.i] = e; got[h.i] = 1; } let last = 0; for (let i = 0; i < n; i++) if (got[i]) last = off[i]; else off[i] = last; off = smoothArr(off, 10); }
   for (let i = 0; i < n; i++) dd[i] = Math.max(i ? dd[i - 1] + 0.01 : 0, i * 3 + (off ? off[i] : 0));
   const idxOf = dist => { let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (dd[m] <= dist) lo = m; else hi = m; } return dist - dd[lo] < dd[hi] - dist ? lo : hi; };
   const t0 = window.trackTurns ? trackTurns(S.scene.name) : null; if (t0) t0.forEach((f, q) => corners.push({ i: idxOf(f * len), name: 'T' + (q + 1) }));   // 공식 코너 번호 (4.85)
@@ -369,20 +379,33 @@ function geoLap() {
   { const nm = T.meta && T.meta.track || S.data && S.data.meta.track, t0 = closed && T.d && window.trackTurns ? trackTurns(nm) : null, L = T.meta && T.meta.trackLength || T.d && T.d[T.d.length - 1]; if (t0 && L > 200) { corners.length = 0; t0.forEach((f, q) => corners.push({ i: idxOf(f * L), name: 'T' + (q + 1) })); } }   // 표가 있으면 공식 코너 번호 (4.85)
   T.geoFlip = S.flip; return T.geo = { cl, n, dd, nx, nz, kin, kout, closed, corners, boards, secs, box: [x0, x1, z0, z1] };
 }
+// 이 트랙과 좌표가 맞지 않는 랩은 같은 거리의 길 한가운데에 놓는다. 시간 · 속도 · 페달은 기록 그대로다 (4.87)
+function laneBy(G, R, d) {
+  const n = G.n, dd = G.dd, sx = S.flip ? -1 : 1, put = m => { let lo = 0, hi = n - 1, u; if (m <= dd[0]) u = (m - dd[0]) / 3; else if (m >= dd[hi]) u = hi + (m - dd[hi]) / 3; else { while (hi - lo > 1) { const c = (lo + hi) >> 1; if (dd[c] <= m) lo = c; else hi = c; } u = lo + (m - dd[lo]) / (dd[hi] - dd[lo]); } const i = Math.floor(u), f = u - i, a = G.cl[((i % n) + n) % n], b = G.cl[(((i + 1) % n) + n) % n]; return [sx * (a[0] + (b[0] - a[0]) * f), a[1] + (b[1] - a[1]) * f, sx * (b[0] - a[0]), b[1] - a[1]]; };
+  const L = R.x.length; R.far = true; R.x = new Float32Array(L); R.z = new Float32Array(L); for (let i = 0; i < L; i++) { const p = put(i); R.x[i] = p[0]; R.z[i] = p[1]; }
+  for (let q = 0; q < d.x.length; q++) { const p = put(d.dist[q]), l = Math.hypot(p[2], p[3]) || 1; d.x[q] = p[0]; d.z[q] = p[1]; d.fx[q] = p[2] / l; d.fz[q] = p[3] / l; }
+}
 function sceneBand(D, G) {
-  const sd = G.real; if (D.gndFor !== sd.sc) { const lap = D.meta.lapMode;
-    { let all = 0, on = 0; for (const c of D.cars) for (let q = 0; q < D.n; q += 5) { if (c.d.x[q] == null) continue; const h = sd.near(S.flip ? -c.d.x[q] : c.d.x[q], c.d.z[q]); all++; if (h && h.out < 8) on++; } if (all > 5 && on < all * 0.6) return null; }   // 데모처럼 좌표가 실제 트랙과 맞지 않는 기록은 예전 방식으로 그린다
-    D.gndFor = sd.sc;   // 차의 높이를 그려진 노면에 맞춘다
-    for (const c of D.cars) { const d = c.d; if (!d.y0) d.y0 = d.y; d.y = sceneGround(sd, d.x, lap && !LAP.hasY ? null : d.y0, d.z, S.flip, lap ? q => Math.round(d.dist[q] / 3) : null); }
-    if (lap) { for (const R of LAP.R) R.y = Float32Array.from(sceneGround(sd, R.x, LAP.hasY ? R.y : null, R.z, S.flip, q => Math.round(q / 3))); LAP.hasY = true; } }
-  if (!G.band) { const g = S.track ? geoLap() : null; G.band = { cl: G.cl, n: G.n, nx: G.nx, nz: G.nz, ys: sd.cy.map(v => v + 0.33), G, closed: true, L: sd.L, R: sd.R, est: false, real: sd, jl: g ? g.cl : G.cl }; }   // jl = 사고 판단에 쓰는 기준 주행선 (저장된 랩)
+  const sd = G.real; if (D.gndFor !== sd.sc) { const lap = D.meta.lapMode, out = sceneOut(sd), F = D.cars.map((c, k) => { const dm = demoOf(D, k); return dm != null ? !dm : lap ? onTrack(out, LAP.R[k].x, LAP.R[k].z, 25) : onTrack(out, c.d.x, c.d.z, 5); }), yes = F.filter(v => v).length, no = F.filter(v => v === false).length;
+    if (no && (lap ? !yes : yes < no)) return null;   // 데모처럼 실제 트랙이 아닌 길을 달린 기록은 추정한 길로 그린다. 4.87: 차마다 따로 본다 (전에는 모두 섞어서 세어, 서 있는 차가 많거나 한 랩만 달라도 두 차 모두 추정한 길로 나왔다)
+    D.gndFor = sd.sc; if (lap) F.forEach((v, k) => { if (v === false) { laneBy(G, LAP.R[k], D.cars[k].d); LAP.cur = -2; } });
+    // 차의 높이를 그려진 노면에 맞춘다
+    D.cars.forEach((c, k) => { const d = c.d; if (!d.y0) d.y0 = d.y; d.y = sceneGround(sd, d.x, lap && (!LAP.hasY || k > 1 || LAP.R[k].far) ? null : d.y0, d.z, S.flip, lap ? q => Math.round(d.dist[q] / 3) : null); });
+    if (lap) { LAP.R.forEach((R, k) => { if (!R.y0) R.y0 = R.y; R.y = Float32Array.from(sceneGround(sd, R.x, LAP.hasY && k < 2 && !R.far ? R.y0 : null, R.z, S.flip, q => Math.round(q / 3))); }); LAP.hasY = true; } }
+  if (!G.band) { const g = S.track && S.track.fit !== false ? geoLap() : null; G.band = { cl: G.cl, n: G.n, nx: G.nx, nz: G.nz, ys: sd.cy.map(v => v + 0.33), G, closed: true, L: sd.L, R: sd.R, est: false, real: sd, jl: g ? g.cl : G.cl,   // jl = 사고 판단에 쓰는 기준 주행선 (저장된 랩)
+    flip: S.flip, face: sd.face, gnd: (x, z, y, m) => { const h = sd.face(x, z, null, Math.round(m / 3)); return (y != null ? seatY(y - 0.15, h) : h) + 0.33; } }; }   // 주변 차의 높이 (4.87)
   return G.band; }
-function bandFor(D) {   // 트랙 띠 (가운데 선 + 좌우 끝). 높이는 가까이 지나간 차 기록의 높이
-  const A = D.cars[0]; if (!A) return null;
-  const G = geoFor(); if (G && G.real) { const b = sceneBand(D, G); if (b) return b; S.scene = null; D.bandScn = null; return bandFor(D); } let cl, n, nx, nz, est = false;
-  if (G) { cl = G.cl; n = G.n; nx = G.nx; nz = G.nz; }
-  else { est = true; let line = []; const hitQ = frameAt(D, D.tHit - 0.4); const end = D.meta.live ? D.n - 1 : (hitQ ? hitQ.i : D.n - 1);   // 사고 전까지 A가 지나온 길 + 그 방향으로 연장
-    for (let q = 0; q <= end; q++) if (A.d.x[q] != null) { const p = [PX(A, q), A.d.z[q]]; if (!line.length || Math.hypot(p[0] - line[line.length - 1][0], p[1] - line[line.length - 1][1]) > 2) line.push(p); }
+function bandFor(D) {   // 트랙 띠 (가운데 선 + 좌우 끝)
+  const A = D.cars[0], lap = D.meta.lapMode && LAP.R; if (!A) return null; for (const c of D.cars) if (!c.d.y) c.d.y = c.d.x.map(() => null);
+  let G = geoFor(); if (G && G.real) { const b = sceneBand(D, G); if (b) return b; S.scene = null; D.bandScn = null; return bandFor(D); } let cl, n, nx, nz, est = false;
+  if (G && !lap) { const out = (x, z) => { let b = 1e18; for (let i = 0; i < G.n; i += 3) { const e = (G.cl[i][0] - x) ** 2 + (G.cl[i][1] - z) ** 2; if (e < b) b = e; } return Math.sqrt(b) - 8; }, F = D.cars.map(c => onTrack(out, c.d.x, c.d.z, 10)); if (F.filter(v => v === false).length > F.filter(v => v).length) G = null; }   // 저장된 랩과 다른 길을 달린 기록(데모 사고)은 차가 지나온 길로 그린다 (4.87)
+  const closedB = !!(G && G.closed);
+  if (G) { cl = G.cl; n = G.n; nx = G.nx; nz = G.nz;
+    // 출발선: 랩의 처음과 끝은 옆 자리가 달라 그대로 이으면 꺾인다. 앞뒤 120 m 에 나누어 옮겨 매끄럽게 잇는다 (4.87)
+    if (closedB && n > 200) { const M = 40, tx = cl[7][0] - cl[2][0] + cl[n - 3][0] - cl[n - 8][0], tz = cl[7][1] - cl[2][1] + cl[n - 3][1] - cl[n - 8][1], tl = Math.hypot(tx, tz) || 1, ax = -tz / tl, az = tx / tl, e = (cl[0][0] - cl[n - 1][0]) * ax + (cl[0][1] - cl[n - 1][1]) * az, W = i => ((i % n) + n) % n; cl = cl.map((p, i) => { const k = i < M ? (i / M - 1) / 2 : i >= n - M ? (1 - (n - 1 - i) / M) / 2 : 0; return k ? [p[0] + ax * e * k, p[1] + az * e * k] : p; }); nx = new Float32Array(n); nz = new Float32Array(n); for (let i = 0; i < n; i++) { const a = cl[W(i - 2)], b = cl[W(i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; nx[i] = -(b[1] - a[1]) / l; nz[i] = (b[0] - a[0]) / l; } } }
+  else { est = true; const hitQ = frameAt(D, D.tHit - 0.4); const end = D.meta.live ? D.n - 1 : (hitQ ? hitQ.i : D.n - 1);   // 사고 전까지 A가 지나온 길 + 그 방향으로 연장
+    const trail = c => { const o = []; for (let q = 0; q <= end; q++) if (c.d.x[q] != null) { const p = [PX(c, q), c.d.z[q]]; if (!o.length || Math.hypot(p[0] - o[o.length - 1][0], p[1] - o[o.length - 1][1]) > 2) o.push(p); } return o; };
+    let line = trail(A); if (line.length < 30) for (const c of D.cars.slice(1)) { const o = trail(c); if (o.length > line.length) line = o; }   // A 가 서 있었으면 가장 멀리 달린 차의 길 (4.87)
     if (line.length >= 2) { const a = line[Math.max(0, line.length - 6)], b = line[line.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (let k = 1; k <= 40; k++) line.push([b[0] + (b[0] - a[0]) / l * k * 3, b[1] + (b[1] - a[1]) / l * k * 3]); }
     if (line.length < 4) return null;
     cl = [line[0]]; for (const p of line) { const l = cl[cl.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) >= 3) cl.push(p); }
@@ -395,18 +418,29 @@ function bandFor(D) {   // 트랙 띠 (가운데 선 + 좌우 끝). 높이는 �
   const near = (x, z) => { let bi = 0, bd = 1e18; for (let i = 0; i < n; i += 2) { const d = (cl[i][0] - x) ** 2 + (cl[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
     for (const j of [bi - 1, bi + 1]) { if (j < 0 || j >= n) continue; const d = (cl[j][0] - x) ** 2 + (cl[j][1] - z) ** 2; if (d < bd) { bd = d; bi = j; } } return bi; };
   const yAcc = new Float32Array(n), yCnt = new Float32Array(n);
-  for (const c of D.cars) for (let q = 0; q < D.n; q += 2) { if (c.d.x[q] == null) continue; const x = PX(c, q), z = c.d.z[q], i = near(x, z); if (Math.hypot(cl[i][0] - x, cl[i][1] - z) > 40) continue; yAcc[i] += c.d.y[q]; yCnt[i]++;
+  for (const c of D.cars) for (let q = 0; q < D.n; q += 2) { if (c.d.x[q] == null) continue; const x = PX(c, q), z = c.d.z[q], i = near(x, z); if (Math.hypot(cl[i][0] - x, cl[i][1] - z) > 40) continue; { const y = (c.d.y0 || c.d.y)[q]; if (y != null) { yAcc[i] += y; yCnt[i]++; } }
     if (q <= lim) { const o = (x - cl[i][0]) * nx[i] + (z - cl[i][1]) * nz[i]; if (Math.abs(o) < 14) { lo[i] = Math.min(lo[i], o - 1.6); hi[i] = Math.max(hi[i], o + 1.6); } } }
-  const sm = a => smoothArr(a, 4);
+  // 한 바퀴 이어진 길은 출발선에서도 이어서 고르게 한다 (4.87)
+  const sm = (a, w) => { if (!closedB) return smoothArr(a, w); const m = w + 1, o = new Float32Array(n + 2 * m); for (let i = 0; i < n + 2 * m; i++) o[i] = a[(((i - m) % n) + n) % n]; return smoothArr(o, w).slice(m, m + n); };
   // 끝선: 차가 지나간 점마다 따로 넓히면 점 사이가 들쭉날쭉해 끝선이 꿀렁였다. 앞뒤 ±24 m 안에서 가장 넓은 값(감싸는 선)을 잡은 뒤 부드럽게 이어 준다
   const env = (a, sgn, w) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { let v = a[i]; for (let j = -w; j <= w; j++) { const q = closedB ? ((i + j) % n + n) % n : i + j; if (q < 0 || q >= n) continue; v = sgn > 0 ? Math.max(v, a[q]) : Math.min(v, a[q]); } o[i] = v; } return o; };
-  const closedB = !!(G && G.closed), lo2 = smoothArr(env(lo, -1, 8), 6), hi2 = smoothArr(env(hi, 1, 8), 6);
-  // 높이: 차가 지나간 곳은 그 높이, 나머지는 가장 가까운 아는 높이로 (멀리 있는 구간은 평평하게 보입니다)
-  let any = false; for (let i = 0; i < n; i++) if (yCnt[i]) { ys[i] = yAcc[i] / yCnt[i]; any = true; } else ys[i] = NaN;
-  if (!any) ys.fill(A.d.y.find(v => v != null) || 0);
-  else { const dist = new Float32Array(n).fill(1e9), val = new Float32Array(n); for (let pass = 0; pass < 2; pass++) { let pv = NaN, pd = 1e9; for (let s2 = 0; s2 < 2 * n; s2++) { const i = pass ? (2 * n - 1 - s2) % n : s2 % n; if (!isNaN(ys[i])) { pv = ys[i]; pd = 0; } else if (!isNaN(pv)) pd++; if (!isNaN(pv) && pd < dist[i]) { dist[i] = pd; val[i] = pv; } } } for (let i = 0; i < n; i++) if (isNaN(ys[i])) ys[i] = val[i]; }
-  const ys2 = sm(ys);
-  return { cl, n, nx, nz, ys: ys2, G, closed: !!(G && G.closed), L: cl.map((p, i) => [p[0] + nx[i] * lo2[i], ys2[i] - 0.33, p[1] + nz[i] * lo2[i]]), R: cl.map((p, i) => [p[0] + nx[i] * hi2[i], ys2[i] - 0.33, p[1] + nz[i] * hi2[i]]), est };
+  const lo2 = sm(env(lo, -1, 8), 6), hi2 = sm(env(hi, 1, 8), 6);
+  // 높이 (4.87): 기준 랩에 높이가 있으면 그 랩의 높이만 쓴다. 여러 차의 높이를 섞으면 차마다 다른 값이 번갈아 들어가 길이 우그러졌다
+  const T = S.track, yR = lap ? lap[0].y0 || (lap[0].y0 = lap[0].y) : null, yT = lap ? (LAP.hasY ? m => yR[Math.max(0, Math.min(yR.length - 1, Math.round(m)))] : () => 0) : G && T.y && T.d && T.y.length === T.d.length ? (() => { let q = 0; return m => { while (q < T.d.length - 2 && T.d[q + 1] < m) q++; const f = Math.max(0, Math.min(1, (m - T.d[q]) / Math.max(1e-6, T.d[q + 1] - T.d[q]))); return T.y[q] + (T.y[q + 1] - T.y[q]) * f; }; })() : null;
+  if (G && yT) { for (let i = 0; i < n; i++) ys[i] = yT(G.dd[i]); if (closedB) { const M = Math.min(20, n >> 2), e = ys[0] - ys[n - 1]; for (let k = 0; k < M; k++) { const f = (1 - k / M) / 2; ys[k] -= e * f; ys[n - 1 - k] += e * f; } } }
+  else {   // 없으면 차가 지나간 곳은 그 높이, 사이는 곧게 잇는다
+    const K = []; for (let i = 0; i < n; i++) if (yCnt[i]) { ys[i] = yAcc[i] / yCnt[i]; K.push(i); }
+    if (!K.length) ys.fill((A.d.y0 || A.d.y).find(v => v != null) || 0);
+    else for (let k = 0; k < K.length; k++) { const a = K[k], last = k === K.length - 1, b = last ? K[0] + n : K[k + 1]; for (let i = a + 1; i < b; i++) { if (!closedB && i >= n) break; ys[i % n] = last && !closedB ? ys[a] : ys[a] + (ys[b % n] - ys[a]) * (i - a) / (b - a); } if (!k && !closedB) for (let i = 0; i < a; i++) ys[i] = ys[a]; } }
+  const ys2 = sm(ys, 4), Wi = i => closedB ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i));
+  // 차를 이 길 위에 앉힌다. 그대로 두면 길과 기록의 높이 차이만큼 묻히거나 뜬다 (4.87)
+  const seat = (x, z, h) => { let b = 0; if (h == null) b = near(x, z); else { let e0 = 1e18; for (let q = -14; q <= 14; q++) { const i = Wi(h + q), e = (cl[i][0] - x) ** 2 + (cl[i][1] - z) ** 2; if (e < e0) { e0 = e; b = i; } } } const p = cl[Wi(b - 1)], r = cl[Wi(b + 1)], fx = r[0] - p[0], fz = r[1] - p[1], al = ((x - cl[b][0]) * fx + (z - cl[b][1]) * fz) / (fx * fx + fz * fz || 1) * 2, c = Wi(al >= 0 ? b + 1 : b - 1), f = Math.min(1, Math.abs(al)); return [ys2[b] + (ys2[c] - ys2[b]) * f, Math.hypot(cl[b][0] - x, cl[b][1] - z)]; };
+  const idx = m => { let a = 0, b = n - 1; while (b - a > 1) { const c = (a + b) >> 1; if (G.dd[c] <= m) a = c; else b = c; } return a; }, sx = S.flip ? -1 : 1;
+  for (const c of D.cars) { const d = c.d; if (!d.y0) d.y0 = d.y; d.y = d.y0.map((y, q) => { if (d.x[q] == null) return y; const e = seat(sx * d.x[q], d.z[q], lap ? idx(d.dist[q]) : null); return e[1] < (lap ? 30 : 16) ? lap || y == null ? e[0] : seatY(y, e[0], 0.45, 1.8) : y; }); }
+  if (lap) for (const R of LAP.R) { if (!R.y0) R.y0 = R.y; R.y = R.y0.map((y, q) => { const e = seat(sx * R.x[q], R.z[q], idx(q)); return e[1] < 30 ? e[0] : y; }); }
+  const bd = { cl, n, nx, nz, ys: ys2, G, closed: closedB, flip: S.flip, L: cl.map((p, i) => [p[0] + nx[i] * lo2[i], ys2[i] - 0.33, p[1] + nz[i] * lo2[i]]), R: cl.map((p, i) => [p[0] + nx[i] * hi2[i], ys2[i] - 0.33, p[1] + nz[i] * hi2[i]]), est,
+    face: (x, z) => { const i = near(x, z), h = roadAt(bd, i, x, z); if (h != null) return h; const e = seat(x, z, null); return e[1] < 45 ? e[0] - 0.38 : null; }, gnd: lap ? (x, z, y, m) => { const e = seat(x, z, idx(m)); return e[1] < 30 || y == null ? e[0] : y; } : null };
+  return bd;
 }
 
 // F1 차 모양 (직접 그린 일반적인 형태, 2022년 이후 규격의 비율: 길이 5.6 m · 폭 2.0 m · 축간 3.6 m). 부품마다 앞뒤 단면이 다른 육면체.
@@ -539,7 +573,7 @@ void main(){ vec3 ray = normalize(uF + uR * (vN.x / uProj.x) + uU * (vN.y / uPro
   o = vec4(outc(c), 1.0); }`,
   trkV: `layout(location=0) in vec3 aP; layout(location=1) in vec4 aT; layout(location=2) in float aQ; out vec3 vW; out vec4 vT; out float vQ; void main(){ vW = aP; vT = aT; vQ = aQ; gl_Position = proj(aP); }`,
   trkF: `in vec3 vW; in vec4 vT; in float vQ; uniform float uPlain; out vec4 o;
-void main(){ float d = distance(vW, uCam); vec3 V = normalize(uCam - vW); vec3 c; float lit = 0.40 + 0.66 * max(uSun.y, 0.0); lit *= shadow(vW);
+void main(){ if (deck(vW)) discard; float d = distance(vW, uCam); vec3 V = normalize(uCam - vW); vec3 c; float lit = 0.40 + 0.66 * max(uSun.y, 0.0); lit *= shadow(vW);
   if (vT.w < 0.5) { float lat = vT.x, wd = vT.y, al = vT.z; float n = vnoise(vW.xz * 5.0) * 0.5 + vnoise(vW.xz * 0.4) * 0.5; float det = exp(-d * 0.02);
     c = vec3(0.060, 0.062, 0.066) * (1.0 + 0.5 * (n - 0.5) * det);
     if (uPlain < 0.5) { float q = lat - vQ, lg = vnoise(vec2(lat * 2.6, al * 0.035)), pt = floor(al / 57.0); c *= 0.90 + 0.22 * lg + 0.10 * (hash(vec2(pt, floor(lat / (wd * 0.5)))) - 0.5);   // 세로 결 · 포장을 새로 깐 자리
@@ -719,7 +753,8 @@ const rgb1 = (hex, a) => { const n = parseInt(hex.slice(1), 16); return [((n >> 
 function glTrackMesh(bd, scn) {   // [풀밭 가장자리 | 아스팔트 | 연석]
   const v = [], n = bd.n, last = bd.closed ? n : n - 1, G = bd.G, push = (p, lat, wd, al, kind) => v.push(p[0], p[1], p[2], lat, wd, al, kind, ql), rl = bd.real ? bd.real.rl : null; let ql = 0;
   const wd = new Float32Array(n); for (let i = 0; i < n; i++) wd[i] = Math.hypot(bd.R[i][0] - bd.L[i][0], bd.R[i][2] - bd.L[i][2]);
-  const quad = (a, b, c, d, ta, tb, tc, td, kind) => { if (kind === 0) ql = ta[1] * (rl ? Math.max(0.12, Math.min(0.88, rl[Math.min(n - 1, Math.round(ta[2] / 3)) % n])) : 0.5); push(a, ...ta, kind); push(b, ...tb, kind); push(c, ...tc, kind); push(a, ...ta, kind); push(c, ...tc, kind); push(d, ...td, kind); };
+  const line = t => t[1] * (rl ? Math.max(0.12, Math.min(0.88, rl[Math.round(t[2] / 3) % n])) : 0.5);   // 고무 자국의 자리. 조각의 앞뒤 끝마다 따로 넣어 이어지게 한다. 조각마다 한 값이면 급한 코너에서 계단처럼 끊긴다 (4.87)
+  const quad = (a, b, c, d, ta, tb, tc, td, kind) => { const q0 = kind === 0 ? line(ta) : 0, q1 = kind === 0 ? line(tc) : 0, put = (p, t, q) => { ql = q; push(p, ...t, kind); }; put(a, ta, q0); put(b, tb, kind === 0 ? q0 : 0); put(c, tc, q1); put(a, ta, q0); put(c, tc, q1); put(d, td, q1); };
   let nA = 0, nT = 0, nK = 0;
   if (scn && G && !bd.real) for (let i = 0; i < last; i++) { const j = (i + 1) % n; for (const sd of [-1, 1]) { const E = sd > 0 ? bd.R : bd.L, out = k => [E[k][0] + bd.nx[k] * sd * 45, E[k][1] - 0.06, E[k][2] + bd.nz[k] * sd * 45], inn = k => [E[k][0], E[k][1] - 0.04, E[k][2]]; quad(inn(i), inn(j), out(j), out(i), [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], 2); nA += 6; } }
   const useAl = !!G;
@@ -729,11 +764,11 @@ function glTrackMesh(bd, scn) {   // [풀밭 가장자리 | 아스팔트 | 연�
 }
 // 길 위의 선(지나온 길 · 이후 경로 · 브레이크 · 타이어 자국 · 방향)을 기록이 바뀔 때 한 번만 만든다. off[q] = q 번째 기록까지의 점 개수 → 재생 중에는 그릴 범위만 바뀐다
 function pathGeo(D) {
-  const R = D.cars.map(c => visTrack(D, c)), o = D.pg; if (o && o.flip === S.flip && o.R.length === R.length && o.R.every((x, k) => x === R[k])) return o;
+  const R = D.cars.map(c => visTrack(D, c)), o = D.pg; if (o && o.flip === S.flip && o.bd === D.band && o.R.length === R.length && o.R.every((x, k) => x === R[k])) return o;
   const v = [], parts = [], n = D.n, sx = S.flip ? -1 : 1; let al = 0;
   const seg = (a, b, w, col, per, lift) => { const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 1e-4 || l > 60) return; const px = -dz / l * w / 2, pz = dx / l * w / 2, y0 = a[1] + lift, y1 = b[1] + lift, e = al + l, q = [[a[0] - px, y0, a[2] - pz, al], [a[0] + px, y0, a[2] + pz, al], [b[0] + px, y1, b[2] + pz, e], [b[0] - px, y1, b[2] - pz, e]]; for (const i of [0, 1, 2, 0, 2, 3]) v.push(q[i][0], q[i][1], q[i][2], col[0], col[1], col[2], col[3], q[i][3], per); al = e; };
   const part = (kind, fn) => { const p = { kind, a: v.length / 9, off: new Int32Array(n) }; al = 0; for (let q = 0; q < n; q++) { fn(q); p.off[q] = v.length / 9 - p.a; } if (p.off[n - 1] > 0) parts.push(p); };
-  D.cars.forEach((c, k) => { const r = R[k], d = c.d, at = q => [RX(r, q), r.y[q] - 0.33, r.z[q]], line = (w, col, per, lift, ok) => q => { if (q && r.x[q] != null && r.x[q - 1] != null && (!ok || ok(q))) seg(at(q - 1), at(q), w, col, per, lift); };
+  D.cars.forEach((c, k) => { const r = R[k], d = c.d, bd = D.meta.live ? null : D.band, yq = new Float32Array(n).fill(NaN), ya = q => { if (!(yq[q] === yq[q])) { const y = r.y[q] - 0.33, g = bd && bd.face && bd.flip === S.flip ? bd.face(RX(r, q), r.z[q], y) : null; yq[q] = g == null ? y : seatY(y, g); } return yq[q]; }, at = q => [RX(r, q), ya(q), r.z[q]], line = (w, col, per, lift, ok) => q => { if (q && r.x[q] != null && r.x[q - 1] != null && (!ok || ok(q))) seg(at(q - 1), at(q), w, col, per, lift); };
     // 타이어 자국: 차가 향한 쪽과 실제로 가는 쪽이 10도 넘게 어긋난 구간 (미끄러짐)
     if (k < 2) { let pv = null; part('skid', q => { let now = null; if (q > 0 && q < n - 1 && r.x[q] != null && r.x[q - 1] != null && r.x[q + 1] != null) { const vx = RX(r, q + 1) - RX(r, q - 1), vz = r.z[q + 1] - r.z[q - 1], vl = Math.hypot(vx, vz), dt = D.t[q + 1] - D.t[q - 1], fx = sx * r.fx[q], fz = r.fz[q];
         if (dt > 0 && vl / dt > 6 && Math.abs(vx * fz - vz * fx) / vl > 0.17) { const p = at(q); now = [[p[0] - fx * 1.75 - fz * 0.76, p[1], p[2] - fz * 1.75 + fx * 0.76], [p[0] - fx * 1.75 + fz * 0.76, p[1], p[2] - fz * 1.75 - fx * 0.76]]; } }
@@ -742,7 +777,7 @@ function pathGeo(D) {
     else { part('fut', line(0.12, rgb1(c.col, 0.55), 2.4, 0.04)); part('past', line(k < 2 ? 0.22 : 0.13, rgb1(c.col, k < 2 ? 1 : 0.7), 0, 0.05)); }
     if (c.tel && !c.ghost) part('brk', line(0.16, [1, 0.35, 0.32, 1], 1.4, 0.07, q => d.brk[q] > 0.1 && d.brk[q - 1] > 0.1));
     if (k < 2) { let lt = -1e9; part('dir', q => { if (r.x[q] == null || D.t[q] - lt < 0.5) return; lt = D.t[q]; const p = at(q); seg(p, [p[0] + sx * r.fx[q] * 3, p[1], p[2] + r.fz[q] * 3], 0.09, [1, 1, 1, 0.8], 0, 0.09); }); } });
-  return D.pg = { flip: S.flip, R, parts, data: new Float32Array(v) }; }
+  return D.pg = { flip: S.flip, bd: D.band, R, parts, data: new Float32Array(v) }; }
 function glDraw(D, st, fr, bd, W, H, scn, nbL) {
   const X = GLX, gl = X.gl, cvs = X.cv, dpr = Math.min(2, window.devicePixelRatio || 1) * Math.min(X.q || 1, X.lite ? Math.max(0.3, Math.sqrt(260000 / (W * H)) / Math.min(2, window.devicePixelRatio || 1)) : 1), pw = Math.round(W * dpr), ph = Math.round(H * dpr);
   if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
@@ -782,14 +817,14 @@ function glDraw(D, st, fr, bd, W, H, scn, nbL) {
   if (rv.length) { use(X.fla); gl.bindVertexArray(X.vRib.a); gl.bindBuffer(gl.ARRAY_BUFFER, X.vRib.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rv), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, rv.length / 9); }
   // 차량: 그림자 → 차체 · 바퀴
   const liv = $('oLiv').checked, u = use(X.msh);
-  const carDraw = (o, shadow) => { const { c, s } = o; const y0 = s.y - 0.33, tl = o.tl, A = [s.fx, tl[0], s.fz], B = [-s.fz, tl[1], s.fx]; gl.uniform4f(u.uPl, s.x, s.z, s.fx * tl[0] - s.fz * tl[1], s.fz * tl[0] + s.fx * tl[1]); gl.uniform1f(u.uShadow, shadow ? 1 : 0); gl.uniform1f(u.uGy, y0);
+  const carDraw = (o, shadow) => { const { c, s } = o; const y0 = s.y - 0.33 + o.up, tl = o.tl, A = [s.fx, tl[0], s.fz], B = [-s.fz, tl[1], s.fx]; gl.uniform4f(u.uPl, s.x, s.z, s.fx * tl[0] - s.fz * tl[1], s.fz * tl[0] + s.fx * tl[1]); gl.uniform1f(u.uShadow, shadow ? 1 : 0); gl.uniform1f(u.uGy, y0);
     if (!shadow) { const L = liv ? LIV3[c.team] : null, a2 = shade2(c.col, 0.55), pal = (L ? [L.m, L.acc, L.fw, '#17191d', '#060708', '#f1c40f', '#e11d2e', '#0b0c0e', '#3a3f48', '#e9c53a', c.col, '#ffffff', L.nose, L.pod, L.eng, L.ff, L.fe, L.re, L.rf, L.halo] : [c.col, a2, c.col, '#17191d', '#060708', '#f1c40f', '#e11d2e', '#0b0c0e', '#3a3f48', '#e9c53a', c.col, '#ffffff', a2, c.col, c.col, a2, '#17191d', c.col, a2, '#17191d']).map(lin); gl.uniform3fv(u.uPal, new Float32Array(pal.flat())); }
     gl.uniform3f(u.uO, s.x, y0, s.z); gl.uniform3fv(u.uA, A); gl.uniform3fv(u.uB, B); gl.bindVertexArray(X.vCar.a); gl.drawArrays(gl.TRIANGLES, 0, X.vCar.n);
     for (const w of WHEELS) { const front = w[0] > 0, dl = front ? (s.str || 0) * 0.33 * STEER_SIGN : 0, cd = Math.cos(dl), sd = Math.sin(dl), va = front ? X.vWf : X.vWr;
       gl.uniform3f(u.uO, s.x + A[0] * w[0] + B[0] * w[1], y0 + w[2] + A[1] * w[0] + B[1] * w[1], s.z + A[2] * w[0] + B[2] * w[1]); gl.uniform3f(u.uA, A[0] * cd + B[0] * sd, A[1] * cd + B[1] * sd, A[2] * cd + B[2] * sd); gl.uniform3f(u.uB, -A[0] * sd + B[0] * cd, -A[1] * sd + B[1] * cd, -A[2] * sd + B[2] * cd); gl.bindVertexArray(va.a); gl.drawArrays(gl.TRIANGLES, 0, va.n); } };
   const list = D.cars.map((c, k) => ({ c, s: st[k] })).filter(o => { if (!o.s || o.c.hide) return false; const q = [o.s.x - C.pos[0], o.s.y - C.pos[1], o.s.z - C.pos[2]], z = q[0] * C.f[0] + q[1] * C.f[1] + q[2] * C.f[2], sx = q[0] * C.r[0] + q[2] * C.r[2]; o.z = z; return z > -8 && Math.abs(sx) < Math.max(z, 0) * W / 2 / C.fl * 1.1 + 12; });   // 화면 밖의 차는 그리지 않는다
   const see = s => { const q = [s.x - C.pos[0], s.y - C.pos[1], s.z - C.pos[2]], z = q[0] * C.f[0] + q[1] * C.f[1] + q[2] * C.f[2], sx = q[0] * C.r[0] + q[2] * C.r[2]; return z > -8 && Math.abs(sx) < Math.max(z, 0) * W / 2 / C.fl * 1.1 + 12 ? z : null; }, gst = (nbL || []).map(e => ({ c: e.c, s: e.s, al: e.al, z: see(e.s), col: D.cars[e.k].col, hot: nbHot(e) })).filter(o => o.z != null).sort((a, b) => b.z - a.z);
-  for (const o of list.concat(gst)) { o.tl = [0, 0]; if (!real) continue; const s = o.s, y = s.y - 0.33, h = (a, b) => bd.real.surf(s.x + s.fx * a - s.fz * b, s.z + s.fz * a + s.fx * b, y).h; const a = (h(1.6, 0) - h(-1.7, 0)) / 3.3, b = (h(0, 0.8) - h(0, -0.8)) / 1.6; if (Math.abs(h(0, 0) - y) < 0.12 && Math.abs(a) < 0.3 && Math.abs(b) < 0.35) o.tl = [a, b]; }   // 오르막 · 기울어진 길에 맞춰 차를 눕힌다
+  for (const o of list.concat(gst)) { const e = bd && bd.face ? carSit(bd.face, o.s) : null; o.tl = e ? e.tl : [0, 0]; o.up = e ? e.up : 0; }   // 오르막 · 기울어진 길에 맞춰 차를 눕힌다
   gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
   gl.uniform1f(u.uAl, 1); for (const o of list) if (!GLX.lite || o.z < 70) carDraw(o, true);
   for (const o of gst) if (!GLX.lite || o.z < 70) { gl.uniform1f(u.uAl, o.al * 0.7); carDraw(o, true); } gl.uniform1f(u.uAl, 1);
@@ -805,7 +840,8 @@ function glDraw(D, st, fr, bd, W, H, scn, nbL) {
   gl.bindVertexArray(null);
 }
 const shade2 = (hex, k) => { const n = parseInt(hex.slice(1), 16), h = v => Math.round(v * k).toString(16).padStart(2, '0'); return '#' + h((n >> 16) & 255) + h((n >> 8) & 255) + h(n & 255); };
-function carLabel(g, c, s) { const top = P(s.x, s.y - 0.33 + 2.4, s.z); if (!top) return; const t = (c.lab ? c.lab + ' · ' : '') + c.name + (tnm(c) ? ' (' + tnm(c) + ')' : '') + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12, y = labY(top[0] - w / 2, top[1] - 20, w, 20, -1); if (y == null) return; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, y, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], y + 10); }
+function carLabel(g, c, s) { const top = P(s.x, s.y - 0.33 + 2.4, s.z); if (!top) return; const t = (c.lab ? c.lab + ' · ' : '') + c.name + (tnm(c) ? ' (' + tnm(c) + ')' : '') + (c.me ? ' ★' : '') + '  ' + Math.round(s.v) + ' km/h'; g.font = 'bold 12px ' + F; const w = g.measureText(t).width + 12, y = labY(top[0] - w / 2, top[1] - 20 - labUp(), w, 20, -1); if (y == null) return; g.fillStyle = 'rgba(12,13,16,.88)'; g.strokeStyle = c.col; g.lineWidth = 1.5; g.beginPath(); g.roundRect(top[0] - w / 2, y, w, 20, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, top[0], y + 10); }
+const labUp = () => S.pitch > 1.1 ? 3.2 * CAMV.fl / Math.max(8, S.dist) : 0;   // 위에서 볼 때는 이름표가 차를 덮지 않게 차 길이만큼 띄운다 (4.87)
 // 이름표 자리 잡기 (4.85): 위쪽 칸 · 지도 · 입력 칸(NB.ui)과 이미 놓인 이름표를 피한 y 를 돌려준다. dir 쪽(-1 위 · 1 아래)으로 비켜 보고, 안 되면 반대쪽, 자리가 없으면 null (그리지 않는다)
 function labY(x, y, w, h, dir) {
   const all = NB.ui.concat(NB.lab), go = d => { let q = y; for (let n = 0; n < 12; n++) { const b = all.find(o => x < o[0] + o[2] + 2 && x + w + 2 > o[0] && q < o[1] + o[3] + 1 && q + h + 1 > o[1]); if (!b) return q >= 2 && Math.abs(q - y) < 96 ? q : null; q = d < 0 ? b[1] - h - 2 : b[1] + b[3] + 2; } return null; };
@@ -839,7 +875,7 @@ function camSet(i) {   // 차를 고르면: 그 차로 옮겨 가고, 입력 표
   schedule();
 }
 function camMode(m) { S.cam = m; for (const x of document.querySelectorAll('button.cam')) x.classList.toggle('on', x.dataset.cam === m); S.off = [0, 0]; S.hd = null;
-  if (m === 'free') S.pitch = Math.min(S.pitch, 1.2); else if (m === 'top') S.dist = Math.max(S.dist, 60); else { S.rel = m === 'side' ? Math.PI / 2 : 0; S.pitch = m === 'side' ? 0.16 : 0.32; S.dist = Math.max(11, Math.min(m === 'side' ? 18 : 26, S.dist)); S.follow = true; $('oFollow').checked = true; } schedule(); }
+  if (m === 'free') S.pitch = Math.min(S.pitch, 1.2); else if (m === 'top') S.dist = Math.max(S.dist, 60); else { S.rel = m === 'side' ? Math.PI / 2 : 0; S.pitch = m === 'side' ? 0.35 : 0.32; S.dist = Math.max(11, Math.min(m === 'side' ? 18 : 26, S.dist)); S.follow = true; $('oFollow').checked = true; } schedule(); }
 function draw() {
   const D = S.data, cv = $('cv'), [g, W, H] = setup(cv);
   if (!D || !D.n || !D.cars.length) { $('gl').style.visibility = 'hidden'; g.fillStyle = '#9c9c9c'; g.font = '15px ' + F; g.textAlign = 'center'; g.fillText(S.mode === 'lap' ? '랩 비교 화면에서 두 랩을 고르면 여기에 3D 로 나타납니다' : S.mode === 'live' ? '게임 데이터를 기다리는 중… (트랙에 나가면 나타납니다)' : '왼쪽에서 사고를 고르세요', W / 2, H / 2); return; }
@@ -881,7 +917,7 @@ function draw() {
       // 브레이킹 보드: 파란 판에 남은 거리. 실제 자리를 아는 트랙은 그 자리에, 모르면 추정한 자리에. 가까이서는 3D 판이 보이므로 이름표를 뺀다
       for (const b of (G.boards || [])) { if (G.real && GLon && Math.hypot(b.x - CAMV.pos[0], b.z - CAMV.pos[2]) < 45) continue; sign(b.i, b.txt, '#5aa9ff', b.side, G.real ? b : null); }
     }
-    let tn = bd.real ? '트랙의 폭 · 높낮이 · 연석 · 바닥 · 방호벽 · 나무 자리와 브레이킹 보드(파란 숫자)는 게임 속 트랙에서 재 둔 값입니다. 건물은 자리와 대략의 크기만 맞고, 모양 · 높이 · 용도는 실제와 다를 수 있습니다. 나무의 생김새도 단순하게 그린 것입니다.' : bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : L2('트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로, 브레이킹 보드(파란 100 · 200 · 300)는 크게 감속하는 코너가 굽기 시작하는 곳에서 거꾸로 잰 것이라 실제 트랙과 다를 수 있습니다.', 'The track is estimated from a saved lap, at least 15 m wide. Kerbs are placed from the curvature and braking boards (blue 100 · 200 · 300) are measured back from where the corner begins, so they may differ from the real track.'); { const E = trackEnv(D.meta.track); tn += ' 배경: ' + ({ day: '주간', dusk: '해 질 녘', night: '야간' })[E.tm] + (E.note ? ' · ' + E.note : '') + ' (실제 그랑프리 기준, 게임에서 고른 시간대와 다를 수 있음).'; } putT($('trkNote'), tn); }
+    let tn = bd.real ? '트랙의 폭 · 높낮이 · 연석 · 바닥 · 방호벽 · 나무 자리와 브레이킹 보드(파란 숫자)는 게임 속 트랙에서 재 둔 값입니다. 건물은 자리와 대략의 크기만 맞고, 모양 · 높이 · 용도는 실제와 다를 수 있습니다. 나무의 생김새도 단순하게 그린 것입니다.' : S.scnAll && !S.scene ? (demoOf(D, 0) ? L2('데모의 차는 실제 트랙이 아닌 길을 달립니다. 그래서 차들이 지나온 길로 추정해 그렸습니다.', 'Cars in the demo do not drive on the real track, so the road is estimated from the paths they took.') : L2('이 기록의 위치가 실제 트랙과 맞지 않아, 차들이 지나온 길로 추정해 그렸습니다. 트랙과 드라이버 이름이 잘못 적힌 기록일 수 있습니다.', 'The positions in this record do not fit the real track, so the road is estimated from the paths the cars took. The track and driver names may have been saved wrongly.')) : bd.est ? '트랙 띠는 차들이 지나온 길로 추정한 것입니다(이 트랙의 저장된 랩이 없어 배경과 지도는 나오지 않습니다).' : L2('트랙 띠는 이 트랙의 저장된 랩을 가운데로 폭 15 m 이상으로 추정한 것이고, 연석 위치도 굽은 정도로, 브레이킹 보드(파란 100 · 200 · 300)는 크게 감속하는 코너가 굽기 시작하는 곳에서 거꾸로 잰 것이라 실제 트랙과 다를 수 있습니다.', 'The track is estimated from a saved lap, at least 15 m wide. Kerbs are placed from the curvature and braking boards (blue 100 · 200 · 300) are measured back from where the corner begins, so they may differ from the real track.'); if (bd.real && /^Monaco/.test(D.meta.track)) tn += L2(' 터널의 지붕은 그리지 않았습니다.', ' The tunnel roof is not drawn.'); { const E = trackEnv(D.meta.track); tn += ' 배경: ' + ({ day: '주간', dusk: '해 질 녘', night: '야간' })[E.tm] + (E.note ? ' · ' + E.note : '') + ' (실제 그랑프리 기준, 게임에서 고른 시간대와 다를 수 있음).'; } putT($('trkNote'), tn); }
   // 지나온 길 (+ 이후 경로는 옅게)
   const fut = $('oFut').checked && !D.meta.live;
   const nbL = D.meta.lapMode ? nbFrame(D, st, fr) : []; NB.lab = []; NB.ui = NB.uiN || []; NB.uiN = [];   // ui = 지난 그림에서 칸이 놓인 자리
@@ -1056,7 +1092,7 @@ function lapBuild(keep) {
 }
 async function lapProfile(track, L, pk) {   // 이 랩들에 높이가 없으면 같은 트랙에서 높이가 저장된 랩을 하나 찾아 거리 기준으로 빌려 쓴다
   try { const txt = await (await fetch('/api/index', { cache: 'no-cache' })).text(); let pick = null;
-    for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.hasY && m.track === track && Math.abs((m.trackLength || 0) - L) < 30 && m.lapTimeMs > 20000 && (!pick || (m.valid && !pick.valid) || m.date > pick.date)) pick = m; } catch (e) { } }
+    for (const line of txt.split('\n')) { if (!line.trim()) continue; try { const m = JSON.parse(line); if (m.hasY && !MATE.isDemo(m) && m.track === track && Math.abs((m.trackLength || 0) - L) < 30 && m.lapTimeMs > 20000 && (!pick || (m.valid && !pick.valid) || m.date > pick.date)) pick = m; } catch (e) { } }
     if (!pick) return; const lap = await (await fetch('/api/lap?f=' + encodeURIComponent(pick.file))).json(); if (!lap.y || LAP.profKey !== pk) return;
     const R = lapRes(lap, L + 1); if (!R.hasY) return; LAP.prof = R.y; if (LAP.src) lapBuild(); } catch (e) { } }
 const lapYg = i => { const R = LAP.R[0]; return R.y[Math.max(0, Math.min(LAP.L, Math.round(i)))] - 0.3; };
@@ -1078,6 +1114,8 @@ function lapInfo(ci) {   // 오른쪽 칸: 두 랩과 지금 코너에서의 차
   const src = LAP.src; if (!src) return; const a = src.lapA.meta, b = src.lapB.meta, gap = (b.lapTimeMs - a.lapTimeMs) / 1000, f0 = v => Math.round(v);
   let h = `<table class="t3"><tbody><tr><td><span class="ca">A · 기준</span></td><td class="nm">${esc(a.driver || '')}${a.lap ? ' L' + a.lap : ''}</td><td><b>${lapT(a.lapTimeMs / 1000)}</b></td></tr><tr><td><span class="cb">${L2('B · 비교', 'B · compared')}</span></td><td class="nm">${esc(b.driver || '')}${b.lap ? ' L' + b.lap : ''}</td><td><b>${lapT(b.lapTimeMs / 1000)}</b></td></tr><tr><td>B − A</td><td></td><td><b class="${gap > 0 ? 'lossT' : 'gainT'}">${(gap >= 0 ? '+' : '−') + Math.abs(gap).toFixed(3)}</b></td></tr></tbody></table>`;
   { const o = window.otSay ? otSay(LAP.otFor === src ? LAP.otp : (LAP.otFor = src, LAP.otp = otPair(src.lapA, src.lapB, LAP.L)), window.TR_LANG === 'en') : null; if (o && (o.sp || o.ot)) h += `<div class="otR">${o.sp ? `<div title="${L2('직선 = 둘 다 250 m 넘게 끝까지 밟은 곳, 코너 = 나머지. B − A (초)', 'Straights = both at full throttle for more than 250 m, corners = the rest. B − A (s)')}">${o.sp}</div>` : ''}${o.ot ? `<div><span class="otB">OT</span> ${o.ot}</div>` : ''}${o.why ? `<div class="sub">${o.why}</div>` : ''}</div>`; }
+  const fb = LAP.R ? [0, 1].filter(k => LAP.R[k].far) : [];   // 이 트랙에서 달린 랩이 아니면 코너 비교와 고칠 점을 내지 않는다 (4.87)
+  if (fb.length) { const w = fb.map(k => 'AB'[k]).join(' · '), dm = fb.some(k => demoOf(S.data, k)); $('iBody').className = ''; $('iBody').innerHTML = h + `<div class="vbox" style="border-left-color:#ffd54a"><b>${L2('비교할 수 없는 랩입니다', 'These laps cannot be compared')}</b><div class="sub">${dm ? L2(`${w} 는 데모의 랩입니다. 데모의 차는 실제 트랙이 아닌 길을 달리므로 길 한가운데에 놓았습니다. 사람이 달린 랩을 골라 주세요.`, `${w} is a demo lap. Cars in the demo do not drive on the real track, so it is placed in the middle of the road. Choose a lap driven by a person.`) : L2(`${w} 의 위치가 이 트랙과 맞지 않아 길 한가운데에 놓았습니다. 다른 랩을 골라 주세요.`, `The positions of ${w} do not fit this track, so it is placed in the middle of the road. Choose another lap.`)}</div></div><div id="nowTbl"></div>` + capRows() + lapLegend(); return; }
   const c = LAP.corners[ci]; h += nbPanel();
   if (!c) { const top = LAP.corners.map((x, k) => ({ x, k })).filter(o => o.x.loss > 0.02).sort((p, q) => q.x.loss - p.x.loss).slice(0, 4), win = LAP.corners.map((x, k) => ({ x, k })).filter(o => o.x.loss < -0.02).sort((p, q) => p.x.loss - q.x.loss).slice(0, 2), row = o => `<button class="hitb" data-lk="${o.k}"><span>${esc(o.x.name)} <span class="sub">${esc(o.x.diag || '')}</span></span><b class="${o.x.loss > 0 ? 'lossT' : 'gainT'}">${(o.x.loss >= 0 ? '+' : '−') + Math.abs(o.x.loss).toFixed(3)}</b></button>`;
     if (top.length) h += '<div class="secn">B 가 많이 잃는 코너 (누르면 이동)</div>' + top.map(row).join(''); if (win.length) h += '<div class="secn">B 가 더 빠른 코너</div>' + win.map(row).join(''); }
@@ -1184,20 +1222,20 @@ function nbCalc(k, r) {
 function nbNow(k, ms, d, s0) {
   const o = NB.K[k]; if (!o || o.st !== 'ok' || !NB.on) return null; const q0 = Math.max(0, Math.min(LAP.L, Math.round(d))), out = { k, list: [], a: null, b: null, side: null }; if (ms > o.ms) return out;
   for (const c of o.cars) { if (Math.abs(c.G[q0]) > 6000) continue; const p = nbPos(c, ms); if (!p) continue; const dl = p.D - d; if (Math.abs(dl) > NBD) continue; const h = nbHead(p.R, p.q), x = nbVal(p.R.x, p.q), sp = nbVal(p.R.spd, p.q);
-    const e = { c, k, dl, g: c.G[q0], s: { x: S.flip ? -x : x, y: nbVal(p.R.y, p.q), z: nbVal(p.R.z, p.q), fx: S.flip ? -h[0] : h[0], fz: h[1], v: sp, str: (S.flip ? -1 : 1) * nbVal(p.R.str, p.q) / 100 } };
+    const e = { c, k, dl, hy: p.R.hasY, g: c.G[q0], s: { x: S.flip ? -x : x, y: nbVal(p.R.y, p.q), z: nbVal(p.R.z, p.q), fx: S.flip ? -h[0] : h[0], fz: h[1], v: sp, str: (S.flip ? -1 : 1) * nbVal(p.R.str, p.q) / 100 } };
     const r = s0 ? Math.hypot(e.s.x - s0.x, e.s.z - s0.z) : Math.abs(dl); e.al = 0.62 - 0.36 * Math.max(0, Math.min(1, (r - 12) / (NBD - 32))); if (Math.abs(dl) > NBD - 20) e.al *= (NBD - Math.abs(dl)) / 20; out.list.push(e);
     if (c.lp === 0) { if (Math.abs(dl) < NBS && r < 16 && (!out.side || Math.abs(dl) < Math.abs(out.side.dl))) out.side = e; else if (dl > 0 && (!out.a || dl < out.a.dl)) out.a = e; else if (dl <= 0 && (!out.b || dl > out.b.dl)) out.b = e; } }
   return out;
 }
 function nbFrame(D, st, fr) {   // 이번 장면에 그릴 주변 차
   NB.now = [null, null]; if (!D.meta.lapMode || !NB.on || !LAP.R) return []; const dd = D.cars[0].d.dist, j = Math.min(D.n - 1, fr.i + 1), d0 = dd[fr.i] + (dd[j] - dd[fr.i]) * fr.f, t = S.tNow * 1000, out = [];
-  for (const k of [0, 1]) { if (!NB.K[k] || !st[k]) continue; const d1 = LAP.sync === 'dist' || !k ? d0 : D.cars[1].d.dist[fr.i] + (D.cars[1].d.dist[j] - D.cars[1].d.dist[fr.i]) * fr.f, ms = k && LAP.sync === 'dist' ? nbVal(LAP.R[1].ts, Math.min(LAP.L - 0.001, d1)) : t; const o = NB.now[k] = nbNow(k, ms, d1, st[k]); if (o) out.push(...o.list); }
+  for (const k of [0, 1]) { if (!NB.K[k] || !st[k]) continue; const d1 = LAP.sync === 'dist' || !k ? d0 : D.cars[1].d.dist[fr.i] + (D.cars[1].d.dist[j] - D.cars[1].d.dist[fr.i]) * fr.f, ms = k && LAP.sync === 'dist' ? nbVal(LAP.R[1].ts, Math.min(LAP.L - 0.001, d1)) : t; const o = NB.now[k] = nbNow(k, ms, d1, st[k]), bd = D.band; if (!o || LAP.R[k].far) continue; if (bd && bd.gnd) for (const e of o.list) e.s.y = bd.gnd(e.s.x, e.s.z, e.hy ? e.s.y : null, ((d1 + e.dl) % LAP.L + LAP.L) % LAP.L); out.push(...o.list); }   // 주변 차도 길 위에 앉힌다. 전에는 기록된 높이 그대로라 14~18 cm 묻혔다 (4.87)
   return out;
 }
 const nbHot = e => Math.abs(e.g) <= NBT || Math.abs(e.dl) < NBS + 1;   // 지금 배틀하는(1초 안 · 나란히) 차
 const nbG = g => (Math.abs(g) / 1000).toFixed(1) + L2('초', ' s');
 function nbLabel(g, e) {   // 작은 이름표: 이름 · 앞/뒤/나란히 · 시간 차. 먼저 그린 이름표와 겹치면 위로 올린다
-  const top = P(e.s.x, e.s.y - 0.33 + 2.1, e.s.z); if (!top) return; const nw = NB.now[e.k]; if (!nw || (e !== nw.a && e !== nw.b && e !== nw.side)) return; const t = 'AB'[e.k] + ' ' + (e === nw.side ? L2('나란히', 'alongside') : L2(e.dl > 0 ? '앞 ' : '뒤 ', e.dl > 0 ? 'ahead ' : 'behind ') + nbG(e.g)) + ' · ' + e.c.name; g.font = '11.5px ' + F; const w = g.measureText(t).width + 12; const x = top[0] - w / 2, y = labY(x, top[1] - 18, w, 18, -1); if (y == null) return;
+  const top = P(e.s.x, e.s.y - 0.33 + 2.1, e.s.z); if (!top) return; const nw = NB.now[e.k]; if (!nw || (e !== nw.a && e !== nw.b && e !== nw.side)) return; const t = 'AB'[e.k] + ' ' + (e === nw.side ? L2('나란히', 'alongside') : L2(e.dl > 0 ? '앞 ' : '뒤 ', e.dl > 0 ? 'ahead ' : 'behind ') + nbG(e.g)) + ' · ' + e.c.name; g.font = '11.5px ' + F; const w = g.measureText(t).width + 12; const x = top[0] - w / 2, y = labY(x, top[1] - 18 - labUp(), w, 18, -1); if (y == null) return;
   g.globalAlpha = Math.min(1, e.al * 1.9); g.fillStyle = 'rgba(12,13,16,.72)'; g.strokeStyle = S.data.cars[e.k].col; g.lineWidth = 1.2; g.beginPath(); g.roundRect(x, y, w, 18, 5); g.fill(); g.stroke(); if (y < top[1] - 24) { g.beginPath(); g.moveTo(top[0], y + 18); g.lineTo(top[0], top[1]); g.stroke(); } g.fillStyle = '#e8ebf0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + 9.5); g.globalAlpha = 1;
 }
 const nbAt = j => { const o = j.o, d = o.own[j.j]; return d; };
@@ -1833,7 +1871,7 @@ function markBar(D) {
   if (tips.length) el.parentNode.title = '빨강 = 충돌 구간 · 노랑 = 페널티\n' + tips.join('\n');
 }
 async function openInc(f) {
-  S.sel = f; renderList(); mateSync(); if (!S.scene) S.scnKey = null;
+  S.sel = f; renderList(); mateSync(); if (!S.scnAll) S.scnKey = null;
   try { const j = await (await fetch('/api/incident/get?f=' + encodeURIComponent(f))).json(); incName(j.meta); const D = prep(j); S.data = D; S.tNow = Math.max(D.t0, D.tHit - 3); S.playing = false; $('play').textContent = '▶ 재생';
     const a = D.cars[0], s = a ? carAt(a, frameAt(D, D.tHit)) : null; if (s) S.tgt = [s.x, s.y, s.z]; S.camCar = null; S.off = [0, 0]; if (S.cam === 'free') { S.dist = 70; S.pitch = 0.75; }
     $('iTitle').textContent = '사고 분석'; $('iBody').className = ''; $('iBody').innerHTML = evHtml(D) + '<div id="nowTbl"></div>'; markBar(D); loadTrack(D); schedule();

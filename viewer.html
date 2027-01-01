@@ -409,7 +409,7 @@ async function loadIndex(){
     const seen = new Set(); const out=[];
     for(const line of txt.split('\n')){ if(!line.trim()) continue; try{ const m=JSON.parse(line); if(m.file&&m.session&&!seen.has(m.file)&&!badLap(m)){seen.add(m.file); out.push(m);} }catch(e){} }
     if(M){ M.gidFrom(out); M.who.rs={}; M.who.rxs={}; for(const m of out) M.norm(m); }   // 사람 이름과 게임 AI (4.84)
-    S.index = out;
+    S.index = M?M.real(out):out; S.nDemo={}; if(S.index.length<out.length) for(const m of out) if(M.isDemo(m)){ const o=S.nDemo[m.track]=S.nDemo[m.track]||{n:0,who:new Set(),date:String(m.date).slice(5,10)}; o.n++; if(!m.isPlayer) o.who.add(m.driver); }   // 데모 레이스의 랩 (4.87)
   }catch(e){ S.index=[]; }
   renderSessions();
 }
@@ -1241,11 +1241,11 @@ function pkCond(a,b){
 }
 function pkDraw(){
   const tr=new Map(); let last=null; for(const m of peers()) if(m.lapTimeMs>0){ tr.set(m.track,(tr.get(m.track)||0)+1); if(!last||String(m.date)>String(last.date)) last=m; }
-  const a=metaOf(S.A), b=metaOf(S.B); if(!PK.track||!tr.has(PK.track)&&!a) PK.track=a?a.track:last?last.track:''; const P=people(PK.track), nAi=allMeta().filter(m=>m.ai&&m.track===PK.track).length, n=P.reduce((x,p)=>x+p.L.length,0), nU=P.filter(p=>p.t===3).length, nK=P.length-nU;
+  const a=metaOf(S.A), b=metaOf(S.B); if(!PK.track||!tr.has(PK.track)&&!a) PK.track=a?a.track:last?last.track:''; const P=people(PK.track), nAi=allMeta().filter(m=>m.ai&&m.track===PK.track).length, nDm=S.nDemo&&S.nDemo[PK.track]||0, n=P.reduce((x,p)=>x+p.L.length,0), nU=P.filter(p=>p.t===3).length, nK=P.length-nU;
   if(a&&!tr.has(a.track)) tr.set(a.track,0); const gap=a&&b?(b.lapTimeMs-a.lapTimeMs)/1000:0;
   $('pk').innerHTML=`<div class="pkT"><select data-pk="track" title="${say2('트랙','Track')}">${tr.size?[...tr].sort((x,y)=>x[0].localeCompare(y[0])).map(([k,c])=>`<option value="${esc(k)}"${k===PK.track?' selected':''}>${esc(trkTx(k))} (${lapsTx(c)})</option>`).join(''):`<option>${say2('저장된 랩이 없습니다','No saved laps')}</option>`}</select>${S.remote||OFF?'':`<button data-pk="load" title="${say2('팀원이 보낸 랩 파일(.json)이나 세션 파일(.zip)을 불러옵니다. 보낸 사람의 가장 빠른 랩이 기준(A)이 됩니다','Open a lap file (.json) or session file (.zip) from a teammate. Their fastest lap becomes the reference (A)')}">${say2('받은 파일 불러오기','Load received file')}</button>`}</div>${PK.msg?`<div class="sub pkMsg${PK.bad?' warn':''}">${PK.msg}</div>`:''}
     ${pkBox('A',P)}<div class="pkS"><button data-pk="swap"${a&&b?'':' disabled'}>⇅ ${say2('A · B 바꾸기','Swap A · B')}</button>${a&&b?`<span class="pkG"><span class="sub">B − A</span> <b class="${gap>0?'lossT':'gainT'}">${sgn(gap)}${say2('초',' s')}</b></span>`:''}</div>${pkBox('B',P)}${pkCond(a,b)}`;
-  $('pkFoot').innerHTML=`<p class="sub">${say2(`사람이 달린 랩만 나옵니다 (이 트랙 ${nK}명${nU?` · 이름 모르는 차 ${nU}대`:''} · ${n}랩).`,`Only laps driven by people are listed (${nK} ${nK===1?'person':'people'}${nU?`, ${nU} unnamed car${nU===1?'':'s'}`:''}, ${lapsTx(n)} on this track).`)}${nAi?' '+say2(`게임 AI 차의 <button class="lnk" data-pk="ai">${nAi}랩</button>은 뺐습니다.`,`<button class="lnk" data-pk="ai">${lapsTx(nAi)}</button> by game AI cars ${nAi===1?'is':'are'} left out.`):''}</p><p class="sub"><button class="lnk" data-pk="rec" title="${say2('랩 타임과 섹터 시간만 견줍니다. 텔레메트리가 없는 예전 기록도 볼 수 있습니다','Compares lap and sector times only. Works for old records without telemetry too')}">${say2('섹터 기록 비교','Sector time comparison')}</button></p>`;
+  $('pkFoot').innerHTML=`<p class="sub">${say2(`사람이 달린 랩만 나옵니다 (이 트랙 ${nK}명${nU?` · 이름 모르는 차 ${nU}대`:''} · ${n}랩).`,`Only laps driven by people are listed (${nK} ${nK===1?'person':'people'}${nU?`, ${nU} unnamed car${nU===1?'':'s'}`:''}, ${lapsTx(n)} on this track).`)}${nAi?' '+say2(`게임 AI 차의 <button class="lnk" data-pk="ai">${nAi}랩</button>은 뺐습니다.`,`<button class="lnk" data-pk="ai">${lapsTx(nAi)}</button> by game AI cars ${nAi===1?'is':'are'} left out.`):''}${nDm?' '+say2(`데모 레이스(${nDm.date})의 ${nDm.n}랩도 뺐습니다. ${esc([...nDm.who].slice(0,3).join(' · '))} 등은 사람이 아니라 지어낸 드라이버입니다.`,`${lapsTx(nDm.n)} from the demo race (${nDm.date}) ${nDm.n===1?'is':'are'} left out too. ${esc([...nDm.who].slice(0,3).join(' · '))} and the others are made-up drivers, not people.`):''}</p><p class="sub"><button class="lnk" data-pk="rec" title="${say2('랩 타임과 섹터 시간만 견줍니다. 텔레메트리가 없는 예전 기록도 볼 수 있습니다','Compares lap and sector times only. Works for old records without telemetry too')}">${say2('섹터 기록 비교','Sector time comparison')}</button></p>`;
   for(const m of [a,b]) if(m&&PK.ses.get(m.session+'|'+m.carIdx+'#n')!==sesN(m)) pkMiss(m);
 }
 // 저장된 랩이 달린 랩보다 적으면 까닭을 적는다 (세션 기록과 견준다)

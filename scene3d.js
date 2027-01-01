@@ -33,6 +33,17 @@ function sceneDecode(j, name) {
     for (let q = 0; q < ny.length; q++) { if (low[q] < 1e8) ny[q] = Math.max(low[q] - 3, Math.min(low[q] + 1.5, ny[q])); else if (best[q] < 1e8 && !ok[q]) ny[q] = Math.max(by[q] - 1.5 - 0.7 * best[q], Math.min(by[q] + 1 + 0.8 * best[q], ny[q])); } }
   return { name, j, len: j.len, n0, P, Q, gx, gz, W, H, W2, H2, bx, bz, BW, BH, cls, clsC: rle(j.fc, BW * BH), ny, near, fy, side: {} };
 }
+// 화면에 그려지는 삼각형 하나의 높이(밖이면 null)와 길 그물의 높이(i 번 점 둘레에서 찾는다). 차는 이 높이에 앉힌다 (4.87)
+const triAt = (a, b, c, x, z) => { const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) return null; const s = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, w = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d; return s < -1e-4 || w < -1e-4 || s + w > 1.0001 ? null : s * a[1] + w * b[1] + (1 - s - w) * c[1]; };
+const RING = [0]; for (let e = 1; e <= 12; e++) RING.push(-e, e);   // 굽은 곳의 바깥쪽에서는 가장 가까운 가운데 점과 길 조각의 번호가 여러 칸 어긋난다
+function roadAt(b, i, x, z) { const n = b.n; for (const e of RING) { let p = i + e, q = p + 1; if (b.closed) { p = (p % n + n) % n; q = (p + 1) % n; } else if (p < 0 || q >= n) continue; let h = triAt(b.L[p], b.R[p], b.R[q], x, z); if (h == null) h = triAt(b.L[p], b.R[q], b.L[q], x, z); if (h != null) return h; } return null; }
+// 기록의 높이 y 를 그려진 면 h 에 맞춘다: 면보다 낮거나 20 cm 안이면 면 위에, 60 cm 넘게 떠 있으면 기록 그대로, 그 사이는 매끄럽게 잇는다
+const seatY = (y, h, a = 0.2, b = 0.6) => { const e = y - h; if (!(e > a)) return h; if (e >= b) return y; const t = (e - a) / (b - a); return h + e * t * t * (3 - 2 * t); };
+// 차를 눕힌다: 바퀴 네 곳의 면 높이로 앞뒤 · 좌우 기울기를 구하고, 어느 바퀴도 묻히지 않을 만큼 올린다. 떠 있는 차는 눕히지 않는다. 결과 = { tl: [앞뒤, 좌우], up } (4.87)
+function carSit(face, s) {
+  const y = s.y - 0.33, h = (a, b) => face(s.x + s.fx * a - s.fz * b, s.z + s.fz * a + s.fx * b, y), A = 1.65, B = 1.75, W = 0.79, p = h(A, -W), q = h(A, W), r = h(-B, -W), t = h(-B, W);
+  if (p == null || q == null || r == null || t == null) return { tl: [0, 0], up: 0 }; const a = (p + q - r - t) / 2 / (A + B), b = (q + t - p - r) / 4 / W, c = (p + q + r + t) / 4 - a * (A - B) / 2, lift = Math.abs(p - r - q + t) / 4;
+  return Math.abs(c - y) > 0.45 || Math.abs(a) > 0.45 || Math.abs(b) > 0.6 ? { tl: [0, 0], up: 0 } : { tl: [a, b], up: c + lift - y }; }
 // 한 방향(좌우 반전 여부)마다 한 번 만드는 것: 3 m 간격 가운데 선 · 좌우 끝 · 연석 · 보드, 땅 높이 함수
 function sceneSide(sc, flip) {
   const key = flip ? 1 : 0; if (sc.side[key]) return sc.side[key];
@@ -53,19 +64,32 @@ function sceneSide(sc, flip) {
     const at = k => ((x - L[k][0]) * nx[k] + (z - L[k][2]) * nz[k]) / wd[k]; const u = at(b) * (1 - f) + at(c) * f, w = wd[b] * (1 - f) + wd[c] * f, uc = Math.max(0, Math.min(1, u)), hh = k => L[k][1] + (R[k][1] - L[k][1]) * uc; return { i: b, u, w, out: u < 0 ? -u * w : u > 1 ? (u - 1) * w : 0, side: u < 0.5 ? -1 : 1, h: hh(b) * (1 - f) + hh(c) * f, d: Math.sqrt(bd) }; };
   const bil = (a, w, h, x, z) => { x = Math.max(0, Math.min(w - 1.001, x)); z = Math.max(0, Math.min(h - 1.001, z)); const i = x | 0, k = z | 0, f = x - i, g = z - k, q = k * w + i; return (a[q] * (1 - f) + a[q + 1] * f) * (1 - g) + (a[q + w] * (1 - f) + a[q + w + 1] * f) * g; };
   const field = (x, z) => { const rx = fx * x, a = (rx - sc.gx - 1.5) / 6, b = (z - sc.gz - 1.5) / 6; if (a >= 0 && b >= 0 && a <= sc.W2 - 1 && b <= sc.H2 - 1 && sc.near[Math.round(b) * sc.W2 + Math.round(a)]) return bil(sc.ny, sc.W2, sc.H2, a, b); return bil(sc.fy, sc.BW, sc.BH, (rx - sc.bx - 6) / 12, (z - sc.bz - 6) / 12); };
-  // 길 옆 띠: 길 끝에서 8 m 까지 땅 높이로 잇는다. 옆에 다른 길이 붙어 있으면 그만큼 좁게
+  // 길 옆 띠: 길 끝에서 8 m 까지 땅 높이로 잇는다. 옆에 다른 길이 붙어 있으면 그만큼 좁게. 아래로 다른 길이 지나가면(입체 교차 · 바로 아래 길) 그 길을 덮지 않게 좁히고 다리로 둔다 (4.87)
   const ap = [new Float32Array(n), new Float32Array(n)], ah = [new Float32Array(n), new Float32Array(n)];
-  for (let k = 0; k < n; k++) for (const s of [0, 1]) { const E = s ? R[k] : L[k], sg = s ? 1 : -1; let w = 8; for (const t of [8, 6, 4, 2.5, 1.2]) { w = t; const q = near(E[0] + nx[k] * sg * t, E[2] + nz[k] * sg * t); if (!q) break; const df = Math.abs(q.i - k), dc = Math.min(df, n - df); if (dc < 14 || q.out > t || Math.abs(q.h - E[1]) > 4) break; } ap[s][k] = w; }
+  for (let k = 0; k < n; k++) for (const s of [0, 1]) { const E = s ? R[k] : L[k], sg = s ? 1 : -1; let w = 8; for (const t of [8, 6, 4, 2.5, 1.2]) { w = t; const q = near(E[0] + nx[k] * sg * t, E[2] + nz[k] * sg * t); if (!q) break; const df = Math.abs(q.i - k), dc = Math.min(df, n - df), lo = E[1] - q.h > 2.5; if (dc < 14 || q.out > (lo ? 1.5 : t) || q.h - E[1] > 4) break; } ap[s][k] = w; }
   for (const s of [0, 1]) { const o = ap[s].slice(); for (let k = 0; k < n; k++) { let v = o[k]; for (let q = -2; q <= 2; q++) v = Math.min(v, o[(k + q + n) % n]); ap[s][k] = v; const E = s ? R[k] : L[k], sg = s ? 1 : -1, h = field(E[0] + nx[k] * sg * v, E[2] + nz[k] * sg * v); ah[s][k] = Math.abs(h - E[1]) < v * 0.8 + 0.4 ? h : E[1] - 0.1; } }
+  // 길 위로 지나는 길(다리)의 자리 [x, 위아래 길의 중간 높이, z, 반지름]. 차를 가리면 비쳐 보이게 그린다 (4.87)
+  let over = null; { const B = []; for (let k = 0; k < n; k++) { const q = near(cl[k][0], cl[k][1], cy[k] - 7); if (q && !q.out && q.d < 9 && cy[k] - q.h > 3) B.push([cl[k][0], (cy[k] + q.h) / 2, cl[k][1]]); } const m = B.length; if (m) { const c = [0, 1, 2].map(i => B.reduce((s, p) => s + p[i], 0) / m); over = [...c, 30 + Math.max(...B.map(p => Math.hypot(p[0] - c[0], p[2] - c[2])))]; } }
   const surf = (x, z, y, hint) => { const q = near(x, z, y, hint); if (q && q.out < 30) { if (!q.out) return { h: q.h, road: true, q }; const s = q.side > 0 ? 1 : 0, w = ap[s][q.i]; if (q.out < w) return { h: q.h + (ah[s][q.i] - q.h) * q.out / w, q }; } return { h: field(x, z), q }; };
+  // 땅 그물의 점 높이: 길과 옆 띠 아래는 낮춰 길을 덮지 않게 한다 (그릴 때와 차를 앉힐 때 함께 쓴다)
+  let low = null; const lows = () => { if (low) return low; const ny = sc.ny.slice(), { W2, H2 } = sc; for (let k = 0; k < H2; k++) for (let i = 0; i < W2; i++) { const q = k * W2 + i; if (!sc.near[q]) continue; const x = fx * (sc.gx + 1.5 + i * 6), z = sc.gz + 1.5 + k * 6, r = near(x, z, ny[q]) || near(x, z); if (!r || Math.abs(r.h - ny[q]) > 4) continue; const s = r.side > 0 ? 1 : 0; if (r.out < ap[s][r.i] - 1 && (roadAt(rd, r.i, x, z) != null || strip(s, r.i, x, z) != null)) ny[q] = Math.min(ny[q], r.h) - 0.45 - 0.05 * Math.max(0, 6 - r.out); } return low = ny; };   // 띠가 덮지 않는 곳까지 낮추면 구덩이가 보인다
+  const on = (i, k) => i >= 0 && k >= 0 && i + 1 < sc.W2 && k + 1 < sc.H2 && sc.near[k * sc.W2 + i] && sc.near[k * sc.W2 + i + 1] && sc.near[(k + 1) * sc.W2 + i] && sc.near[(k + 1) * sc.W2 + i + 1];
+  const cell = (a, w, i, k, f, g) => { const q = k * w + i, A = a[q], B = a[q + 1], C = a[q + w + 1], D = a[q + w]; return f >= g ? A + (B - A) * f + (C - B) * g : A + (D - A) * g + (C - D) * f; };
+  const onGrid = (x, z) => on(Math.floor((fx * x - sc.gx - 1.5) / 6), Math.floor((z - sc.gz - 1.5) / 6));
+  const grid = (x, z) => { const rx = fx * x; let a = (rx - sc.gx - 1.5) / 6, b = (z - sc.gz - 1.5) / 6, i = Math.floor(a), k = Math.floor(b); if (on(i, k)) return cell(lows(), sc.W2, i, k, a - i, b - k); a = (rx - sc.bx - 6) / 12; b = (z - sc.bz - 6) / 12; i = Math.floor(a); k = Math.floor(b); return i >= 0 && k >= 0 && i + 1 < sc.BW && k + 1 < sc.BH ? cell(sc.fy, sc.BW, i, k, a - i, b - k) - 0.35 : null; };
+  const edge = (s, k, t) => { const E = s ? R[k] : L[k], w = ap[s][k] * t * (s ? 1 : -1); return [E[0] + nx[k] * w, E[1] + (ah[s][k] - E[1]) * t - 0.03, E[2] + nz[k] * w]; };
+  const strip = (s, i, x, z) => { for (const e of RING) { const p = ((i + e) % n + n) % n, q = (p + 1) % n; for (const t of [0, 0.5]) { const a = edge(s, p, t), b = edge(s, q, t), c = edge(s, q, t + 0.5), d = edge(s, p, t + 0.5); let h = triAt(a, b, c, x, z); if (h == null) h = triAt(a, c, d, x, z); if (h != null) return h; } } return null; };
+  const rd = { L, R, n, closed: true };
+  // 화면에 그려지는 면의 높이. surf 는 고른 곡면이라 굽은 오르막에서는 그림과 20 cm 까지 달랐다 (4.87)
+  const face = (x, z, y, hint) => { const q = near(x, z, y, hint); let h = null; if (q && q.out < 30) { h = roadAt(rd, q.i, x, z); if (h == null) h = strip(q.side > 0 ? 1 : 0, q.i, x, z); } const g = grid(x, z); if (h == null) h = onGrid(x, z) || g == null ? field(x, z) - 0.03 : g; return g != null && g > h && g < h + 3 ? g : h; };
   const boards = []; for (const b of j.bd) { const x = fx * b[1] / 10, y = b[2] / 10, z = b[3] / 10, q = near(x, z, y); if (!q || q.out > 22 || q.out <= 0) continue; if (boards.some(o => o.txt === String(b[0]) && Math.hypot(o.x - x, o.z - z) < 3)) continue; boards.push({ i: q.i, txt: String(b[0]), side: q.side, x, y, z, out: q.out }); }
   let x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18; for (const q of cl) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
-  return sc.side[key] = { sc, flip, fx, n, L, R, kl, kr, rl, cl, cy, wd, nx, nz, near, field, surf, ap, ah, boards, box: [x0, x1, z0, z1] };
+  return sc.side[key] = { sc, flip, fx, n, L, R, kl, kr, rl, cl, cy, wd, nx, nz, near, field, surf, face, grid, lows, on, edge, over, ap, ah, boards, box: [x0, x1, z0, z1] };
 }
-// 차 기록의 높이를 그려진 땅에 맞춘다. 게임 값은 노면보다 0~16 cm 위라 그대로 쓰면 바퀴가 뜨거나 묻힌다. 실제로 떠오른 차는 그대로 둔다
+// 차 기록의 높이를 그려진 땅에 맞춘다. 게임 값은 노면보다 0~16 cm 위라 그대로 쓰면 바퀴가 뜨거나 묻힌다. 실제로 떠오른 차는 그대로 두되, 그려진 땅보다 아래에는 두지 않는다 (4.87)
 function sceneGround(sd, xs, ys, zs, flip, hintOf) {
-  const m = xs.length, out = new Array(m), h = new Float32Array(m), df = []; for (let q = 0; q < m; q++) { if (xs[q] == null) continue; const y = ys && ys[q] != null ? ys[q] : null, r = sd.surf(flip ? -xs[q] : xs[q], zs[q], y, hintOf ? hintOf(q) : null); h[q] = r.h; if (y != null && r.road) df.push(y - r.h); }
-  df.sort((a, b) => a - b); const off = df.length ? df[df.length >> 1] : 0.1; for (let q = 0; q < m; q++) { if (xs[q] == null) { out[q] = ys ? ys[q] : null; continue; } const y = ys && ys[q] != null ? ys[q] - off : null; out[q] = (y == null || Math.abs(y - h[q]) < 0.45 ? h[q] : y) + 0.33; } return out;
+  const m = xs.length, out = new Array(m), h = new Float32Array(m), df = []; for (let q = 0; q < m; q++) { if (xs[q] == null) continue; const y = ys && ys[q] != null ? ys[q] : null, x = flip ? -xs[q] : xs[q], i = hintOf ? hintOf(q) : null, r = sd.surf(x, zs[q], y, i); h[q] = r.h; if (y != null && r.road) df.push(y - r.h); }
+  df.sort((a, b) => a - b); const off = df.length ? df[df.length >> 1] : 0.1; for (let q = 0; q < m; q++) { if (xs[q] == null) { out[q] = ys ? ys[q] : null; continue; } const y = ys && ys[q] != null ? ys[q] - off : null; out[q] = (y == null ? h[q] : seatY(y, h[q])) + 0.33; } return out;
 }
 
 // ---------------------------------------------------------------- 셰이더
@@ -76,6 +100,11 @@ float shadow(vec3 p){ if (uSr.z <= 0.0) return 1.0; vec2 q = (p.xz - uSr.xy) * u
 // 카메라와 보고 있는 곳 · 둘레의 차(4.69) 사이를 가리는 나무 · 벽 · 기둥은 지운다. 건물은 sceneBlock 이 통째로 낮춘다
 bool cone(vec3 w, vec3 to, float k, float m, float b){ vec3 d = to - uCam; float L = length(d); d /= L; float t = dot(w - uCam, d); if (t < 0.0 || t > L - b) return false; vec3 e = w - uCam - d * t; float lim = (k * (L - t) + m) * mix(0.95, 1.0, hash(gl_FragCoord.xy * 0.37)); return dot(e, e) < lim * lim; }
 bool hides(vec3 w, float b){ if (cone(w, uFoc, 0.30, 2.5, b)) return true; for (int i = 0; i < uCarN; i++) if (cone(w, uCars[i], 0.08, b < 1.0 ? 4.6 : 3.4, b)) return true; return false; }   // b = 볼 곳에서 이만큼 앞까지만 지운다
+uniform vec4 uBrg;   // 입체 교차에서 위로 지나는 길: 그 아래의 차를 가리면 비쳐 보이게 (4.87)
+// 카메라와 차 사이로 솟은 언덕: 시선보다 위로 올라온 부분만 지운다. 평평한 길은 늘 시선 아래라 지워지지 않는다 (4.87)
+bool bump(vec3 w, vec3 to){ vec3 d = to - uCam; float L = length(d); d /= L; float t = dot(w - uCam, d); if (t < 0.0 || t > L - 1.5) return false; vec3 e = w - uCam - d * t; float lim = (0.08 * (L - t) + 4.6) * mix(0.94, 1.0, hash(gl_FragCoord.xy * 0.37)); return e.y > -0.03 * (L - t) && dot(e, e) < lim * lim; }
+bool rise(vec3 w){ if (bump(w, uFoc)) return true; for (int i = 0; i < uCarN; i++) if (bump(w, uCars[i])) return true; return false; }
+bool deck(vec3 w){ if (rise(w)) return true; if (uBrg.w <= 0.0 || w.y < uBrg.y || distance(w.xz, uBrg.xz) > uBrg.w) return false; if (uFoc.y < uBrg.y && cone(w, uFoc, 0.30, 2.5, 1.0)) return true; for (int i = 0; i < uCarN; i++) if (uCars[i].y < uBrg.y && cone(w, uCars[i], 0.08, 4.6, 1.0)) return true; return false; }
 float glow(){ return 1.0 - 0.60 * uEnv.x; }`,
   terV: `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; out vec3 vW, vNn; void main(){ vW = aP; vNn = aN; gl_Position = proj(aP); }`,
   terF: `in vec3 vW, vNn; uniform sampler2D uCn, uCf; uniform vec4 uGn, uGf; uniform vec2 uFx; uniform vec3 uGr1, uGr2, uDirt; uniform float uCity; out vec4 o;
@@ -94,7 +123,7 @@ vec3 mat(int c, vec3 p, float d, float n1, float n2, float n3){ float det = exp(
   if (c == 10) return vec3(0.40, 0.37, 0.30) * (0.82 + 0.3 * n1);
   if (uCity > 0.5) return vec3(0.15, 0.15, 0.155) * (0.75 + 0.4 * n2);
   return mix(uGc1, uGc2, n2) * (0.7 + 0.5 * n1); }
-void main(){ float d = distance(vW, uCam); vec3 V = normalize(uCam - vW), N = normalize(vNn); float n1 = vnoise(vW.xz * 0.9), n2 = vnoise(vW.xz * 0.055) * 0.6 + vnoise(vW.xz * 0.21) * 0.4, n3 = vnoise(vW.xz * 7.0);
+void main(){ if (deck(vW)) discard; float d = distance(vW, uCam); vec3 V = normalize(uCam - vW), N = normalize(vNn); float n1 = vnoise(vW.xz * 0.9), n2 = vnoise(vW.xz * 0.055) * 0.6 + vnoise(vW.xz * 0.21) * 0.4, n3 = vnoise(vW.xz * 7.0);
   vec2 rp = vec2(vW.x * uFx.x, vW.z), jt = (vec2(vnoise(vW.xz * 0.7), vnoise(vW.zx * 0.7 + 31.0)) - 0.5) * 1.3; vec2 q = (rp + jt - uGn.xy) / 3.0 - 0.5; ivec2 i = ivec2(floor(q)); vec2 f = fract(q); float wv = 0.5 - 0.42 * exp(-d * 0.006); f = smoothstep(vec2(0.5 - wv), vec2(0.5 + wv), f);
   int a, b, c, e; bool nr = q.x > 0.0 && q.y > 0.0 && q.x < uGn.z - 1.0 && q.y < uGn.w - 1.0;
   if (nr) { a = cn(i); b = cn(i + ivec2(1, 0)); c = cn(i + ivec2(0, 1)); e = cn(i + ivec2(1, 1)); nr = a + b + c + e > 0; }
@@ -152,17 +181,18 @@ function sceneTreeMesh(kind, fine) {   // 폭 1 · 높이 1 로 만든 나무 �
   return new Float32Array(v);
 }
 function sceneTerrain(sd) {   // 가까운 곳 6 m, 먼 곳 12 m 간격의 땅 + 길 옆 띠
-  const sc = sd.sc, fx = sd.fx, V = [], I = [], { W2, H2, BW, BH } = sc, ny = sc.ny.slice(), id = new Int32Array(W2 * H2).fill(-1);
+  const sc = sd.sc, fx = sd.fx, V = [], I = [], { W2, H2, BW, BH } = sc, ny = sd.lows(), on = sd.on, id = new Int32Array(W2 * H2).fill(-1);
   const nrm = (a, w, h, i, k, st) => { const x0 = a[k * w + Math.max(0, i - 1)], x1 = a[k * w + Math.min(w - 1, i + 1)], z0 = a[Math.max(0, k - 1) * w + i], z1 = a[Math.min(h - 1, k + 1) * w + i], nx = -(x1 - x0) / (2 * st) * fx, nz = -(z1 - z0) / (2 * st), l = Math.hypot(nx, 1, nz); return [nx / l, 1 / l, nz / l]; };
-  for (let k = 0; k < H2; k++) for (let i = 0; i < W2; i++) { const q = k * W2 + i; if (!sc.near[q]) continue; const x = fx * (sc.gx + 1.5 + i * 6), z = sc.gz + 1.5 + k * 6, r = sd.near(x, z, ny[q]) || sd.near(x, z); if (!r || Math.abs(r.h - ny[q]) > 4) continue; const w = sd.ap[r.side > 0 ? 1 : 0][r.i]; if (r.out < w - 1) ny[q] = Math.min(ny[q], r.h) - 0.45 - 0.05 * Math.max(0, 6 - r.out); }
   const put = (x, y, z, n) => { V.push(x, y, z, n[0], n[1], n[2]); return V.length / 6 - 1; };
   const vn = (i, k) => { const q = k * W2 + i; if (id[q] < 0) id[q] = put(fx * (sc.gx + 1.5 + i * 6), ny[q], sc.gz + 1.5 + k * 6, nrm(sc.ny, W2, H2, i, k, 6)); return id[q]; };
-  const on = (i, k) => i >= 0 && k >= 0 && i + 1 < W2 && k + 1 < H2 && sc.near[k * W2 + i] && sc.near[k * W2 + i + 1] && sc.near[(k + 1) * W2 + i] && sc.near[(k + 1) * W2 + i + 1];
   for (let k = 0; k + 1 < H2; k++) for (let i = 0; i + 1 < W2; i++) if (on(i, k)) { const a = vn(i, k), b = vn(i + 1, k), c = vn(i + 1, k + 1), d = vn(i, k + 1); I.push(a, b, c, a, c, d); }
   const ic = new Int32Array(BW * BH).fill(-1), vc = (i, k) => { const q = k * BW + i; if (ic[q] < 0) ic[q] = put(fx * (sc.bx + 6 + i * 12), sc.fy[q] - 0.35, sc.bz + 6 + k * 12, nrm(sc.fy, BW, BH, i, k, 12)); return ic[q]; };
   for (let k = 0; k + 1 < BH; k++) for (let i = 0; i + 1 < BW; i++) { const x = sc.bx + 6 + i * 12, z = sc.bz + 6 + k * 12, a0 = Math.floor((x - sc.gx - 1.5) / 6), b0 = Math.floor((z - sc.gz - 1.5) / 6); let all = true; for (let p = -1; p <= 3 && all; p++) for (let q = -1; q <= 3; q++) if (!on(a0 + q, b0 + p)) { all = false; break; } if (all) continue; const a = vc(i, k), b = vc(i + 1, k), c = vc(i + 1, k + 1), d = vc(i, k + 1); I.push(a, b, c, a, c, d); }
   for (const s of [0, 1]) { const sg = s ? 1 : -1, E = s ? sd.R : sd.L, row = []; for (let k = 0; k < sd.n; k++) { const e = E[k], w = sd.ap[s][k], n = [0, 1, 0], o = []; for (const t of [-1, 0, 0.5, 1]) { const u = t < 0 ? -0.5 : w * t, h = t < 0 ? e[1] + ((s ? sd.L : sd.R)[k][1] - e[1]) * 0.5 / sd.wd[k] - 0.05 : e[1] + (sd.ah[s][k] - e[1]) * t - 0.03; o.push(put(e[0] + sd.nx[k] * sg * u, h, e[2] + sd.nz[k] * sg * u, n)); } row.push(o); }
-    for (let k = 0; k < sd.n; k++) { const a = row[k], b = row[(k + 1) % sd.n]; for (let q = 0; q < 3; q++) I.push(a[q], b[q], b[q + 1], a[q], b[q + 1], a[q + 1]); } }
+    for (let k = 0; k < sd.n; k++) { const a = row[k], b = row[(k + 1) % sd.n]; for (let q = 0; q < 3; q++) I.push(a[q], b[q], b[q + 1], a[q], b[q + 1], a[q + 1]); }
+    // 옆 띠의 바깥 끝이 땅보다 1 m 넘게 높으면 옹벽으로 막는다. 바로 아래로 길이 지나가는 다리는 터 둔다 (4.87)
+    const foot = []; for (let k = 0; k < sd.n; k++) { const p = sd.edge(s, k, 1), g = sd.grid(p[0], p[2]); let y = null; if (g != null && p[1] - g > 1) { const q = sd.near(p[0], p[2], g); if (!q || q.out > 0.3) y = g - 0.5; } foot.push([p, y, g]); }
+    for (let k = 0; k < sd.n; k++) { const j = (k + 1) % sd.n, A = foot[k], B = foot[j]; if (A[1] == null && B[1] == null) continue; if (A[1] == null && A[2] != null && A[0][1] - A[2] > 1 || B[1] == null && B[2] != null && B[0][1] - B[2] > 1) continue; const n = [sd.nx[k] * sg, 0, sd.nz[k] * sg], lo = F => F[1] != null ? F[1] : F[0][1] - 1; const a = put(...A[0], n), b = put(...B[0], n), c = put(B[0][0], lo(B), B[0][2], n), d = put(A[0][0], lo(A), A[0][2], n); I.push(a, b, c, a, c, d); } }
   return { v: new Float32Array(V), i: new Uint32Array(I) };
 }
 // 건물 종류 나누기 (4.80). 자료에는 자리와 크기만 있고 이름이 없어서, 관중석과 겹치는 모양으로 가려낸다. 트랙 자료는 그대로 두고 그릴 때만 바꾼다
@@ -244,7 +274,7 @@ function sceneBlock(S2, mode, pts) {
     b.off = hit; if (hit) k++; }
   if (mode === 'auto') for (let r = 0; r < 2; r++) for (const b of S2.bld) if (b.pr && b.off !== b.pr.off) { b.off = b.pr.off = true; k++; }
   return k; }
-function sceneUni(u, S2, foc) { const gl = GLX.gl; if (u.uFoc) gl.uniform3fv(u.uFoc, foc); if (u.uCarN) { const c = GLX.cars || []; gl.uniform1i(u.uCarN, c.length); if (c.length) gl.uniform3fv(u.uCars, new Float32Array(c.flat())); } if (u.uSr) gl.uniform4fv(u.uSr, S2 ? S2.sr : [0, 0, 0, 0]); if (u.uShd) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S2 ? S2.tSh : GLX.tNull); gl.uniform1i(u.uShd, 0); } }
+function sceneUni(u, S2, foc) { const gl = GLX.gl; if (u.uFoc) gl.uniform3fv(u.uFoc, foc); if (u.uBrg) gl.uniform4fv(u.uBrg, S2 && S2.sd.over || [0, 0, 0, 0]); if (u.uCarN) { const c = GLX.cars || []; gl.uniform1i(u.uCarN, c.length); if (c.length) gl.uniform3fv(u.uCars, new Float32Array(c.flat())); } if (u.uSr) gl.uniform4fv(u.uSr, S2 ? S2.sr : [0, 0, 0, 0]); if (u.uShd) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S2 ? S2.tSh : GLX.tNull); gl.uniform1i(u.uShd, 0); } }
 function sceneTerDraw(S2, use, E, foc) { const gl = GLX.gl, sc = S2.sd.sc, u = use(GLX.ter); sceneUni(u, S2, foc); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S2.tCn); gl.uniform1i(u.uCn, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S2.tCf); gl.uniform1i(u.uCf, 2); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uGn, sc.gx, sc.gz, sc.W, sc.H); gl.uniform4f(u.uGf, sc.bx, sc.bz, sc.BW, sc.BH); gl.uniform2f(u.uFx, S2.sd.fx, 0); gl.uniform3fv(u.uGr1, E.gr1); gl.uniform3fv(u.uGr2, E.gr2); gl.uniform3fv(u.uDirt, E.dirt); gl.uniform1f(u.uCity, E.city ? 1 : 0); gl.bindVertexArray(S2.ter.a);
   const C = CAMV, tx = C.W / 2 / C.fl, ty = (C.H / 2 + (C.up || 0)) / C.fl, lx = Math.hypot(1, tx), ly = Math.hypot(1, ty); let a = -1, e = -1; const go = () => { if (a >= 0) gl.drawElements(gl.TRIANGLES, e - a, gl.UNSIGNED_INT, a * 4); };
   for (const c of S2.cells) { const x = c.c[0] - C.pos[0], y = c.c[1] - C.pos[1], z = c.c[2] - C.pos[2], d = x * C.f[0] + y * C.f[1] + z * C.f[2], h = Math.abs(x * C.r[0] + y * C.r[1] + z * C.r[2]), v = Math.abs(x * C.u[0] + y * C.u[1] + z * C.u[2]); if (d < -c.r || (h - d * tx) / lx > c.r || (v - d * ty) / ly > c.r) continue; if (c.at === e) e += c.n; else { go(); a = c.at; e = c.at + c.n; } } go(); }

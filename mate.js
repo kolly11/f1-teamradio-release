@@ -46,6 +46,10 @@ const MATE = {
     if (m.rxMe) return fix || m.id || MATE.tag(m) || n;
     return n === 'Player' ? 'Player #' + m.carIdx : n;
   },
+  // 데모 레이스의 랩인가 (4.87). 데모의 세션 번호는 그때의 시각이다. 데모의 차는 실제 트랙이 아니라 지어낸 길을 달리므로 실제 랩과 나란히 놓지 않는다
+  isDemo(m) { const u = String(m.uid || ''); return /^6[345]\d{16}$/.test(u) && Math.abs((+u - 621355968e9) / 1e4 - Date.parse(String(m.date || '').replace(' ', 'T'))) < 1728e5; },
+  // 실제로 달린 랩이 하나라도 있으면 데모 랩은 뺀다 (데모만 있으면 구경할 수 있게 그대로 둔다)
+  real(list) { const r = list.filter(m => !MATE.isDemo(m)); return r.length ? r : list; },
   // 같은 사람끼리 묶는 열쇠. 이름이 가려진 사람은 세션과 차 번호로 나눈다
   pkey(m) { const w = MATE.who; return !m.ai && (MATE.same(m.driver, w.me) || MATE.same(m.driver, w.gid)) ? 'me' : m.ai || MATE.anon(m.n0 || m.driver) && !m.rxMe ? m.session + '|' + m.carIdx : 'p|' + String(m.driver).toLowerCase(); },
   // 폴더에 직접 넣은 받은 세션(이름 끝에 보낸 사람이 붙음)도 받은 기록으로 표시한다
@@ -90,10 +94,11 @@ const MATE = {
     for (const f of files) {
       try {
         const h = new Uint8Array(await f.slice(0, 2).arrayBuffer());
-        if (h[0] === 0x50 && h[1] === 0x4b) { if (memOnly) throw new Error('세션 zip 은 TeamRadio 가 켜진 PC의 자기 화면에서 불러오세요'); const j = await send(f); if (!j.ok) throw new Error(j.error || '세션 zip 은 TeamRadio 가 켜진 PC의 자기 화면에서 불러오세요'); laps.push(...j.laps); continue; }
+        if (h[0] === 0x50 && h[1] === 0x4b) { if (memOnly) throw new Error('세션 zip 은 TeamRadio 가 켜진 PC의 자기 화면에서 불러오세요'); const j = await send(f); if (!j.ok) throw new Error(j.error || '세션 zip 은 TeamRadio 가 켜진 PC의 자기 화면에서 불러오세요'); { const o = j.laps.filter(m => !MATE.isDemo(m)); if (!o.length && j.laps.length) throw new Error('데모 레이스의 랩이라 비교에 쓸 수 없습니다'); laps.push(...o); } continue; }
         let txt; if (h[0] === 0x1f && h[1] === 0x8b) txt = await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text(); else txt = await f.text();
         let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('TeamRadio 랩 파일이 아닙니다'); }
         const arr = Array.isArray(j.teamradioLaps) ? j.teamradioLaps : [j]; if (!arr.length || arr.some(l => !l || !l.meta || !Array.isArray(l.d) || !Array.isArray(l.t) || !(l.meta.lapTimeMs > 0))) throw new Error('TeamRadio 랩 파일이 아닙니다');
+        if (arr.every(l => MATE.isDemo(l.meta))) throw new Error('데모 레이스의 랩이라 비교에 쓸 수 없습니다');   // 4.87
         const own = arr.find(l => l.meta.isPlayer || l.meta.rxMe) || arr[0], from = own.meta.id || MATE.tag(own.meta) || own.meta.driver;
         for (const [i, l] of arr.entries()) {
           let r = null; if (!memOnly) { const { meta, ...rest } = l; r = await send(JSON.stringify(Object.assign({ v: 1, meta }, rest)), from); if (!r.ok && !r.mem) throw new Error(r.error); }
