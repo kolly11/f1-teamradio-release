@@ -5378,5 +5378,7 @@ window.TR_EN = {
 ". 마모 75% 까지 남은 수명의 추정값입니다. 비공개 차는 「—」로 나옵니다.": ". Estimated tyre life left before 75% wear. Cars with private telemetry show \"—\".",
 ". 주변 4대가 쓴 타이어와 랩 수입니다.": ". The tyres and laps used by the four cars around the one on view.",
 ". 짧은 거리에서 0.5초 넘게 잃으면 어느 코너에서 얼마나 잃었는지 보여 줍니다.": ". When more than 0.5 seconds is lost over a short distance, it shows how much was lost and in which corner.",
-". 로열 글라스와 클래식 중에 고릅니다. 최고 랩은 둘 다 보라색입니다.": ". Choose Royal Glass or Classic. The fastest lap is purple in both."
+". 로열 글라스와 클래식 중에 고릅니다. 최고 랩은 둘 다 보라색입니다.": ". Choose Royal Glass or Classic. The fastest lap is purple in both.",
+"그 아래 「이 순간」 표에는 지금 지점의 속도 · 기어 · 페달 · 배터리 · 타이어가 같은 열에 나옵니다.": "The \"This moment\" table below it shows speed, gear, pedals, battery and tyres at the current point in the same columns.",
+"아래 「이 순간」 표도 같은 열에 A · B 값을 적습니다.": "The \"This moment\" table below lists A and B in the same columns."
 };
